@@ -551,6 +551,8 @@ export const settings: Record<string, unknown> = {
   'cash.limitPoisha': 5_000_000, 'cash.limitMode': 'warn',
   'location.trackingProvider': 'free', 'location.providerConfig': {}, 'location.retentionDays': 90, 'location.trackDuringBreak': false, 'location.maxAccuracyM': 50,
   'location.sampling': { fastSec: 15, slowSec: 45, stillSec: 180, distanceFilterM: 25, maxAccuracyM: 50 }, 'location.gapMin': 10, 'location.lostAfterMin': 30,
+  // contract 1.58.0 (FR-LOC-015..018): tracking alerts; `location.lostAfterMin` is deprecated (still listed, unused)
+  'tracking.silentAlertMin': 15, 'tracking.gpsOffAlertMin': 5, 'tracking.requireLocationForActions': true, 'tracking.minAppVersion': '1.0.2',
   'collections.geofenceM': 300, 'collections.photoRequiredAbovePoisha': 0, 'tags.requireApproval': false,
   'promises.graceDays': 1, 'attendance.selfieRequired': true, 'attendance.selfieEvents': ['work_in', 'break_start', 'break_end', 'work_out'], 'cowork.visitCredit': 1, 'cowork.maxMembers': 5, 'app.minVersion': '1.0.2', 'attendance.selfiePendingAlertHours': 6,
   'reports.leaderboardVisibleToStaff': false, 'reports.leaderboardScope': 'all', 'reports.leaderboardMinPresentDays': 1, 'reports.dataQualityMaxBranchKm': 30,
@@ -560,7 +562,7 @@ export const settings: Record<string, unknown> = {
 /** Values a branch has of its own (branchId → key → value); everything else falls back to `settings`. */
 export const settingOverrides: Record<string, Record<string, unknown>> = {};
 /** Settings a branch may override (`branchOverridable` in field-api). */
-export const BRANCH_SETTINGS = new Set(['attendance.defaultShift', 'attendance.overtimeAfterMin', 'attendance.selfieRequired', 'attendance.selfieEvents', 'cash.limitPoisha', 'cash.limitMode', 'collections.geofenceM', 'collections.photoRequiredAbovePoisha', 'customers.staffVisibility', 'customers.staffPinApproval', 'tags.requireApproval', 'promises.graceDays', 'location.sampling', 'location.trackDuringBreak', 'cowork.visitCredit', 'cowork.maxMembers', 'reports.leaderboardVisibleToStaff', 'reports.leaderboardMinPresentDays', 'reports.dataQualityMaxBranchKm']);
+export const BRANCH_SETTINGS = new Set(['attendance.defaultShift', 'attendance.overtimeAfterMin', 'attendance.selfieRequired', 'attendance.selfieEvents', 'cash.limitPoisha', 'cash.limitMode', 'collections.geofenceM', 'collections.photoRequiredAbovePoisha', 'customers.staffVisibility', 'customers.staffPinApproval', 'tags.requireApproval', 'promises.graceDays', 'location.sampling', 'location.trackDuringBreak', 'cowork.visitCredit', 'cowork.maxMembers', 'reports.leaderboardVisibleToStaff', 'reports.leaderboardMinPresentDays', 'reports.dataQualityMaxBranchKm', 'tracking.silentAlertMin', 'tracking.gpsOffAlertMin', 'tracking.requireLocationForActions']);
 // ---------- audit ----------
 export const audit: S['AuditEntry'][] = [];
 export function addAudit(e: Omit<S['AuditEntry'], 'id' | 'at' | 'requestId'> & { at?: string }) {
@@ -650,8 +652,16 @@ for (const c of customers) {
     }
   }
 }
+// 1.58.0 (FR-LOC-018): every seventh promise was made in the app without a location
+promises.forEach((p, i) => {
+  if (i % 7 === 3) Object.assign(p.row, { flags: ['no_location'], geo: null, geoUnavailableReason: (['location_off', 'permission_denied', 'timeout'] as const)[i % 3] });
+});
 // a few open promises already past their date (within grace) so "late" shows up
 promises.filter((p) => p.row.status === 'open' && p.row.promisedDate > T).slice(0, 6).forEach((p, i) => (p.row.promisedDate = now().minus({ days: 1 + (i % 2) }).toISODate()!));
+// …and every third upcoming one (the "upcoming" tab shows some)
+promises.filter((p) => p.row.status === 'open' && p.row.promisedDate > T).forEach((p, i) => {
+  if (i % 3 === 0) Object.assign(p.row, { flags: ['no_location'], geo: null, geoUnavailableReason: 'location_off' });
+});
 // 1.45.0 (FR-PRM-006): every promise is attempt 1 of its own chain; some broken ones were followed up (attempt 2, and one
 // of those broken again and followed up once more), the rest are "broken without follow-up"
 for (const p of promises) Object.assign(p.row, { attempt: 1, chainRootId: p.row.id, followUpOf: null, followUpId: null, createdBy: p.row.createdBy ?? p.row.ownerId, createdByName: p.row.createdByName ?? p.row.owner?.name });
@@ -782,6 +792,20 @@ for (const v of visits.filter((x) => x.row.checkOutAt && x.row.outcome === 'othe
 
 // ---------- attendance (pure function of user + date, plus manager corrections) ----------
 export const attendanceCorrections = new Map<string, { type: string; at: string; by?: string; reason?: string }[]>();
+// tracking health (1.58.0): declared before the first attendance day is built, which reads them (see trackingGaps)
+export const TRACK_PLAN = ['gps_off', 'tracking_lost', 'permission_denied', 'battery_optimized', 'old_app'] as const;
+export function trackingPlanUsers(): MockUser[] {
+  return staff.filter((u) => u.active && u.branchIds?.[0] === branches[0]!.id).slice(0, TRACK_PLAN.length);
+}
+const planOf = (userId: string | undefined) => {
+  const i = trackingPlanUsers().findIndex((u) => u.id === userId);
+  return i < 0 ? 'ok' : TRACK_PLAN[i]!;
+};
+const incidentIds = new Map<string, string>();
+const incidentId = (key: string) => {
+  if (!incidentIds.has(key)) incidentIds.set(key, oid('6751'));
+  return incidentIds.get(key)!;
+};
 /**
  * FR-ATT-016 (contract 1.57.0): one staff member's day shows every reason a record can lack a location or photo
  * (the first field staff of the first branch, on the last working day before today): work start with location off,
@@ -810,7 +834,9 @@ export function lateKindOf(lateMin: number): { lateKind: 'none' | 'small' | 'big
 export function attendanceDay(u: MockUser, date: string): S['AttendanceDay'] {
   const day = attendanceDayBase(u, date);
   const k = lateKindOf(day.lateMin ?? 0);
-  return { ...day, ...k, flags: k.halfDay ? [...(day.flags ?? []), 'half_day'] : day.flags };
+  // 1.58.0 (FR-LOC-016): minutes lost to GPS off / silence, the same numbers GET /tracking/gaps answers; null when not worked
+  const g = day.firstIn ? trackingGaps(u, date) : null;
+  return { ...day, ...k, flags: k.halfDay ? [...(day.flags ?? []), 'half_day'] : day.flags, gpsOffMin: g ? g.gpsOffMin : null, silentMin: g ? g.silentMin : null };
 }
 function attendanceDayBase(u: MockUser, date: string): S['AttendanceDay'] {
   const d = DateTime.fromISO(date, { zone: 'Asia/Dhaka' });
@@ -1161,6 +1187,111 @@ export function syncHealth(branchIds: string[]): S['DeviceSyncState'][] {
   });
   inbox.sort((a, b) => (a.createdAt! < b.createdAt! ? 1 : -1));
 }
+
+// ---------- tracking health (contract 1.58.0, FR-LOC-014..018, ADR-076) ----------
+/**
+ * The first active field staff of the first branch, in order, have one tracking problem each today; everyone else is
+ * OK. The first one (also the attendance diagnostic person) has GPS off with an open incident, the second sends
+ * nothing (incident open), the third took the location permission away (GPS-off incident, reason permission_denied),
+ * the fourth has battery optimisation on and the fifth runs app 1.0.1 (below `tracking.minAppVersion`).
+ */
+/** GET /tracking/gaps: the day's GPS-off and silent intervals, the phone's reports and the alerts raised. */
+export function trackingGaps(u: MockUser, date: string): S['TrackingGaps'] {
+  const day = attendanceDayBase(u, date);
+  const empty: S['TrackingGaps'] = { userId: u.id!, businessDate: date, gpsOffMin: 0, silentMin: 0, intervals: [], states: [], incidents: [] };
+  // the plan's people are on the tracking board (on duty now) whatever the day's random attendance says
+  const planned = date === T && planOf(u.id) !== 'ok';
+  if (!day.firstIn && !planned) return empty;
+  const intervals: S['TrackingInterval'][] = [];
+  const states: S['TrackingGaps']['states'] = [];
+  const incidents: S['TrackingIncident'][] = [];
+  const mins = (a: DateTime, b: DateTime) => Math.max(0, Math.round(b.diff(a, 'minutes').minutes));
+  const gpsOff = (from: DateTime, to: DateTime, open: boolean, reason: 'gps_off' | 'permission_denied') => {
+    intervals.push({ kind: 'gps_off', from: isoAt(from), to: isoAt(to), minutes: mins(from, to), open, reason });
+    states.push(reason === 'gps_off' ? { at: isoAt(from), kind: 'gps_off', permission: null, gpsOn: false, reason: null } : { at: isoAt(from), kind: 'permission_changed', permission: 'denied', gpsOn: null, reason: null });
+    if (!open) states.push(reason === 'gps_off' ? { at: isoAt(to), kind: 'gps_on', permission: null, gpsOn: true, reason: null } : { at: isoAt(to), kind: 'permission_changed', permission: 'always', gpsOn: null, reason: null });
+    if (mins(from, to) >= Number(settings['tracking.gpsOffAlertMin'] ?? 5))
+      incidents.push({ id: incidentId(`${u.id}:${date}:${isoAt(from)}`), kind: 'gps_off', reason, since: isoAt(from), openedAt: isoAt(from.plus({ minutes: 5 })), resolvedAt: open ? null : isoAt(to), resolvedBy: open ? null : 'gps_on' });
+  };
+  const silent = (from: DateTime, to: DateTime, open: boolean) => {
+    intervals.push({ kind: 'silent', from: isoAt(from), to: isoAt(to), minutes: mins(from, to), open, reason: null });
+    if (open) states.push({ at: isoAt(from.minus({ minutes: 1 })), kind: 'service_stopped', permission: null, gpsOn: null, reason: 'Stopped by the system' });
+    incidents.push({ id: incidentId(`${u.id}:${date}:${isoAt(from)}`), kind: 'tracking_lost', reason: null, since: isoAt(from), openedAt: isoAt(from.plus({ minutes: 15 })), resolvedAt: open ? null : isoAt(to), resolvedBy: open ? null : 'point' });
+  };
+  const inAt = day.firstIn ? DateTime.fromISO(day.firstIn, { zone: ZONE }) : now().minus({ hours: 8 });
+  if (date === T) {
+    const n = now();
+    const plan = planOf(u.id);
+    if (plan === 'gps_off') {
+      const a = n.minus({ hours: 3 });
+      if (a > inAt) silent(a, a.plus({ minutes: 16 }), false);
+      gpsOff(n.minus({ minutes: 19 }), n, true, 'gps_off');
+    } else if (plan === 'tracking_lost') silent(n.minus({ minutes: 26 }), n, true);
+    else if (plan === 'permission_denied') gpsOff(n.minus({ minutes: 12 }), n, true, 'permission_denied');
+  } else {
+    const d = DateTime.fromISO(date, { zone: ZONE });
+    const outAt = day.lastOut ? DateTime.fromISO(day.lastOut, { zone: ZONE }) : d.set({ hour: 18 });
+    const v = isDiagDay(u.id, date) ? 0 : hash(`gaps:${u.id}:${date}`) % 3;
+    const within = (a: DateTime, b: DateTime) => a >= inAt && b <= outAt;
+    if (v === 0) {
+      const a = d.set({ hour: 11, minute: 10 });
+      if (within(a, a.plus({ minutes: 19 }))) gpsOff(a, a.plus({ minutes: 19 }), false, 'gps_off');
+      const b = d.set({ hour: 15, minute: 0 });
+      if (within(b, b.plus({ minutes: 25 }))) silent(b, b.plus({ minutes: 25 }), false);
+    } else if (v === 1) {
+      const a = d.set({ hour: 14, minute: 20 });
+      if (within(a, a.plus({ minutes: 18 }))) silent(a, a.plus({ minutes: 18 }), false);
+    }
+  }
+  intervals.sort((a, b) => a.from.localeCompare(b.from));
+  states.sort((a, b) => a.at.localeCompare(b.at));
+  return {
+    ...empty, intervals, states, incidents,
+    gpsOffMin: intervals.filter((i) => i.kind === 'gps_off').reduce((a, i) => a + i.minutes, 0),
+    silentMin: intervals.filter((i) => i.kind === 'silent').reduce((a, i) => a + i.minutes, 0),
+  };
+}
+/** GET /tracking/status: everyone active in scope (as the live map), with the plan's problems and their open incidents. */
+export function trackingStatus(branchIds: string[]): S['TrackingStatusRow'][] {
+  const latest = new Map(latestLocations(branchIds).map((l) => [l.userId, l]));
+  return staff.filter((s) => s.active && branchIds.includes(s.branchIds?.[0] ?? '')).map((u) => {
+    const plan = planOf(u.id);
+    const l = latest.get(u.id);
+    const n = now();
+    const g = plan === 'gps_off' || plan === 'tracking_lost' || plan === 'permission_denied' ? trackingGaps(u, T) : null;
+    const incident = g?.incidents.find((x) => !x.resolvedAt) ?? null;
+    const lastPoint = plan === 'gps_off' ? n.minus({ minutes: 20 }) : plan === 'tracking_lost' ? n.minus({ minutes: 27 }) : plan === 'permission_denied' ? n.minus({ minutes: 13 }) : n.minus({ minutes: 1 + (hash(`tp:${u.id}`) % 3) });
+    const lastPointAt = l ? isoAt(lastPoint) : null;
+    return {
+      userId: u.id!, name: u.name?.en ?? '', branchId: u.branchIds?.[0] ?? null, state: plan, onBreak: false,
+      lastPointAt, lastSignalAt: plan === 'tracking_lost' ? lastPointAt : isoAt(n.minus({ minutes: 1 })),
+      lastLocation: l && typeof l.lat === 'number' && typeof l.lng === 'number' ? { lat: l.lat, lng: l.lng, accuracyM: l.accuracyM ?? null, recordedAt: lastPointAt! } : null,
+      gpsOn: plan === 'gps_off' ? false : plan === 'tracking_lost' ? null : true,
+      permission: plan === 'permission_denied' ? 'denied' : plan === 'tracking_lost' ? null : plan === 'battery_optimized' ? 'while_in_use' : 'always',
+      batteryOptimized: plan === 'battery_optimized' ? true : plan === 'tracking_lost' ? null : false,
+      appVersion: plan === 'old_app' ? '1.0.1' : plan === 'tracking_lost' ? '1.0.2' : '1.0.3',
+      deviceStateAt: plan === 'tracking_lost' ? null : isoAt(n.minus({ minutes: plan === 'gps_off' ? 19 : 2 })),
+      incident,
+    };
+  });
+}
+// the open incidents raise inbox items for the branch office (FR-LOC-017)
+for (const u of trackingPlanUsers().slice(0, 3)) {
+  const row = trackingStatus([u.branchIds![0]!]).find((r) => r.userId === u.id)!;
+  const x = row.incident;
+  if (!x) continue;
+  const lost = x.kind === 'tracking_lost';
+  inbox.push({
+    id: oid('6790'), type: lost ? 'tracking.lost' : 'tracking.gps_off', severity: 'medium', branchId: u.branchIds?.[0], entity: 'user', entityId: u.id,
+    summary: lost
+      ? { bn: `${u.name?.bn}: ডিউটিতে লোকেশন আসছে না (অ্যাপ বন্ধ বা ফোন বন্ধ)`, en: `${u.name?.en}: no location while on duty (app or phone off)` }
+      : x.reason === 'permission_denied'
+        ? { bn: `${u.name?.bn}: ডিউটিতে লোকেশনের অনুমতি বন্ধ`, en: `${u.name?.en}: location permission denied while on duty` }
+        : { bn: `${u.name?.bn}: ডিউটিতে GPS বন্ধ`, en: `${u.name?.en}: GPS off while on duty` },
+    status: 'open', createdAt: x.openedAt, link: `/tracking?userId=${u.id}&date=${T}`,
+  });
+}
+inbox.sort((a, b) => (a.createdAt! < b.createdAt! ? 1 : -1));
 
 // ---------- daily targets (FR-COL-015, contract 1.10.0) ----------
 /** One change of a personal target (userId) or a branch default (userId null), as field-api stores them: dated, never edited. */
@@ -1720,6 +1851,8 @@ export const prospects: S['Prospect'][] = [];
     });
   }
   prospects.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // 1.58.0 (FR-LOC-018): entered in the app without a location → flag no_location and the app's reason (no_fix when none)
+  prospects.filter((x) => !x.location).forEach((x, i) => Object.assign(x, { flags: ['no_location'], geoUnavailableReason: (['location_off', 'permission_denied', 'no_fix'] as const)[i % 3] }));
 }
 
 // 1.48.0 (ADR-065): an area manager (every branch, no user / flag / settings management). Seeded last so the ids and

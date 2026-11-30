@@ -92,7 +92,13 @@
     "promise_hint_broken": "শেষ প্রতিশ্রুতি {{days}} আগে ভেঙেছে, তারপর কোনো টাকা আসেনি। মোট {{n}} বার ভেঙেছে।",
     "promise_hint_partial": "শেষ প্রতিশ্রুতি {{days}} আগে আংশিক রক্ষা হয়েছে, বাকি টাকা আসেনি। মোট {{n}} বার ভেঙেছে বা আংশিক।",
     "promise_hint_resolved_kept": "শেষ প্রতিশ্রুতি রক্ষা হয়েছে।",
-    "promise_hint_resolved_paid": "প্রতিশ্রুতি ভাঙার পরে টাকা দিয়েছেন।"
+    "promise_hint_resolved_paid": "প্রতিশ্রুতি ভাঙার পরে টাকা দিয়েছেন।",
+    "tracking_ok": "ঠিক আছে",
+    "tracking_gps_off": "GPS বন্ধ",
+    "tracking_permission_denied": "লোকেশনের অনুমতি নেই",
+    "tracking_tracking_lost": "লোকেশন আসছে না (অ্যাপ/ফোন বন্ধ?)",
+    "tracking_battery_optimized": "ব্যাটারি সেভার অ্যাপ থামাতে পারে",
+    "tracking_old_app": "পুরনো অ্যাপ"
   },
   "severity": {
     "critical": "জরুরি",
@@ -340,5 +346,16 @@
     "fraud_suspected": "প্রতারণার সন্দেহ",
     "repeated_broken_promise": "বারবার কথা ভঙ্গ",
     "plan_ended_unpaid": "মেয়াদ শেষ, বকেয়া"
+  },
+  "geoReason": {
+    "permission_denied": "অনুমতি দেওয়া হয়নি",
+    "location_off": "লোকেশন বন্ধ ছিল",
+    "timeout": "সময় শেষ",
+    "no_fix": "GPS সিগন্যাল পাওয়া যায়নি",
+    "not_reported": "অ্যাপ কারণ জানায়নি"
+  },
+  "noLocation": {
+    "reason": "লোকেশন নেই: {{reason}}",
+    "help": "ফোনে লোকেশন না থাকা অবস্থায় স্টাফ অ্যাপে করা হয়েছে। রাখা হয়েছে, বাতিল করা হয়নি।"
   }
 }

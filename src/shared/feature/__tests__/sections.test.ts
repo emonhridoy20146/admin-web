@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Inbox } from 'lucide-react';
-import { navEntries, navRoutes, navSections, registerFeatures, registerSections, sectionForPath, type Gate } from '../registry';
+import { holds, navEntries, navRoutes, navSections, registerFeatures, registerSections, sectionForPath, type Gate } from '../registry';
 import type { FeatureManifest } from '../types';
 
 const msg = { bn: {}, en: {} };
 const m = (name: string, routes: FeatureManifest['routes'], flag?: `module.${string}`): FeatureManifest => ({ name, flag, routes, permissions: [], messages: msg });
 
-const gate = (perms: string[], flagsOff: string[] = []): Gate => ({ can: (k) => !k || perms.includes(k), flag: (k) => !k || !flagsOff.includes(k) });
+const gate = (perms: string[], flagsOff: string[] = []): Gate => ({ can: (k) => holds(new Set(perms), k), flag: (k) => !k || !flagsOff.includes(k) });
 
 /** FR-W-069: sidebar sections with tabs from several features. */
 describe('sections', () => {
@@ -63,5 +63,13 @@ describe('sections', () => {
         { id: 'b', title: 'b', icon: Inbox, group: 'top', order: 2, tabs: ['/customers'] },
       ]),
     ).toThrow(/two sections/);
+  });
+
+  it('FR-W-080: a route with a list of permissions shows for a holder of any one of them', () => {
+    expect(holds(new Set(['attendance.view']), ['location.view', 'attendance.view'])).toBe(true);
+    expect(holds(new Set(['location.view']), ['location.view', 'attendance.view'])).toBe(true);
+    expect(holds(new Set(['customer.view']), ['location.view', 'attendance.view'])).toBe(false);
+    expect(holds(new Set(), undefined)).toBe(true);
+    expect(holds(new Set(['a']), 'a')).toBe(true);
   });
 });

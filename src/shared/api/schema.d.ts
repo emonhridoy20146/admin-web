@@ -2816,6 +2816,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/location/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Device location state events (GPS on/off, permission, service, battery saver, mock)
+         * @description Added in 1.58.0 (FR-LOC-014, ADR-076). The staff app and its native service report changes of the phone's
+         *     location state, so the office can tell "GPS switched off" and "app killed" apart from "not moving". Accepts the
+         *     access token or `Authorization: Tracking <token>` (same rules as POST /location/points). The same events may
+         *     instead ride along on POST /location/points as `states`.
+         *     Only events taken **on duty** are stored (CLAUDE.md §2.12; during a break only when `location.trackDuringBreak`);
+         *     the others are refused per index with OFF_DUTY, like points. FUTURE_TIME = more than 2 minutes ahead of the
+         *     server; DUPLICATE = same `at` and `kind` already stored. The batch always answers 200.
+         *     `mock_detected` raises the mock-GPS inbox item like a mock point. A `gps_on`, a `permission_changed` to
+         *     always / while_in_use or a point resolves an open GPS-off incident; a point resolves a tracking-lost incident.
+         */
+        post: operations["reportLocationState"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tracking/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tracking health of every staff member on duty now
+         * @description Added in 1.58.0 (FR-LOC-015, ADR-076). Permission `location.view` or `attendance.view`. One row per staff member
+         *     on duty now in the caller's scope (optionally one branch; a branch out of scope → empty list). `state`, first
+         *     match wins: `gps_off` (GPS off for `tracking.gpsOffAlertMin`, default 5, or longer) → `permission_denied`
+         *     (location permission denied for that long) → `tracking_lost` (no point, heartbeat or state event for
+         *     `tracking.silentAlertMin`, default 15, on duty and not on a break) → `battery_optimized` (battery optimisation /
+         *     background restriction on) → `old_app` (app version below `tracking.minAppVersion`; empty = off) → `ok`.
+         *     GPS / permission / battery come from the newest of the location heartbeat, a state event and the sync
+         *     `deviceState` (1.57.0). `incident` is the open incident (one per staff member and kind) or null.
+         */
+        get: operations["trackingStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tracking/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GPS-off and silent intervals of one staff member's day
+         * @description Added in 1.58.0 (FR-LOC-016, ADR-076). Permission `location.view` or `attendance.view`; a user outside the
+         *     caller's scope → 404. Only on-duty time counts (breaks excluded unless `location.trackDuringBreak`): `gps_off`
+         *     intervals run from a `gps_off` (or `gpsOn: false`, or permission denied) to the next `gps_on` / point / end of
+         *     duty; `silent` intervals are stretches longer than `tracking.silentAlertMin` without any point, heartbeat or
+         *     state event. Today is computed live (an interval still running has `open: true` and ends now); closed days
+         *     are stored at night in `tracking_gaps`.
+         */
+        get: operations["trackingGaps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sync/bootstrap": {
         parameters: {
             query?: never;
@@ -4901,6 +4981,9 @@ export interface components {
             note?: string;
             /** @description Added in 1.45.0 (FR-PRM-006). Id of the broken or partially kept promise this one follows up (same customer). Omit for a first promise */
             followUpOf?: string | null;
+            /** @description Added in 1.58.0 (FR-LOC-018). Where the staff member was when making the promise; null with geoUnavailableReason when no fix. Omitted by older apps and the office. */
+            geo?: components["schemas"]["GeoFix"] | null;
+            geoUnavailableReason?: components["schemas"]["GeoUnavailableReason"];
         };
         Promise: components["schemas"]["PromiseCreate"] & {
             id?: string;
@@ -4932,6 +5015,8 @@ export interface components {
              * @description Added in 1.45.0. When the promise was kept, broken, superseded or cancelled
              */
             closedAt?: string | null;
+            /** @description Added in 1.58.0 (FR-LOC-018). `no_location` = made from the staff app without a location; `mock_location`. Never blocks the promise. */
+            flags?: string[];
         };
         /** @description Visit plus display refs, returned by GET /visits (1.4.0) */
         VisitListItem: components["schemas"]["Visit"] & {
@@ -5411,6 +5496,130 @@ export interface components {
                 ackedAt?: string;
             }[];
         };
+        /**
+         * @description Added in 1.58.0 (FR-LOC-014). Clients must ignore an unknown value.
+         * @enum {string}
+         */
+        LocationStateKind: "gps_off" | "gps_on" | "permission_changed" | "service_started" | "service_stopped" | "app_killed_detected" | "boot" | "battery_saver_on" | "battery_saver_off" | "mock_detected";
+        /** @description Added in 1.58.0 (FR-LOC-014). A change of the phone's location state. Unknown fields → 400. */
+        LocationStateEvent: {
+            /**
+             * Format: date-time
+             * @description When the phone saw it
+             */
+            at: string;
+            kind: components["schemas"]["LocationStateKind"];
+            /**
+             * @description Location permission now (send with permission_changed)
+             * @enum {string}
+             */
+            permission?: "always" | "while_in_use" | "denied";
+            /** @description Location services on now */
+            gpsOn?: boolean;
+            /** @description Battery optimisation / background restriction on for the app now */
+            batteryOptimized?: boolean;
+            /** @description Free text from the app, e.g. why the service stopped */
+            reason?: string;
+        };
+        LocationStateResult: {
+            accepted: number;
+            rejected: {
+                index: number;
+                /** @enum {string} */
+                reason: "OFF_DUTY" | "FUTURE_TIME" | "DUPLICATE";
+            }[];
+        };
+        /**
+         * @description Added in 1.58.0 (FR-LOC-015). Clients must show an unknown value as its raw key.
+         * @enum {string}
+         */
+        TrackingState: "ok" | "gps_off" | "permission_denied" | "tracking_lost" | "battery_optimized" | "old_app";
+        /** @description Added in 1.58.0 (FR-LOC-017). One per staff member and kind while it lasts; raises the inbox item tracking.lost / tracking.gps_off. */
+        TrackingIncident: {
+            id: string;
+            /** @enum {string} */
+            kind: "tracking_lost" | "gps_off";
+            /**
+             * @description For kind gps_off: GPS switched off or location permission denied
+             * @enum {string|null}
+             */
+            reason?: "gps_off" | "permission_denied" | null;
+            /**
+             * Format: date-time
+             * @description Last signal (tracking_lost) or when GPS went off (gps_off)
+             */
+            since: string;
+            /** Format: date-time */
+            openedAt: string;
+            /** Format: date-time */
+            resolvedAt: string | null;
+            /** @enum {string|null} */
+            resolvedBy?: "point" | "gps_on" | "off_duty" | null;
+        };
+        /** @description Added in 1.58.0 (FR-LOC-015) */
+        TrackingStatusRow: {
+            userId: string;
+            name: string;
+            branchId: string | null;
+            state: components["schemas"]["TrackingState"];
+            onBreak: boolean;
+            /** Format: date-time */
+            lastPointAt: string | null;
+            /**
+             * Format: date-time
+             * @description Newest point, heartbeat or state event
+             */
+            lastSignalAt: string | null;
+            lastLocation: {
+                lat: number;
+                lng: number;
+                accuracyM: number | null;
+                /** Format: date-time */
+                recordedAt: string;
+            } | null;
+            gpsOn: boolean | null;
+            /** @enum {string|null} */
+            permission: "always" | "while_in_use" | "denied" | null;
+            batteryOptimized: boolean | null;
+            appVersion: string | null;
+            /**
+             * Format: date-time
+             * @description When gps / permission / battery were last reported
+             */
+            deviceStateAt: string | null;
+            incident: components["schemas"]["TrackingIncident"] | null;
+        };
+        TrackingInterval: {
+            /** @enum {string} */
+            kind: "gps_off" | "silent";
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            minutes: number;
+            /** @description Still running (today only); `to` is now */
+            open: boolean;
+            /** @description gps_off: gps_off | permission_denied */
+            reason?: string | null;
+        };
+        /** @description Added in 1.58.0 (FR-LOC-016) */
+        TrackingGaps: {
+            userId: string;
+            /** Format: date */
+            businessDate: string;
+            gpsOffMin: number;
+            silentMin: number;
+            intervals: components["schemas"]["TrackingInterval"][];
+            states: {
+                /** Format: date-time */
+                at: string;
+                kind: components["schemas"]["LocationStateKind"];
+                permission?: string | null;
+                gpsOn?: boolean | null;
+                reason?: string | null;
+            }[];
+            incidents: components["schemas"]["TrackingIncident"][];
+        };
         AttendanceDay: {
             userId?: string;
             /** Format: date */
@@ -5442,6 +5651,10 @@ export interface components {
             corrected?: boolean;
             /** @description e.g. over_break, overtime (1.25.0), worked_on_off_day, invalid_sequence, auto_closed, half_day (1.55.0) */
             flags?: string[];
+            /** @description Added in 1.58.0 (FR-LOC-016). On-duty minutes with GPS off or location permission denied (GET /tracking/gaps). null when no tracking data is known for the day (not worked, or the location module is off). */
+            gpsOffMin?: number | null;
+            /** @description Added in 1.58.0 (FR-LOC-016). On-duty minutes in stretches longer than `tracking.silentAlertMin` without any point, heartbeat or state event. null as for gpsOffMin. */
+            silentMin?: number | null;
         };
         /** @description A stored attendance event as managers see it (1.8.0). 1.57.0 (FR-ATT-016) adds why a location or photo is missing. */
         AttendanceEvent: {
@@ -6055,6 +6268,8 @@ export interface components {
             branchId?: string;
             /** @description Re-entry: the older prospect this one is created from */
             fromProspectId?: string;
+            /** @description Added in 1.58.0 (FR-LOC-018). Why `location` is null */
+            geoUnavailableReason?: components["schemas"]["GeoUnavailableReason"];
         };
         /** @description Added in 1.45.0. Only the fields sent change */
         ProspectUpdate: {
@@ -6129,6 +6344,10 @@ export interface components {
                 name?: string;
             } | null;
             fromProspectId?: string | null;
+            /** @description Added in 1.58.0 (FR-LOC-018). `no_location` = created from the staff app without a location */
+            flags?: string[];
+            /** @description Added in 1.58.0. Set with the flag no_location: the app's reason, or no_fix when it sent none */
+            geoUnavailableReason?: string | null;
             history: components["schemas"]["ProspectHistoryEntry"][];
             /** Format: date-time */
             updatedAt?: string;
@@ -11635,6 +11854,8 @@ export interface operations {
                 "application/json": {
                     deviceId: string;
                     points: components["schemas"]["LocationPoint"][];
+                    /** @description Added in 1.58.0. Same as POST /location/state, in the same upload */
+                    states?: components["schemas"]["LocationStateEvent"][];
                 };
             };
         };
@@ -11653,6 +11874,8 @@ export interface operations {
                             reason?: "LOW_ACCURACY" | "IMPOSSIBLE_SPEED" | "FUTURE_TIME" | "DUPLICATE" | "OFF_DUTY";
                         }[];
                         nextSampling?: components["schemas"]["SamplingConfig"];
+                        /** @description Added in 1.58.0. Only when the request had `states` */
+                        states?: components["schemas"]["LocationStateResult"];
                     };
                 };
             };
@@ -11778,6 +12001,113 @@ export interface operations {
                     "application/json": components["schemas"]["Stop"][];
                 };
             };
+        };
+    };
+    reportLocationState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "deviceId": "dev-fs1",
+                 *       "events": [
+                 *         {
+                 *           "at": "2026-11-30T05:10:00Z",
+                 *           "kind": "gps_off",
+                 *           "gpsOn": false
+                 *         },
+                 *         {
+                 *           "at": "2026-11-30T05:14:30Z",
+                 *           "kind": "gps_on",
+                 *           "gpsOn": true
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/json": {
+                    /** @description Must be the signed-in (or tracking token) device */
+                    deviceId: string;
+                    events: components["schemas"]["LocationStateEvent"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Stored what was on duty; the rest refused per index */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "accepted": 2,
+                     *       "rejected": []
+                     *     }
+                     */
+                    "application/json": components["schemas"]["LocationStateResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+        };
+    };
+    trackingStatus: {
+        parameters: {
+            query?: {
+                branchId?: components["parameters"]["BranchId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackingStatusRow"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    trackingGaps: {
+        parameters: {
+            query: {
+                userId: string;
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackingGaps"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     syncBootstrap: {

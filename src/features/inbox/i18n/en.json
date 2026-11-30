@@ -27,7 +27,10 @@
     "device.pending_approval": "New device",
     "location.proposal": "Pin correction",
     "promise.broken": "Broken promise",
-    "attendance.selfie_upload_stuck": "Photo upload stuck"
+    "attendance.selfie_upload_stuck": "Photo upload stuck",
+    "tracking.lost": "No location while on duty",
+    "tracking.gps_off": "GPS off while on duty",
+    "location.tracking_lost": "Tracking stopped"
   },
   "action": {
     "collection.conflict": "Resolve",
@@ -39,6 +42,9 @@
     "location.proposal": "Review pin",
     "promise.broken": "Open customer",
     "attendance.selfie_upload_stuck": "Open day",
+    "tracking.lost": "Open person",
+    "tracking.gps_off": "Open person",
+    "location.tracking_lost": "Open person",
     "default": "Open"
   },
   "raised": "Raised on"

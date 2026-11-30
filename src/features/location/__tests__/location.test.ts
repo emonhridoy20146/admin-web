@@ -4,9 +4,9 @@ import { locationManifest } from '../manifest';
 import { batteryPct, buildScrubber, collectedOnRoute, counts, freshnessOf, gaps, sortLatest, sortStops, stopIndexAtPct, stopKind, workEvents } from '../model/location';
 
 describe('location', () => {
-  it('has a manifest with both routes', () => {
+  it('has a manifest with its three routes', () => {
     expect(locationManifest.name).toBe('location');
-    expect(locationManifest.routes.map((r) => r.path)).toEqual(['/live', '/routes']);
+    expect(locationManifest.routes.map((r) => r.path)).toEqual(['/live', '/routes', '/tracking']);
   });
 
   it('decodes the encoded polyline from the history endpoint', () => {

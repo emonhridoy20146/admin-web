@@ -18,7 +18,8 @@ type Kind =
   | { type: 'weekdays' }
   /** any subset of fixed options, stored as a JSON array in the options' order */
   | { type: 'multi'; options: string[] }
-  | { type: 'version' }
+  /** `optional`: empty = off (e.g. `tracking.minAppVersion`) */
+  | { type: 'version'; optional?: boolean }
   /** weekly break windows `[{ weekday, start, end }]` (field-api FR-ATT-010) */
   | { type: 'windows' };
 
@@ -107,7 +108,16 @@ export const SECTIONS: SectionDef[] = [
       { key: 'location.slowSec', type: 'int', min: 5, max: 600, unit: 'sec', ...sampling('slowSec') },
       { key: 'location.stillSec', type: 'int', min: 30, max: 1800, unit: 'sec', ...sampling('stillSec') },
       { key: 'location.gapMin', type: 'int', min: 1, max: 120, unit: 'min' },
-      { key: 'location.lostAfterMin', type: 'int', min: 5, max: 240, unit: 'min' },
+    ],
+  },
+  {
+    // FR-LOC-015..018 (contract 1.58.0, ADR-076, FR-W-080): when tracking problems raise an alert, and what the app demands
+    id: 'tracking',
+    fields: [
+      { key: 'tracking.silentAlertMin', type: 'int', min: 5, max: 240, unit: 'min', branch: true },
+      { key: 'tracking.gpsOffAlertMin', type: 'int', min: 1, max: 120, unit: 'min', branch: true },
+      { key: 'tracking.requireLocationForActions', type: 'bool', branch: true },
+      { key: 'tracking.minAppVersion', type: 'version', optional: true },
     ],
   },
   {
@@ -149,9 +159,10 @@ export const serverKey = (f: FieldDef) => f.src?.key ?? f.key;
 
 /**
  * Deprecated server keys: still sent by field-api but no longer used, so they are neither edited nor listed.
- * `attendance.lateDaysPerAbsent` was replaced by the small / big late rule in contract 1.55.0 (FR-ATT-015).
+ * `attendance.lateDaysPerAbsent` was replaced by the small / big late rule in contract 1.55.0 (FR-ATT-015);
+ * `location.lostAfterMin` by `tracking.silentAlertMin` in contract 1.58.0 (ADR-076).
  */
-export const DEPRECATED = new Set(['attendance.lateDaysPerAbsent']);
+export const DEPRECATED = new Set(['attendance.lateDaysPerAbsent', 'location.lostAfterMin']);
 
 /** Server keys this form edits; every other key the server sends (except deprecated ones) is listed read-only. */
 export const KNOWN = new Set(FIELDS.map(serverKey));
@@ -225,6 +236,7 @@ export function parse(f: FieldDef, d: unknown): { value?: unknown; error?: strin
       return { value: sorted };
     }
     case 'version':
+      if (f.optional && String(d ?? '').trim() === '') return { value: '' };
       return /^\d+\.\d+\.\d+$/.test(String(d)) ? { value: String(d) } : { error: 'errors.version' };
     case 'weekdays':
       return { value: [...((d as number[]) ?? [])].sort((a, b) => a - b) };

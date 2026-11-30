@@ -32,8 +32,9 @@ export const sections: SectionDef[] = [
   },
   {
     id: 'staff', title: 'shell:sections.staff', icon: UsersRound, group: 'field', order: 40,
-    tabs: ['/staff', '/attendance', '/attendance/leave', '/live', '/routes', '/leaderboard', '/targets'],
-    badgeFrom: ['/attendance/leave'],
+    tabs: ['/staff', '/attendance', '/attendance/leave', '/live', '/tracking', '/routes', '/leaderboard', '/targets'],
+    // FR-W-080: /tracking counts staff with an open tracking alert
+    badgeFrom: ['/attendance/leave', '/tracking'],
   },
   { id: 'reports', title: 'shell:sections.reports', icon: ChartColumn, group: 'insights', order: 50, tabs: ['/reports'] },
   {

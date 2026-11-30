@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/cn';
 import { useCan } from '@/shared/auth/session';
 import { formatDateTime, formatRelative } from '@/shared/lib/format';
 import { Drawer } from '@/shared/ui/overlay';
+import { NoLocationNote } from '@/shared/ui/no-location';
 import { DescList } from '@/shared/ui/page';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -108,6 +109,7 @@ export function ProspectDrawer({ id, seed, onClose, onOpen }: { id: string | nul
                 </span>
               </div>
             )}
+            <NoLocationNote flags={p.flags} reason={p.geoUnavailableReason} />
             <DescList
               items={[
                 {

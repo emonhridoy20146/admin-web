@@ -81,8 +81,112 @@
     "legendCollection": "Where money was collected",
     "scrubber": "Timeline",
     "scrubberHelp": "Drag to see where the staff was at a given time",
-    "moving": "Moving",
     "gap": "No signal",
     "visitLink": "See visit"
+  },
+  "tracking": {
+    "title": "Tracking status",
+    "subtitle": "Is everyone on duty sending their location? Problems first. Refreshes by itself every 30 seconds.",
+    "filter": "Filter by state",
+    "branch": "Branch",
+    "allBranches": "All my branches",
+    "summaryAlerts": "{{n}} of {{total}} on duty have an open tracking alert",
+    "summaryOk": "No open tracking alert among {{total}} on duty",
+    "empty": "Nobody is on duty right now",
+    "emptyBody": "Staff appear here once they start duty.",
+    "openDay": "Open the tracking day of {{name}}",
+    "dayTitle": "Tracking day",
+    "never": "Never",
+    "onMap": "On the map",
+    "onMapFor": "Show {{name}} on the live map",
+    "incidentSince": "Since {{time}} ({{d}})",
+    "incidentFor": "Open since {{time}} · {{d}}",
+    "lastSignal": "Last sign of the phone",
+    "reportedAt": "Phone reported",
+    "now": "Now",
+    "cannotForce": "Phones are the staff's own: GPS cannot be switched on from here. The phone is alerted and woken until location comes back.",
+    "col": {
+      "staff": "Staff",
+      "state": "Tracking",
+      "incident": "Alert open",
+      "lastPoint": "Last point",
+      "location": "Last location",
+      "device": "GPS · permission · battery",
+      "app": "App"
+    },
+    "help": {
+      "ok": "Location is arriving.",
+      "gps_off": "GPS (location services) is switched off on the phone.",
+      "permission_denied": "The app is not allowed to read the location.",
+      "tracking_lost": "Nothing has arrived from the phone for a while: the app may be closed, the phone off or without internet.",
+      "battery_optimized": "Battery optimisation is on for the app; the phone may stop it in the background.",
+      "old_app": "The app is older than the minimum version set in Settings."
+    },
+    "device": {
+      "gps": {
+        "on": "GPS on",
+        "off": "GPS off",
+        "unknown": "GPS unknown"
+      },
+      "permission": {
+        "always": "Allowed always",
+        "while_in_use": "Only while open",
+        "denied": "Not allowed",
+        "unknown": "Permission unknown"
+      },
+      "battery": {
+        "on": "Battery saver on",
+        "off": "No battery saver",
+        "unknown": "Battery unknown"
+      }
+    },
+    "gaps": {
+      "title": "Tracking gaps",
+      "list": "GPS off and silent periods",
+      "gpsOffTotal": "GPS off {{d}}",
+      "silentTotal": "Silent {{d}}",
+      "noneShort": "No gap",
+      "none": "Location came in all duty time this day.",
+      "unavailable": "No tracking data for this person and day.",
+      "kind": {
+        "gps_off": "GPS off",
+        "silent": "Nothing arrived"
+      },
+      "range": "{{from}} – {{to}}",
+      "since": "Since {{from}}",
+      "open": "still going on",
+      "alerts": "Alerts raised",
+      "phoneReports": "What the phone reported ({{n}})"
+    },
+    "reason": {
+      "gps_off": "GPS was switched off on the phone",
+      "permission_denied": "Location permission was taken away",
+      "silent": "No point, heartbeat or report from the phone"
+    },
+    "incident": {
+      "tracking_lost": "No location",
+      "gps_off": "GPS off",
+      "permission_denied": "Permission denied",
+      "opened": "raised {{time}}",
+      "resolved": "closed {{time}}, {{by}}",
+      "stillOpen": "still open",
+      "by": {
+        "point": "location came back",
+        "gps_on": "GPS switched on",
+        "off_duty": "duty ended"
+      }
+    },
+    "event": {
+      "gps_off": "GPS switched off",
+      "gps_on": "GPS switched on",
+      "permission_changed": "Permission: {{p}}",
+      "service_started": "Tracking started",
+      "service_stopped": "Tracking stopped",
+      "app_killed_detected": "App was closed",
+      "boot": "Phone restarted",
+      "battery_saver_on": "Battery saver on",
+      "battery_saver_off": "Battery saver off",
+      "mock_detected": "Mock GPS found"
+    }
   }
 }

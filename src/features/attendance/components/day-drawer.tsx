@@ -15,6 +15,7 @@ import { useDeleteDayPhotos, useEvents, useMinAppVersion, useSelfieUrl, useUserN
 import { deletablePhotos, eventFlags, summariseEvents, type EventFlag } from '../model/attendance';
 import { arrivalDelayMin, geoReasonOf, isOldApp, selfieStateOf, sourceOf, uploadStuck } from '../model/diagnostics';
 import { DeviceHealthPanel } from './device-health-panel';
+import { TrackingGapsPanel } from '@/features/location';
 
 const FLAG_ICON: Record<EventFlag, LucideIcon> = { no_selfie: CameraOff, no_location: MapPinOff, mock_location: ShieldAlert, clock_skew: TimerReset, late_sync: UploadCloud };
 const FLAG_TONE: Record<EventFlag, 'danger' | 'warning' | 'neutral'> = { no_selfie: 'danger', no_location: 'warning', mock_location: 'danger', clock_skew: 'warning', late_sync: 'neutral' };
@@ -62,6 +63,8 @@ export function DayDrawer({ target, onClose }: { target: { userId: string; name:
                 <EventRow key={e.id} e={e} label={t('events.openPhoto', { event: t(`event.${e.type}`) })} onOpen={() => setZoom(e)} />
               ))}
             </ol>
+            {/* FR-W-080: when GPS was off or nothing arrived from the phone that day */}
+            <TrackingGapsPanel userId={target?.userId ?? null} date={target?.date ?? ''} className="mt-4" />
             {/* FR-W-079: the phone as it last reported, next to the records it sent */}
             <DeviceHealthPanel userId={target?.userId ?? null} className="mt-4" />
           </>

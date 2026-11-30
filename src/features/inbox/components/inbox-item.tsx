@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { AlarmClock, ArrowRight, BellOff, Check, GitMerge, Banknote, Flag, ShieldAlert, Smartphone, MapPin, Handshake, CloudOff, ImageUp, type LucideIcon } from 'lucide-react';
+import { AlarmClock, ArrowRight, BellOff, Check, GitMerge, Banknote, Flag, ShieldAlert, Smartphone, MapPin, MapPinOff, Handshake, CloudOff, ImageUp, SignalZero, type LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { formatRelative, pickText } from '@/shared/lib/format';
 import { useUi } from '@/shared/lib/ui-store';
@@ -22,6 +22,11 @@ const ICON: Record<string, LucideIcon> = {
   'promise.broken': Handshake,
   // FR-W-079 (contract 1.57.0): an attendance photo the phone announced has not arrived
   'attendance.selfie_upload_stuck': ImageUp,
+  // FR-W-080 (contract 1.58.0): a tracking incident; the link opens the person's tracking day (`/tracking?userId=…&date=…`)
+  'tracking.lost': SignalZero,
+  'tracking.gps_off': MapPinOff,
+  // raised before 1.58.0; existing items stay readable
+  'location.tracking_lost': SignalZero,
 };
 /**
  * 1.35.0 (ADR-049): deposits are final, so the server raises no "deposit to verify" reminder any more. One raised
