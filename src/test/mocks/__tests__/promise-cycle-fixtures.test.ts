@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 /**
- * FR-W-077 fixtures (contract 1.54.0, FR-PRM-007): the e2e journey `promise-history.spec.ts` needs broken and partly
+ * FR-W-078 fixtures (contract 1.54.0, FR-PRM-007): the e2e journey `promise-history.spec.ts` needs broken and partly
  * kept customers (one broken more than once), a customer who paid earlier this month and has a new open promise, and
  * the mock must follow the server's rules for `promiseCycle`. Checked here so a seed change cannot break it unseen.
  */

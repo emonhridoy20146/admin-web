@@ -4,7 +4,7 @@ import { brokenRow, monthSummary, tabOf } from '../model/cycle';
 const month = { month: '2026-11', made: 3, kept: 1, partial: 1, broken: 1 };
 const latest = { id: 'p9', status: 'partially_kept' as const, createdDate: '2026-11-10', promisedDate: '2026-11-20', promisedAmountPoisha: 500000, paidTowardsPoisha: 200000, createdByName: 'Rahim' };
 
-/** FR-W-077 (contract 1.54.0, FR-PRM-007). */
+/** FR-W-078 (contract 1.54.0, FR-PRM-007). */
 describe('promise cycle model', () => {
   it('month summary from promiseCycle.month; an older server keeps partly kept unknown', () => {
     expect(monthSummary({ promiseCycle: { state: 'open', breakCount: 0, paidAfterLatestPromise: false, month } })).toEqual({ made: 3, kept: 1, partial: 1, broken: 1 });

@@ -112,7 +112,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
 
 /**
  * A customer result with a bad tag is framed and shows its chip (FR-W-072, contract 1.52.0 `SearchResult.tag`); one with
- * returned invoices shows the returned marker (FR-W-074, contract 1.53.0), and its promise marker (FR-W-077, 1.54.0). An `inert` hit (an only-returned customer,
+ * returned invoices shows the returned marker (FR-W-074, contract 1.53.0), and its promise marker (FR-W-078, 1.54.0). An `inert` hit (an only-returned customer,
  * FR-W-074) is a disabled item: the arrow keys skip it, Enter and clicks do nothing, and `inert` is its title and
  * screen-reader text.
  */
@@ -134,7 +134,7 @@ function Item({ onSelect, icon: Icon, title, subtitle, tag, returned, promise, i
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="block truncate">{title}</span>
           <TagChip look={look} />
-          {/* FR-W-077 (contract 1.54.0): broken / partly kept / open promise on a customer hit */}
+          {/* FR-W-078 (contract 1.54.0): broken / partly kept / open promise on a customer hit */}
           <PromiseMark of={promise} className="shrink-0" compact />
           <ReturnedMark of={returned} className="shrink-0" />
         </span>

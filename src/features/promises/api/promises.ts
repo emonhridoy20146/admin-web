@@ -66,7 +66,7 @@ export const BROKEN_PAGE_SIZE = 50;
 export const BROKEN_PAGE_SIZES = [50, 100, 500] as const;
 
 /**
- * FR-W-077 (contract 1.54.0, FR-PRM-007): the broken-promise list — customers whose latest promise broke (nothing paid)
+ * FR-W-078 (contract 1.54.0, FR-PRM-007): the broken-promise list — customers whose latest promise broke (nothing paid)
  * or was partly kept and not paid since, any month — newest break first (`sort=-promiseBrokenDate`), page `page`
  * (1-based) with the exact total.
  */
@@ -99,7 +99,7 @@ export interface HistoryFilter {
 }
 
 /**
- * FR-W-077: a customer's full promise history (GET /promises?customerId=, 1.54.0): every status, every month, newest
+ * FR-W-078: a customer's full promise history (GET /promises?customerId=, 1.54.0): every status, every month, newest
  * first by creation, paged with the cursor. 404 = the customer is outside the caller's scope.
  */
 export function useCustomerPromiseHistory(customerId: string, filter: HistoryFilter, cursor: string | null, limit: number) {
@@ -115,7 +115,7 @@ export function useCustomerPromiseHistory(customerId: string, filter: HistoryFil
   });
 }
 
-/** Sidebar badge of Promises (FR-W-077): customers in the broken list (broken + partly kept). */
+/** Sidebar badge of Promises (FR-W-078): customers in the broken list (broken + partly kept). */
 export function useBrokenPromiseBadge(): number | undefined {
   const allowed = useCan('promise.view');
   return useBrokenPromiseCount(allowed);

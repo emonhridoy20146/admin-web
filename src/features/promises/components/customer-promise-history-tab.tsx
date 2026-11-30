@@ -25,7 +25,7 @@ import { AttemptBadge, PromiseChain, PROMISE_TONE } from './promise-chain';
 type Customer = components['schemas']['CustomerDetail'];
 
 /**
- * FR-W-077 (contract 1.54.0, FR-PRM-007; FR-PRM-006 chains): the customer's promise history. On top: where the
+ * FR-W-078 (contract 1.54.0, FR-PRM-007; FR-PRM-006 chains): the customer's promise history. On top: where the
  * customer stands now (`promiseCycle`: open, broken N days ×breaks, partly kept, resolved) and this month's promises
  * (made / kept / partly kept / broken). Below: every promise of the customer (all statuses, all months), newest made
  * first, paged, with who made it, the promised date and amount, what was paid towards it, its status and its place in

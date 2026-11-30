@@ -12,7 +12,7 @@ export type Activity = components['schemas']['CustomerActivity'];
  *  - pin:     true when the customer has a usable map pin
  * `known` is false on a server before 1.24.0 (no `activity`): the marks are then left out instead of saying "not done".
  *
- * FR-W-077 (contract 1.54.0): with `promiseCycle` the promise mark follows the customer's latest promise, carried over
+ * FR-W-078 (contract 1.54.0): with `promiseCycle` the promise mark follows the customer's latest promise, carried over
  * months: `open`, `broken`, `partial` (partly kept, rest unpaid), `kept` / `resolved` (paid after it broke). Money paid
  * earlier this month while a NEW promise is open (`paidBeforePromise`) must not look done: the paid mark is muted and
  * the open promise leads.

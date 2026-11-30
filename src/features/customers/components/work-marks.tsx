@@ -43,7 +43,7 @@ export function WorkMarks({ c, className }: { c: CustomerListItem; className?: s
             : m.promise === 'kept'
               ? t('marks.promiseKept')
               : t('marks.promiseNone');
-  // FR-W-077: money paid earlier this month must not make a new open promise look done
+  // FR-W-078: money paid earlier this month must not make a new open promise look done
   const paidLabel = m.paidBeforePromise ? `${paid} · ${t('marks.paidBeforePromise')}` : paid;
   return (
     <span className={cn('inline-flex items-center gap-1', className)} data-testid="work-marks">
@@ -71,7 +71,7 @@ function Mark({ on, muted, tone, icon: Icon, label, kind }: { on: boolean; muted
         data-muted={muted ? 'true' : undefined}
         className={cn(
           'inline-flex size-6 shrink-0 items-center justify-center rounded-xs focus-visible:outline-2 focus-visible:outline-primary',
-          // muted (FR-W-077): on, but in a neutral grey so it does not read as "done"
+          // muted (FR-W-078): on, but in a neutral grey so it does not read as "done"
           on ? (muted ? toneClass.neutral : toneClass[tone]) : 'border border-dashed border-line-strong text-fg-disabled',
         )}
       >

@@ -37,7 +37,7 @@ export function ReturnedMark({ of, className }: { of: ReturnedLike | null | unde
 }
 
 /**
- * FR-W-077 (contract 1.54.0): the promise marker of a customer row, map list item, ⌘K hit or customer page.
+ * FR-W-078 (contract 1.54.0): the promise marker of a customer row, map list item, ⌘K hit or customer page.
  * Broken = red "Promise broken · 5 days ×3"; partly kept = orange "Partly kept · 5 days"; open = "Promise open";
  * paid after the new promise = "Paid, promise open"; resolved only with `withResolved`. Colour + icon + label, and the
  * full sentence as its title. `of` is the customer's `promiseCycle` or a bare `promiseState` (pins, search hits).

@@ -103,7 +103,7 @@ export function CustomerMapPage() {
           // and an only-returned customer's pin does not open (owner decision 2026-11-26): its tooltip says why
           const inert = !opensCustomer(p);
           const retLabel = inert ? ` · ${tc('status.only_returned_hint')}` : ret ? ` · ${tc(`status.${ret.status}`, { n: fmt(ret.n) })}` : '';
-          // FR-W-077: a broken / partly kept promise says so in the label and, when the corner is free, with a red / orange disc
+          // FR-W-078: a broken / partly kept promise says so in the label and, when the corner is free, with a red / orange disc
           const pm = promiseMark(p.promiseState);
           const promLabel = pm ? ` · ${tc(STATUS[pm.status]!.label)}` : '';
           const corner = ret ? RETURNED_CORNER : promiseCorner(p.promiseState);

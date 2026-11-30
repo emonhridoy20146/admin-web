@@ -16,7 +16,7 @@ afterEach(async () => {
 
 const latest = { id: 'p', status: 'open' as const, createdDate: '2026-11-20', promisedDate: '2026-11-28', promisedAmountPoisha: 500000, paidTowardsPoisha: 0 };
 
-/** FR-W-077 (contract 1.54.0 `CustomerPromiseCycle`): the promise marker of rows, map pins, ⌘K hits and the customer page. */
+/** FR-W-078 (contract 1.54.0 `CustomerPromiseCycle`): the promise marker of rows, map pins, ⌘K hits and the customer page. */
 describe('promiseMark', () => {
   it('is nothing for none, an older server (no cycle) and resolved on a row', () => {
     expect(promiseMark(undefined)).toBeNull();

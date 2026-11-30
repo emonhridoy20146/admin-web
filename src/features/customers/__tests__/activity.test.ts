@@ -34,7 +34,7 @@ describe('customer work marks (FR-W-037)', () => {
     expect(workMarks({ activity: none }).pin).toBe(false);
   });
 
-  // FR-W-077 (contract 1.54.0): the promise mark follows the latest promise, carried over months
+  // FR-W-078 (contract 1.54.0): the promise mark follows the latest promise, carried over months
   const cycle = (state: string, extra: Record<string, unknown> = {}) =>
     ({ state, breakCount: 0, paidAfterLatestPromise: false, month: { month: '2026-11', made: 0, kept: 0, partial: 0, broken: 0 }, ...extra }) as never;
   it('promise cycle: broken, partly kept, open and resolved win over the month counters', () => {

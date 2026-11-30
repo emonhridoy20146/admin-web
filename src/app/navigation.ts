@@ -27,7 +27,7 @@ export const sections: SectionDef[] = [
   {
     id: 'field', title: 'shell:sections.field', icon: ClipboardList, group: 'field', order: 30,
     tabs: ['/visits', '/cowork', '/promises', '/tasks', '/places'],
-    // FR-W-077: /promises counts customers with a broken or partly kept promise
+    // FR-W-078: /promises counts customers with a broken or partly kept promise
     badgeFrom: ['/promises', '/tasks', '/places'],
   },
   {

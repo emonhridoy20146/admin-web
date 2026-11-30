@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-### Added (contract 1.54.0, owner request 2026-11-30: promise history and the broken-promise list — FR-W-077, ADR-W34)
+### Added (contract 1.54.0, owner request 2026-11-30: promise history and the broken-promise list — FR-W-078, ADR-W35)
 - Contract: field-api **1.54.0** (FR-PRM-007, field-api ADR-072) is already in the pinned 1.55.0 `contract/openapi.yaml` / `schema.d.ts`; no re-pin. Uses `promiseCycle` on customer items and detail, `filter=promise_broken` + sort `-promiseBrokenDate` (list and map), `MapPin.promiseState`, search `promiseState`, dashboard `promiseStats.customersPromiseBroken`, `GET /promises?customerId=` (full history, paged, newest made first; 404 out of scope) and `Promise.createdDate`.
 - Owner rules: a customer is in the broken list while the latest promise broke with nothing paid, or was partly kept ("আংশিক") and the rest is not paid; it carries over months until they pay or make a new promise; several promise cycles a month are possible. The server judges; the panel only lists and marks.
 - Sidebar Field work → **Promises** shows the count of customers in the broken list (broken + partly kept), added to the section's `badgeFrom`.
@@ -14,7 +14,7 @@
 - Shared: tone `partial` (orange; existing `st-bad-suggested` tokens without the dashed edge — **no token change**), `STATUS` promise entries, `promiseMark()` / `inBrokenList()`, `PromiseMark`, `useBrokenPromiseCount()`; `FilterChip` takes a formatted count; `PROMISE_TONE.partially_kept` is now orange.
 - Mock: `mockPromiseCycle()` follows the server's rules (latest live promise, ERP payments and field money not in the ERP, month counters); list / map filter and sort, pin and search `promiseState`, dashboard count, `GET /promises?customerId=` newest first with 404 out of scope, `createdDate` on every promise; one customer broke three times in a row. Guarded by `src/test/mocks/__tests__/promise-cycle-fixtures.test.ts`.
 - Tests: unit (`promiseMark`, work marks with the cycle and the muted paid mark, month summary, broken rows, default tab), component (`PromiseMark` in en and bn: "আংশিক · ৩ দিন ×২"), e2e `promise-history.spec.ts` at 390 and 1440 px with axe (Broken default with counts and sidebar count, markers and ×N, follow up removes the customer, Upcoming, chain drawer, Promise history tab with filters, customers / map chips with the same count, muted paid mark, dashboard link). `field.spec.ts` and `batch-1123.spec.ts` open the All tab before using its filters.
-- Docs: 02 FR-W-077, 03 §5.4 promise marker, 08 ADR-W34, 09 progress.
+- Docs: 02 FR-W-078, 03 §5.4 promise marker, 08 ADR-W35, 09 progress.
 
 ### Added (contract 1.55.0, owner request 2026-11-30: small and big late, half duty days — FR-W-076, ADR-W33)
 - Contract: field-api **1.55.0** (field-api branch `feat/attendance-late-tiers`, commit c6e5fde, built on 1.54.0; FR-ATT-015 amends FR-ATT-012, field-api ADR-073). `node scripts/sync-contract.mjs <field-api docs>` and `pnpm gen:api`: `contract/openapi.yaml` and `schema.d.ts` reproduce from that commit; the permission catalog is unchanged (72 keys). 1.54.0 (promise cycles) is included in the pinned file; its UI is built in its own branch.

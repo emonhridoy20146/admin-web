@@ -6,7 +6,7 @@ import {
 export type Tone =
   | 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'brand'
   | 'overdue' | 'dueToday' | 'promised' | 'current' | 'paid' | 'badSuggested' | 'tagged' | 'pending' | 'mock' | 'returned'
-  // FR-W-077: a partly kept promise (orange, the existing `st-bad-suggested` tokens without the dashed "suggested" edge)
+  // FR-W-078: a partly kept promise (orange, the existing `st-bad-suggested` tokens without the dashed "suggested" edge)
   | 'partial';
 
 export const toneClass: Record<Tone, string> = {
@@ -57,7 +57,7 @@ export const STATUS: Record<string, { tone: Tone; label: string; icon?: LucideIc
   returned_count: { tone: 'returned', label: 'status.returned_count', icon: Undo2 },
   only_returned: { tone: 'returned', label: 'status.only_returned', icon: PackageX },
   returned_payment: { tone: 'returned', label: 'status.returned_payment', icon: Undo2 },
-  // contract 1.54.0 (FR-PRM-007, FR-W-077): where the customer stands with promises (`promiseCycle`)
+  // contract 1.54.0 (FR-PRM-007, FR-W-078): where the customer stands with promises (`promiseCycle`)
   promise_open: { tone: 'promised', label: 'status.promise_open', icon: Handshake },
   promise_paid_open: { tone: 'promised', label: 'status.promise_paid_open', icon: HandCoins },
   promise_broken: { tone: 'danger', label: 'status.promise_broken', icon: HeartCrack },
@@ -153,7 +153,7 @@ export interface PromiseCycleLike {
   latest?: { promisedDate?: string | null } | null;
 }
 
-/** The promise marker of a row (FR-W-077), from the contract's client rendering rule. */
+/** The promise marker of a row (FR-W-078), from the contract's client rendering rule. */
 export interface PromiseMarkVM {
   status: 'promise_open' | 'promise_paid_open' | 'promise_broken' | 'promise_partial' | 'promise_resolved_kept' | 'promise_resolved_paid';
   /** days since the promise broke (broken / partial); null when the server did not say */
@@ -165,7 +165,7 @@ export interface PromiseMarkVM {
 }
 
 /**
- * FR-W-077 (contract 1.54.0 `CustomerPromiseCycle`): `open` + paid after the promise → "paid, promise open"; `open` →
+ * FR-W-078 (contract 1.54.0 `CustomerPromiseCycle`): `open` + paid after the promise → "paid, promise open"; `open` →
  * "promise open" (a payment earlier this month is a separate, muted mark — never "kept"); `broken` → red "promise
  * broken N days ×breaks"; `partial` → orange "partly kept N days"; `resolved` → nothing on a row (`withResolved` shows
  * it on the customer page); `none` → nothing. Takes either the whole cycle or a bare `promiseState` (map pin, ⌘K hit).

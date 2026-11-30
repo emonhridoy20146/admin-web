@@ -12,7 +12,7 @@ export interface MonthSummary {
 }
 
 /**
- * FR-W-077: this Dhaka month's promises of a customer: made, kept in full, partly kept, broken. From
+ * FR-W-078: this Dhaka month's promises of a customer: made, kept in full, partly kept, broken. From
  * `promiseCycle.month` (1.54.0); an older server only has `activity` (kept and partly kept together), so `partial` is
  * then unknown instead of 0.
  */
@@ -37,7 +37,7 @@ export interface BrokenRowVM {
   latestId: string | null;
 }
 
-/** FR-W-077: one row of the broken-promise list from the customer's `promiseCycle`; null when not in the list. */
+/** FR-W-078: one row of the broken-promise list from the customer's `promiseCycle`; null when not in the list. */
 export function brokenRow(cy: Cycle | null | undefined): BrokenRowVM | null {
   if (!cy || (cy.state !== 'broken' && cy.state !== 'partial')) return null;
   const promised = cy.latest?.promisedAmountPoisha ?? 0;
@@ -61,7 +61,7 @@ export type PromiseTab = (typeof PROMISE_TABS)[number];
 /** Filters of the All tab; a link carrying one (dashboard, old bookmarks) opens All instead of Broken. */
 const ALL_KEYS = ['status', 'nofollow', 'staff', 'range', 'from', 'to', 'cursor'];
 
-/** FR-W-077: which tab the Promises page opens on. Broken by default; old list links keep opening the full list. */
+/** FR-W-078: which tab the Promises page opens on. Broken by default; old list links keep opening the full list. */
 export function tabOf(params: URLSearchParams): PromiseTab {
   const t = params.get('tab');
   if (t && (PROMISE_TABS as readonly string[]).includes(t)) return t as PromiseTab;

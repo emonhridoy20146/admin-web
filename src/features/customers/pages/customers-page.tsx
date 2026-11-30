@@ -28,7 +28,7 @@ import { CustomerDrawer } from '../components/customer-drawer';
 import { PayLegend, PayStateBadge } from '../components/pay-state';
 import { WorkMarks, WorkMarksLegend } from '../components/work-marks';
 
-// FR-W-077 (contract 1.54.0): `promise_broken` = latest promise broken or partly kept and not paid since (any month)
+// FR-W-078 (contract 1.54.0): `promise_broken` = latest promise broken or partly kept and not paid since (any month)
 const FILTERS = ['overdue', 'due_today', 'promised_today', 'promise_broken', 'bad_suggested', 'tagged_bad', 'no_location', 'unassigned', 'paid_up'] as const;
 const SORTS = ['-daysOverdue', '-promiseBrokenDate', '-totalOutstanding', 'nextDueDate', 'name'] as const;
 const KINDS = ['all', 'installment', 'credit'] as const;
@@ -121,7 +121,7 @@ export function CustomersPage() {
       mobile: 'badges',
       cell: (r) => (
         <span className="inline-flex flex-wrap items-center gap-1">
-          {/* FR-W-077: the promise leads (an open promise after an earlier payment this month is not "done") */}
+          {/* FR-W-078: the promise leads (an open promise after an earlier payment this month is not "done") */}
           <PromiseMark of={r.item.promiseCycle} />
           <PayStateBadge state={r.payState} missed={r.missedCount} />
           <StatusBadges statuses={extraStatuses(r.statuses)} max={1} />

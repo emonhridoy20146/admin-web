@@ -164,7 +164,7 @@ export function PromiseOutcomeCard({ d, loading, className }: { d?: Overview; lo
                 </li>
               ))}
             </ul>
-            {/* FR-W-077 (contract 1.54.0): customers in the broken-promise list now, whatever the period; opens that list */}
+            {/* FR-W-078 (contract 1.54.0): customers in the broken-promise list now, whatever the period; opens that list */}
             {p?.customersPromiseBroken && (
               <Link href="/promises/?tab=broken" data-testid="dash-promise-broken" className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 py-2 text-sm hover:bg-surface-hover">
                 <HeartCrack className="size-4 shrink-0 text-danger" aria-hidden />
