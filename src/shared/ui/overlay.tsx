@@ -1,4 +1,5 @@
 'use client';
+import { useId } from 'react';
 import * as D from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -41,6 +42,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
 /** Row detail drawer (03 §5.6): 480 px side panel on desktop, full screen on mobile; Esc closes, focus returns. */
 export function Drawer({ open, onOpenChange, title, subtitle, headerExtra, children, footer, width = 480, flush, headerClassName }: { open: boolean; onOpenChange: (o: boolean) => void; title: React.ReactNode; subtitle?: React.ReactNode; headerExtra?: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode; width?: number; flush?: boolean; /** e.g. the bad-tag border (FR-W-072) */ headerClassName?: string }) {
   const { t } = useTranslation();
+  const titleId = useId();
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
@@ -51,7 +53,7 @@ export function Drawer({ open, onOpenChange, title, subtitle, headerExtra, child
         >
           <div className={cn('flex items-start gap-3 border-b border-line px-5 py-4', headerClassName && cn('m-2 mb-0 px-3 py-3', headerClassName))} data-drawer-header>
             <div className="min-w-0 flex-1">
-              <D.Title className="truncate text-md font-semibold text-fg">{title}</D.Title>
+              <D.Title className="truncate text-md font-semibold text-fg"><span id={titleId}>{title}</span></D.Title>
               {subtitle ? <D.Description className="mt-0.5 text-sm text-fg-tertiary">{subtitle}</D.Description> : <D.Description className="sr-only">{typeof title === 'string' ? title : ''}</D.Description>}
               {headerExtra && <div className="mt-2">{headerExtra}</div>}
             </div>
@@ -63,7 +65,16 @@ export function Drawer({ open, onOpenChange, title, subtitle, headerExtra, child
           </div>
           {/* The body owns the side padding (space.20, same as header and footer) so no drawer can put text against the edge;
               `flush` is for content that must run edge to edge (a map, a full-width list) and pads its own rows. */}
-          <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto" data-drawer-body>
+          {/* The body may scroll with nothing focusable in it (e.g. a day's records after its photos were deleted):
+              keyboard users must still reach and scroll it (axe scrollable-region-focusable), so it is a focusable region
+              named by the title, with a visible focus ring (same pattern as the invoice viewer's tables). */}
+          <div
+            role="region"
+            aria-labelledby={titleId}
+            tabIndex={0}
+            className="scrollbar-thin min-h-0 flex-1 overflow-y-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)] focus-visible:outline-solid"
+            data-drawer-body
+          >
             <div className={cn('min-w-0 break-words', !flush && 'px-5 py-5')} data-drawer-content>{children}</div>
           </div>
           {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-surface px-5 py-3" data-drawer-footer>{footer}</div>}
