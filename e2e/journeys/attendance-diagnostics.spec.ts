@@ -106,7 +106,7 @@ for (const width of [390, 1440]) {
       await login(page);
 
       await page.goto('/staff/');
-      const open = page.locator(width < 640 ? 'main li button[data-card-open]' : 'main tbody tr[tabindex="0"]').first();
+      const open = page.locator(width < 640 ? 'main li > button' : 'main tbody tr td button').first();
       await expect(open).toBeVisible();
       await open.click();
       const drawer = page.getByRole('dialog');

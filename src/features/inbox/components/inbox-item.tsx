@@ -73,7 +73,7 @@ export function InboxRow({ item, compact, onSnooze, onResolve }: { item: InboxIt
           <Link
             href={item.link}
             className={cn(
-              'inline-flex h-8 items-center gap-1 rounded-sm px-3 text-sm font-medium whitespace-nowrap transition-colors [@media(pointer:coarse)]:h-11',
+              'inline-flex h-8 items-center gap-1 rounded-sm px-3 text-sm font-medium whitespace-nowrap transition-colors max-sm:h-11 [@media(pointer:coarse)]:h-11',
               item.severity === 'critical' || item.severity === 'high' ? 'bg-primary text-primary-fg hover:bg-primary-hover' : 'border border-line-strong bg-surface text-fg hover:bg-surface-hover',
             )}
           >
