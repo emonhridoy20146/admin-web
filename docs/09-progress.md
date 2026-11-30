@@ -42,6 +42,10 @@ Broadcasts, leave approvals, day-sheet planner, print views, SMS logs.
 
 Status (2026-11-17): ◐ brought forward on owner request: leave approvals (`/attendance/leave`), holidays and shifts (`/attendance/calendar`, shift in the user form) and notices with read tracking (`/notices`) are done on contract 1.12.0 with journeys and axe. Left: day-sheet planner, SMS logs.
 
+## Status notes (2026-11-30, contract 1.56.0: ERP freshness and force sync)
+- ☑ Contract **1.56.0** pinned (field-api `feat/erp-webhook-fresh-sync` c5ee3d7; FR-ERP-010..012, ADR-074).
+- ☑ Header ERP freshness chip (lag colour, webhook on/off, 30 s poll while visible) with panel: last push, pending, errors, sync all / this branch; branch switcher "এই branch sync"; customer page and drawer "ERP থেকে আবার আনো"; `erp.synced` UI event refetches customers, dashboard and collections; 2-minute page loop replaced by a queued fallback; system health shows the webhook (FR-W-077, ADR-W34). Unit, component and e2e (390 / 1440 px, axe) green.
+
 ## Status notes (2026-11-30, contract 1.55.0: small and big late)
 - ☑ Contract **1.55.0** pinned (field-api `feat/attendance-late-tiers` c6e5fde; FR-ATT-015, ADR-073).
 - ☑ Day list: late minutes + Small / Big late badge, Half duty badge, late / big late / half duty filter in the link; month: small lates (n/3), big lates, half days, late deduction in 0.5 steps; dashboard half duty count → list; staff performance half days; Settings: three new late rules with help, deprecated `lateDaysPerAbsent` hidden (FR-W-076, ADR-W33). Unit, component and e2e (390 / 1440 px, axe) green.

@@ -2,7 +2,8 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { api, unwrap } from '@/shared/api/client';
 import { listOrItems } from '@/shared/api/list';
 import { useBranchId } from '@/shared/lib/ui-store';
-import { EV, useInvalidateOn } from '@/shared/feature/events';
+import { emit, EV, useInvalidateOn, type ErpSyncedEvent } from '@/shared/feature/events';
+import { useCan } from '@/shared/auth/session';
 import type { components, operations } from '@/shared/api/schema';
 
 export type CustomerListItem = components['schemas']['CustomerListItem'];
@@ -28,7 +29,7 @@ export interface CustomerPageView {
  */
 export function useCustomerPage(params: Omit<CustomerQuery, 'branchId' | 'cursor' | 'limit' | 'offset'>, page: number, size: CustomerPageSize) {
   const branchId = useBranchId();
-  useInvalidateOn([EV.customerTagged, EV.collectionResolved, EV.assignmentChanged], [['customers']]);
+  useInvalidateOn([EV.customerTagged, EV.collectionResolved, EV.assignmentChanged, EV.erpSynced], [['customers']]);
   const query: CustomerQuery = { ...params, branchId, includeTotal: true, limit: size, offset: (Math.max(1, page) - 1) * size };
   return useQuery({
     queryKey: ['customers', 'list', query],
@@ -42,7 +43,7 @@ export function useCustomerPage(params: Omit<CustomerQuery, 'branchId' | 'cursor
 }
 
 export function useCustomer(id: string | null | undefined) {
-  useInvalidateOn([EV.customerTagged, EV.collectionResolved, EV.assignmentChanged], [['customers', 'detail'], ['customers', 'timeline']]);
+  useInvalidateOn([EV.customerTagged, EV.collectionResolved, EV.assignmentChanged, EV.erpSynced], [['customers', 'detail'], ['customers', 'timeline']]);
   return useQuery({
     queryKey: ['customers', 'detail', id],
     queryFn: () => unwrap(api.GET('/customers/{id}', { params: { path: { id: id! } } })),
@@ -60,14 +61,30 @@ export function useTimeline(id: string) {
   });
 }
 
-/** FR-ERP-005 manual refresh of one customer from the ERP. */
+/**
+ * "ERP থেকে আবার আনো" on the customer page and drawer (FR-W-077, FR-ERP-005). With `erp.sync` (contract 1.56.0):
+ * `POST /system/erp-sync { customerId, wait: true }` fetches this customer live; without it the older
+ * `POST /customers/{id}/refresh`. Then this customer's queries are refetched and `EV.erpSynced` (scope customer)
+ * tells other features (dashboard, collections). Never optimistic.
+ */
 export function useRefreshCustomer(id: string) {
   const qc = useQueryClient();
+  const canSync = useCan('erp.sync');
   return useMutation({
-    mutationFn: () => unwrap(api.POST('/customers/{id}/refresh', { params: { path: { id } } })),
-    onSuccess: (data) => {
-      qc.setQueryData(['customers', 'detail', id], data);
-      void qc.invalidateQueries({ queryKey: ['customers', 'list'] });
+    mutationKey: ['customers', 'erp-refresh', id],
+    mutationFn: async () => {
+      if (canSync) {
+        await unwrap(api.POST('/system/erp-sync', { body: { customerId: id, wait: true } }));
+        return null;
+      }
+      return unwrap(api.POST('/customers/{id}/refresh', { params: { path: { id } } }));
+    },
+    onSuccess: async (data) => {
+      if (data) qc.setQueryData(['customers', 'detail', id], data);
+      await Promise.all(
+        [['customers', 'detail', id], ['customers', 'timeline', id], ['customers', 'contact-attempts', id], ['customers', 'list']].map((queryKey) => qc.invalidateQueries({ queryKey })),
+      );
+      emit(EV.erpSynced, { scope: 'customer', customerId: id, source: 'sync' } satisfies ErpSyncedEvent);
     },
   });
 }
@@ -94,7 +111,7 @@ const fetchMap = (query: MapQuery) => unwrap(api.GET('/customers/map', { params:
  */
 export function useCustomerMap(bbox: string | null, zoom: number, opts: { filter?: string[]; payState?: MapQuery['payState']; invoiceKind?: MapQuery['invoiceKind'] } = {}) {
   const branchId = useBranchId();
-  useInvalidateOn([EV.customerTagged], [['customers', 'map']]);
+  useInvalidateOn([EV.customerTagged, EV.erpSynced], [['customers', 'map']]);
   const filter = opts.filter?.length ? opts.filter.join(',') : undefined;
   const payState = opts.payState?.length ? opts.payState : undefined;
   const invoiceKind = opts.invoiceKind;

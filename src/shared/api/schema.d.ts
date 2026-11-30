@@ -204,8 +204,63 @@ export interface paths {
          *     pull before 1.44.0). After a change, and on the first run after upgrading to 1.44.0, the pull starts over for
          *     every branch, so press until `partial` is false. An ERP without the `invoices` parameter is detected (422) and
          *     pulled without cash invoices, then with the old query.
+         *     1.56.0 (FR-ERP-010, ADR-074): an optional body narrows the run. No body (or `{}`) = every branch, as before.
+         *     `branchId` = only that FOS branch (out of the caller's scope → 404); `customerId` = only that FOS customer,
+         *     fetched live from the ERP (out of scope → 404); both at once is 400. `wait` (default true) runs the sync in
+         *     this call, up to the ~40 s budget, and answers the counts and the new `lastSyncAt`; `wait: false` queues it
+         *     (the next cron call or worker pass runs it) and answers `202` at once. The same lock as before: a run in
+         *     progress answers 429 `SYNC_RUNNING`.
          */
         post: operations["erpSync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/erp-sync/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.56.0 (FR-ERP-011). How fresh the ERP data is, for the admin header and the sync page: when the last
+         *     full pull finished, when the ERP last pushed a change (webhook), what is still waiting, and recent errors.
+         *     Permission `erp.sync`.
+         */
+        get: operations["erpSyncStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/erp/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Added in 1.56.0 (FR-ERP-010, ADR-074). Called by the ERP, never by admin-web or the staff app. The ERP tells
+         *     FOS that something changed; FOS fetches the affected customer from the ERP at once (the ERP stays the truth:
+         *     the body is only a hint and carries no money), updates its cache, puts the customer in the change feed
+         *     (`GET /sync/pull`) and sends a data-only push (`type: sync`) to the phones that hold the customer
+         *     (assignee and the branch's field staff), so they pull now.
+         *     Authentication: `X-Field-Signature: sha256=<hex HMAC-SHA256(ERP_WEBHOOK_SECRET, X-Field-Timestamp + "." + raw body)>`,
+         *     compared in constant time; a timestamp more than 300 s from the server time is refused (401). Each event id
+         *     is handled once (kept 7 days); a repeat answers 200 `duplicate`. Unknown or irrelevant types answer 200
+         *     `ignored`. When the ERP cannot be read in time the refresh is queued (`queued`) and still answers 200
+         *     quickly. 404 while `ERP_WEBHOOK_SECRET` is not set (the webhook is off). Rate limited (600 per minute).
+         */
+        post: operations["erpWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -687,6 +742,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description 1.56.0 (FR-ERP-012): `fresh=true` (pull-to-refresh on the customer page) first fetches this customer from the
+         *     ERP live (at most `erp.freshFetchTimeoutSec`, default 8 s). When the ERP does not answer in time, the cached
+         *     copy is returned with its `erpFetchedAt`; `freshness` says which one it is. Out of scope is still 404.
+         */
         get: operations["getCustomer"];
         put?: never;
         post?: never;
@@ -2749,6 +2809,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description 1.56.0 (FR-ERP-012): `fresh=true` (the app's pull-to-refresh) first runs a short ERP sync (at most about 8 s)
+         *     when the last one is older than `erp.freshPullMaxAgeSec` (default 60 s); concurrent requests share one run.
+         *     The pull never fails because of the ERP: `erpSync` says what happened.
+         */
         get: operations["syncPull"];
         put?: never;
         post?: never;
@@ -4061,6 +4126,7 @@ export interface components {
             returned?: boolean;
         };
         CustomerDetail: components["schemas"]["CustomerListItem"] & {
+            freshness?: components["schemas"]["CustomerFreshness"];
             /** @description ERP numbers first (ERP order), then the numbers added in FOS (1.23.0). Indexes of ERP numbers do not change */
             phones?: string[];
             /** @description Added in 1.23.0. The same numbers in the same order, with where each came from */
@@ -4952,6 +5018,154 @@ export interface components {
             durationMs?: number;
             /** Format: date-time */
             finishedAt: string;
+            /**
+             * @description Added in 1.56.0. What this call synced
+             * @enum {string}
+             */
+            scope?: "all" | "branch" | "customer";
+            /**
+             * Format: date-time
+             * @description Added in 1.56.0. Oldest last-success time over all ERP branches after this call (as `GET /system/erp-sync/status`)
+             */
+            lastSyncAt?: string | null;
+            /** @description Added in 1.56.0. Customers refreshed from the ERP change list (`GET /changes`) by this call; 0 when the ERP has no change list */
+            changes?: number;
+        };
+        /** @description Added in 1.56.0. Every field optional; nothing = every branch, inline */
+        ErpSyncRequest: {
+            /** @description Only this FOS branch */
+            branchId?: string;
+            /** @description Only this FOS customer (fetched live) */
+            customerId?: string;
+            /**
+             * @description false = queue and answer 202 at once
+             * @default true
+             */
+            wait: boolean;
+        };
+        /** @description Added in 1.56.0 */
+        ErpSyncQueued: {
+            /** @enum {boolean} */
+            queued: true;
+            /** @enum {string} */
+            scope: "all" | "branch" | "customer";
+            /** Format: date-time */
+            lastSyncAt?: string | null;
+        };
+        /** @description Added in 1.56.0 (FR-ERP-011) */
+        ErpSyncStatus: {
+            /**
+             * Format: date-time
+             * @description Oldest last-success time over all ERP branches (every branch is at least this fresh)
+             */
+            lastSyncAt: string | null;
+            /** @description Seconds since lastSyncAt; -1 when never */
+            lagSec: number;
+            /**
+             * Format: date-time
+             * @description When any delta sync run last ended (also a partial one)
+             */
+            lastRunAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When the ERP last pushed a verified event
+             */
+            lastWebhookAt: string | null;
+            /** @description ERP_WEBHOOK_SECRET is set on the server */
+            webhookEnabled: boolean;
+            /**
+             * @description Whether the ERP answers GET /changes (catch-up list)
+             * @enum {string}
+             */
+            changesFeed: "available" | "unavailable" | "unknown";
+            pending: {
+                /** @description Customer refreshes queued after the ERP did not answer in time */
+                refreshes?: number;
+                /** @description Queued runs (wait: false) */
+                syncRequests?: number;
+                /** @description Branches whose last pull stopped for time and continues on the next run */
+                resumingBranches?: number;
+            };
+            /** @description Recent problems, newest first (at most 20); messages carry no customer data */
+            errors: {
+                /** @example branch:3 */
+                scope?: string;
+                message?: string;
+                /** Format: date-time */
+                at?: string | null;
+                consecutiveFailures?: number;
+            }[];
+        };
+        /** @description Added in 1.56.0. Is the ERP webhook on, and when did it last deliver */
+        ErpWebhookInfo: {
+            enabled?: boolean;
+            /** Format: date-time */
+            lastReceivedAt?: string | null;
+        };
+        /**
+         * @description Added in 1.56.0. What the ERP posts (ADR-074; the ERP side is built separately). Only ids, never money. Types:
+         *     customer.created|customer.updated|invoice.posted|invoice.updated|invoice.cancelled|invoice.returned|
+         *     payment.created|payment.deleted|payment.reallocated|schedule.changed|employee.created|employee.updated;
+         *     any other type is accepted and ignored.
+         */
+        ErpWebhookEvent: {
+            /** @description Event id; equals X-Field-Event-Id */
+            id: string | number;
+            type: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            /** @description ERP customer id */
+            customerId?: string | number | null;
+            salesInvoiceId?: string | number | null;
+            paymentId?: string | number | null;
+            employeeId?: string | number | null;
+            /** @description ERP branch id */
+            branchId?: string | number | null;
+        };
+        /** @description Added in 1.56.0 */
+        ErpWebhookAck: {
+            /** @enum {boolean} */
+            received: true;
+            eventId: string;
+            /**
+             * @description applied = customer fetched and updated now; queued = refresh queued (ERP slow, or no customer id: the next sync picks it up); duplicate = this event id was handled before; ignored = type not relevant to FOS
+             * @enum {string}
+             */
+            status: "applied" | "queued" | "duplicate" | "ignored";
+        };
+        /** @description Added in 1.56.0. Only with `GET /customers/{id}?fresh=true` */
+        CustomerFreshness: {
+            /**
+             * @description erp = fetched from the ERP in this call; cache = the cached copy (see reason)
+             * @enum {string}
+             */
+            source: "erp" | "cache";
+            /**
+             * @description Why the cache was used
+             * @enum {string}
+             */
+            reason?: "timeout" | "erp_unavailable" | "not_in_erp";
+            /** Format: date-time */
+            erpFetchedAt: string | null;
+        };
+        /** @description Added in 1.56.0. Only with `GET /sync/pull?fresh=true` */
+        FreshSyncOutcome: {
+            /** @description true = this request ran (or joined) an ERP sync before pulling */
+            ran: boolean;
+            /** @description true = joined a run another request had started */
+            coalesced?: boolean;
+            /**
+             * @description Why no run happened: recent = the last run is younger than erp.freshPullMaxAgeSec; busy = a run on another server is in progress
+             * @enum {string}
+             */
+            skipped?: "recent" | "busy" | "erp_unavailable";
+            /** @description The run stopped for time; the rest arrives with the next sync */
+            partial?: boolean;
+            /**
+             * Format: date-time
+             * @description When a delta sync last ended
+             */
+            lastSyncAt: string | null;
         };
         /** @description Added in 1.11.0 */
         SetLocationResult: {
@@ -5420,6 +5634,7 @@ export interface components {
             cash?: components["schemas"]["CashPosition"];
             target?: components["schemas"]["MyTarget"];
             attendanceRequired?: components["schemas"]["AttendanceRequired"];
+            erpSync?: components["schemas"]["FreshSyncOutcome"];
             /** Format: date-time */
             serverTime?: string;
         };
@@ -6550,6 +6765,7 @@ export interface operations {
                          * @enum {string}
                          */
                         cloudStorage?: "cloudinary" | "none";
+                        erpWebhook?: components["schemas"]["ErpWebhookInfo"];
                     };
                 };
             };
@@ -6582,7 +6798,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ErpSyncRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -6593,9 +6813,75 @@ export interface operations {
                     "application/json": components["schemas"]["ErpSyncResult"];
                 };
             };
+            /** @description Added in 1.56.0. `wait: false`: the run is queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErpSyncQueued"];
+                };
+            };
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
+        };
+    };
+    erpSyncStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErpSyncStatus"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    erpWebhook: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unix seconds */
+                "X-Field-Timestamp": string;
+                "X-Field-Signature": string;
+                "X-Field-Event-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErpWebhookEvent"];
+            };
+        };
+        responses: {
+            /** @description Accepted (also for duplicates and ignored types) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErpWebhookAck"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
         };
     };
     listErpEmployees: {
@@ -7487,7 +7773,10 @@ export interface operations {
     };
     getCustomer: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Added in 1.56.0. Fetch from the ERP before answering */
+                fresh?: boolean;
+            };
             header?: never;
             path: {
                 id: components["parameters"]["Id"];
@@ -11317,6 +11606,8 @@ export interface operations {
             query: {
                 cursor: string;
                 limit?: number;
+                /** @description Added in 1.56.0. Pull-to-refresh: sync from the ERP first when the last sync is older than erp.freshPullMaxAgeSec */
+                fresh?: boolean;
             };
             header?: never;
             path?: never;

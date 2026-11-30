@@ -87,6 +87,18 @@ export function SystemPage() {
               <Row label={t('api.version')}><span className="font-mono">{health.data?.version ?? '—'}</span></Row>
               <Row label={t('api.database')} tone={health.data && health.data.mongo !== 'ok' ? 'bad' : undefined}>{part(health.data?.mongo)}</Row>
               <Row label={t('api.erp')} tone={health.data && health.data.erp !== 'ok' ? 'warn' : undefined}>{part(health.data?.erp)}</Row>
+              {/* FR-W-077 (1.56.0): does the ERP push changes (webhook), and when did the last one arrive */}
+              <Row label={t('api.webhook')} tone={health.data && !health.data.erpWebhook?.enabled ? 'warn' : undefined}>
+                <span data-testid="health-webhook">
+                  {!health.data?.erpWebhook
+                    ? '—'
+                    : health.data.erpWebhook.enabled
+                      ? health.data.erpWebhook.lastReceivedAt
+                        ? t('api.webhookOnLast', { time: formatRelative(health.data.erpWebhook.lastReceivedAt) })
+                        : t('api.webhookOnNone')
+                      : t('api.webhookOff')}
+                </span>
+              </Row>
               <Row label={t('api.photos')} tone={health.data && health.data.cloudStorage !== 'cloudinary' ? 'warn' : undefined}>
                 {health.data?.cloudStorage === 'cloudinary' ? t('photos.store.cloudinary') : t('photos.store.fallback')}
               </Row>

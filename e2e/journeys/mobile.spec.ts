@@ -7,7 +7,7 @@ import custBn from '../../src/features/customers/i18n/bn.json' with { type: 'jso
 import commonBn from '../../src/shared/i18n/common.bn.json' with { type: 'json' };
 import systemBn from '../../src/features/system/i18n/bn.json' with { type: 'json' };
 import prosBn from '../../src/features/prospects/i18n/bn.json' with { type: 'json' };
-import { confirmWithReason, login, S, submenu, unfold } from '../fixtures';
+import { confirmWithReason, login, openErpPanel, S, submenu, unfold } from '../fixtures';
 
 /** Opens the menu and a page; with a section (FR-W-075), unfolds that section's submenu first and picks the page in it. */
 async function openMenuAndGo(page: import('@playwright/test').Page, name: string, section?: string) {
@@ -69,13 +69,20 @@ test('invoice viewer at 390 px: one card per installment, no sideways scroll', a
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('390 px: Sync from ERP fits in the header, is a ≥ 44 px target, and the page does not scroll sideways', async ({ page }) => {
+test('390 px: the ERP chip and its sync button fit the header, are ≥ 44 px targets, and the page does not scroll sideways', async ({ page }) => {
   await login(page);
-  const btn = page.getByRole('button', { name: commonBn.erp.syncAria });
-  await expect(btn).toBeVisible();
-  const box = (await btn.boundingBox())!;
-  expect(box.height).toBeGreaterThanOrEqual(40);
+  // FR-W-077: the freshness chip replaced the separate header button; its panel holds the sync buttons
+  const chip = page.getByTestId('erp-chip');
+  await expect(chip).toBeVisible();
+  const box = (await chip.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.width).toBeGreaterThanOrEqual(44);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
+  const btn = (await openErpPanel(page)).getByRole('button', { name: commonBn.erp.syncAria });
+  const b = (await btn.boundingBox())!;
+  expect(b.height).toBeGreaterThanOrEqual(44);
+  expect(b.x).toBeGreaterThanOrEqual(0);
+  expect(b.x + b.width).toBeLessThanOrEqual(390);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 

@@ -15,7 +15,11 @@
     "version": "Version",
     "database": "Database",
     "erp": "ERP link",
-    "photos": "Photos"
+    "photos": "Photos",
+    "webhook": "ERP webhook",
+    "webhookOnLast": "On · last push {{time}}",
+    "webhookOnNone": "On · nothing received yet",
+    "webhookOff": "Off (changes arrive with the timed sync)"
   },
   "erp": {
     "title": "ERP link",
