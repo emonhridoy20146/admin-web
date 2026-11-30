@@ -34,6 +34,10 @@
       "title": "Location",
       "desc": "Duty-hour tracking frequency, accuracy and how long points are kept."
     },
+    "tracking": {
+      "title": "Tracking alerts",
+      "desc": "When a stopped location raises an alert, and whether the staff app needs a location before field work."
+    },
     "attendance": {
       "title": "Attendance",
       "desc": "Proof required when staff start work."
@@ -144,10 +148,6 @@
       "label": "Show a gap after",
       "help": "A route with no point for longer than this is drawn with a gap."
     },
-    "location.lostAfterMin": {
-      "label": "\"Tracking stopped\" after",
-      "help": "No point and no sign of life from the phone for this long while on duty raises the alert."
-    },
     "app.minVersion": {
       "label": "Minimum app version",
       "help": "Format 1.2.0"
@@ -211,6 +211,22 @@
     "erp.customerScope": {
       "label": "Customers pulled from the ERP",
       "help": "Every customer: every ERP customer and every invoice, cash sales included (shown with nothing due). With a balance only: only customers with an installment or credit invoice. After a change the next sync starts over for every branch, so press Sync until it finishes."
+    },
+    "tracking.silentAlertMin": {
+      "label": "\"No location\" alert after",
+      "help": "On duty, not on a break, and nothing at all arrives from the phone (no point, heartbeat or report) for this long: the person shows \"No location\", the office gets an inbox item and the phone is alerted and woken. 5 to 240 minutes; default 15."
+    },
+    "tracking.gpsOffAlertMin": {
+      "label": "\"GPS off\" alert after",
+      "help": "GPS switched off or location permission taken away for this long while on duty raises the alert. A quick switch off and on does not. 1 to 120 minutes; default 5."
+    },
+    "tracking.requireLocationForActions": {
+      "label": "Require location for field work",
+      "help": "The staff app asks for GPS and location permission before a visit, collection, promise or prospect. The server never refuses one without a location: it keeps it with the flag \"No location\"."
+    },
+    "tracking.minAppVersion": {
+      "label": "Oldest app version for tracking",
+      "help": "Staff on an older app show \"Old app version\" on the tracking board. Format 1.2.0; leave empty to turn off."
     }
   },
   "units": {

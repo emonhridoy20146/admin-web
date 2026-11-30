@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, SearchX, UserRoundSearch } from 'lucide-react';
 import { useCan } from '@/shared/auth/session';
+import { NoLocationBadge } from '@/shared/ui/no-location';
 import { useUi } from '@/shared/lib/ui-store';
 import { formatDate, formatNumber, formatTime, pickText } from '@/shared/lib/format';
 import { FEED_PRESETS } from '@/shared/lib/date-range';
@@ -81,7 +82,13 @@ export function ProspectsPage() {
         </span>
       ),
     },
-    { id: 'status', header: t('col.status'), priority: 1, mobile: 'badges', cell: (p) => <Badge tone={STATUS_TONE[p.status]}>{t(`status.${p.status}`)}</Badge> },
+    { id: 'status', header: t('col.status'), priority: 1, mobile: 'badges', cell: (p) => (
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <Badge tone={STATUS_TONE[p.status]}>{t(`status.${p.status}`)}</Badge>
+          {/* FR-W-080 (contract 1.58.0): entered in the app without a location */}
+          <NoLocationBadge flags={p.flags} reason={p.geoUnavailableReason} />
+        </span>
+      ) },
     {
       id: 'phones',
       header: t('col.phones'),

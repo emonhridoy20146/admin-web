@@ -1,6 +1,7 @@
 import {
   AlarmClock, BadgeCheck, CalendarClock, CheckCircle2, CircleDot, CircleDashed, Clock3, ClockAlert, CloudUpload, Contrast, Flag, HandCoins, Handshake,
-  HeartCrack, Info, PackageX, ShieldAlert, TriangleAlert, OctagonX, Undo2, type LucideIcon,
+  HeartCrack, Info, PackageX, ShieldAlert, TriangleAlert, OctagonX, Undo2, MapPinCheck, MapPinOff, LocateOff, SignalZero, BatteryWarning, CircleArrowUp,
+  type LucideIcon,
 } from 'lucide-react';
 
 export type Tone =
@@ -113,6 +114,13 @@ export const STATUS: Record<string, { tone: Tone; label: string; icon?: LucideIc
   late_small: { tone: 'warning', label: 'status.late_small', icon: Clock3 },
   late_big: { tone: 'overdue', label: 'status.late_big', icon: ClockAlert },
   half_day: { tone: 'danger', label: 'status.half_day', icon: Contrast },
+  // tracking health (contract 1.58.0, FR-LOC-015, FR-W-080): prefixed, `ok` is the cash state
+  tracking_ok: { tone: 'success', label: 'status.tracking_ok', icon: MapPinCheck },
+  tracking_gps_off: { tone: 'danger', label: 'status.tracking_gps_off', icon: MapPinOff },
+  tracking_permission_denied: { tone: 'danger', label: 'status.tracking_permission_denied', icon: LocateOff },
+  tracking_tracking_lost: { tone: 'overdue', label: 'status.tracking_tracking_lost', icon: SignalZero },
+  tracking_battery_optimized: { tone: 'warning', label: 'status.tracking_battery_optimized', icon: BatteryWarning },
+  tracking_old_app: { tone: 'warning', label: 'status.tracking_old_app', icon: CircleArrowUp },
   // user
   active: { tone: 'success', label: 'status.active' },
   inactive: { tone: 'neutral', label: 'status.inactive' },

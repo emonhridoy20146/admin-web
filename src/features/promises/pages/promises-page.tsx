@@ -18,6 +18,7 @@ import { DateRangeFilter, useDateRange } from '@/shared/ui/date-range-filter';
 import { StaffSelect } from '@/shared/ui/staff-select';
 import { PROMISE_PRESETS } from '@/shared/lib/date-range';
 import { Select } from '@/shared/ui/form';
+import { NoLocationBadge, NoLocationNote } from '@/shared/ui/no-location';
 import { MoneyText } from '@/shared/ui/money';
 import { Button } from '@/shared/ui/button';
 import { Drawer } from '@/shared/ui/overlay';
@@ -178,6 +179,8 @@ function PromiseList({ mode }: { mode: 'all' | 'today' | 'upcoming' }) {
         <span className="inline-flex flex-wrap items-center gap-1">
           <Badge tone={TONE[p.status ?? 'open'] ?? 'neutral'}>{t(`status.${p.status ?? 'open'}`)}</Badge>
           <AttemptBadge attempt={p.attempt} />
+          {/* FR-W-080 (contract 1.58.0): made in the app without a location */}
+          <NoLocationBadge flags={p.flags} reason={p.geoUnavailableReason} />
           {needsFollowUp(p) && <span className="text-xs font-medium text-danger">{t('followUp.none')}</span>}
         </span>
       ),
@@ -251,6 +254,7 @@ function PromiseList({ mode }: { mode: 'all' | 'today' | 'upcoming' }) {
               </div>
               <p className="mt-1.5 text-sm text-fg-secondary">{t('paidLine', { paid: formatMoney(open.paidTowardsPoisha ?? 0), pct: formatPercent(paidRatio(open)) })}</p>
             </div>
+            <NoLocationNote flags={open.flags} reason={open.geoUnavailableReason} />
             {isLate(open, today) && <p className="rounded-sm bg-st-overdue-bg px-3 py-2 text-sm text-st-overdue">{t('lateHint', { n: formatDaySpan(-daysTo(open.promisedDate, today)) })}</p>}
             <DescList
               items={[

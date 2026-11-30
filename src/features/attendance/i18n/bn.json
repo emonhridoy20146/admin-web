@@ -59,7 +59,9 @@
     "smallLates": "ছোট দেরি",
     "bigLates": "বড় দেরি",
     "halfDays": "হাফ ডিউটি",
-    "lateDeduction": "দেরির কর্তন"
+    "lateDeduction": "দেরির কর্তন",
+    "gpsOff": "GPS বন্ধ",
+    "silent": "নীরব"
   },
   "corrected": "সংশোধিত",
   "autoClosed": "নিজে থেকে বন্ধ",

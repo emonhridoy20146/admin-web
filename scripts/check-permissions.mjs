@@ -11,7 +11,7 @@ const PATTERNS = [
   /\buseCan\(\s*['"]([a-z][a-z0-9_.]+)['"]/g,
   /\bcan\(\s*['"]([a-z][a-z0-9_.]+)['"]/g,
 ];
-const LIST = /\bpermissions\s*:\s*\[([^\]]*)\]/g;
+const LIST = /\bpermissions?\s*:\s*\[([^\]]*)\]/g; // permissions: [...] and an any-of permission: ['a', 'b']
 
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -10,7 +10,8 @@ export interface FeatureRoute {
   path: string;
   /** i18n key, `<namespace>:<key>` */
   title: string;
-  permission?: string;
+  /** a list = any one of them (the server's "location.view or attendance.view") */
+  permission?: string | string[];
   navGroup?: NavGroup;
   icon?: LucideIcon;
   order?: number;
@@ -46,7 +47,7 @@ export interface CommandDef {
   title: string; // i18n key
   icon?: LucideIcon;
   href: string;
-  permission?: string;
+  permission?: string | string[];
   keywords?: string[];
 }
 

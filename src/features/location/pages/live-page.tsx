@@ -16,12 +16,14 @@ import { MapView, type MapMarker, type MapViewState } from '@/shared/map/map-vie
 import { branchMarkers } from '@/shared/map/branch-markers';
 import { PageHeader } from '@/shared/ui/page';
 import { EmptyState, ErrorBanner, Skeleton } from '@/shared/ui/feedback';
-import { Badge } from '@/shared/ui/badge';
+import { Badge, StatusBadge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { FilterChip } from '@/shared/ui/primitives';
 import { MoneyText } from '@/shared/ui/money';
-import { useLatest, type Latest } from '../api/location';
+import { useLatest, useTrackingStatus, type Latest } from '../api/location';
 import { batteryPct, counts, FRESH_TOKEN, FRESHNESS, freshnessOf, hasPosition, LOW_BATTERY, sortLatest, type Freshness } from '../model/location';
+import { trackingStatusKey } from '../model/tracking';
+import { TrackingGapsPanel } from '../components/tracking-gaps-panel';
 
 const TONE: Record<Freshness, 'success' | 'warning' | 'neutral'> = { fresh: 'success', stale: 'warning', lost: 'neutral' };
 const ICON: Record<Freshness, LucideIcon> = { fresh: CircleCheck, stale: Clock3, lost: CircleDashed };
@@ -41,6 +43,9 @@ export function LivePage() {
   const show = listOf(url.getList('show'), FILTERS);
   const selectedId = url.get('staff');
   const q = useLatest();
+  // FR-W-080: why someone's position is old (GPS off, permission, app silent) — the tracking board's state per person
+  const tracking = useTrackingStatus();
+  const stateOf = useMemo(() => new Map((tracking.data ?? []).map((r) => [r.userId, r.state])), [tracking.data]);
   const [fit, setFit] = useState<Bounds | null>(null);
   const fitted = useRef(false);
 
@@ -136,6 +141,7 @@ export function LivePage() {
                           <span className="mt-1 flex flex-wrap items-center gap-1.5">
                             <Badge tone={TONE[f]} icon={ICON[f]}>{t(`freshness.${f}`)}</Badge>
                             {r.mock && <Badge tone="danger" icon={ShieldAlert}>{t('live.mock')}</Badge>}
+                            {stateOf.get(r.userId!) && stateOf.get(r.userId!) !== 'ok' ? <StatusBadge status={trackingStatusKey(stateOf.get(r.userId!))} testId="live-tracking-state" /> : null}
                             {r.onBreak && <Badge tone="info" icon={Coffee}>{t('live.onBreak')}</Badge>}
                             {bat !== null && bat <= LOW_BATTERY && <Badge tone="warning" icon={BatteryLow}>{t('live.battery', { n: formatNumber(bat) })}</Badge>}
                           </span>
@@ -175,6 +181,7 @@ export function LivePage() {
                             )}
                           </dl>
                           <p className="mt-2 text-xs text-fg-tertiary">{t(`freshnessHelp.${f}`)}</p>
+                          <TrackingGapsPanel userId={r.userId ?? null} date={todayDhaka()} compact className="mt-3" />
                           {canRoute && (
                             <Link href={`/routes/?user=${r.userId}&date=${todayDhaka()}`} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-sm text-sm font-medium text-primary hover:underline">
                               <Route className="size-4" aria-hidden />

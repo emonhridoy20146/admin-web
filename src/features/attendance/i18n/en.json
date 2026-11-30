@@ -59,7 +59,9 @@
     "smallLates": "Small lates",
     "bigLates": "Big lates",
     "halfDays": "Half days",
-    "lateDeduction": "Late deduction"
+    "lateDeduction": "Late deduction",
+    "gpsOff": "GPS off",
+    "silent": "Silent"
   },
   "corrected": "Corrected",
   "autoClosed": "Auto-closed",

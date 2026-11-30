@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diff, FIELDS, KNOWN, parse, read, SECTIONS, toDraft, type FieldDef } from '../model/schema';
+import { DEPRECATED, diff, FIELDS, KNOWN, parse, read, SECTIONS, toDraft, type FieldDef } from '../model/schema';
 
 const field = (key: string) => SECTIONS.flatMap((s) => s.fields).find((f) => f.key === key) as FieldDef;
 /** A share that may not be 0 % (no such setting today; the rule stays). */
@@ -151,5 +151,41 @@ describe('photo stuck on the phone (contract 1.57.0, FR-ATT-016, FR-W-079)', () 
     expect(parse(field('attendance.selfiePendingAlertHours'), '০')).toEqual({ value: 0 });
     expect(parse(field('attendance.selfiePendingAlertHours'), '6')).toEqual({ value: 6 });
     expect(parse(field('attendance.selfiePendingAlertHours'), '73')).toEqual({ error: 'errors.range' });
+  });
+});
+
+describe('tracking alerts (contract 1.58.0, FR-LOC-015..018, FR-W-080)', () => {
+  it('edits the four tracking settings in their own section; branch overridable as on the server', () => {
+    const s = SECTIONS.find((x) => x.id === 'tracking')!;
+    expect(s.fields.map((f) => f.key)).toEqual(['tracking.silentAlertMin', 'tracking.gpsOffAlertMin', 'tracking.requireLocationForActions', 'tracking.minAppVersion']);
+    expect(field('tracking.silentAlertMin')).toMatchObject({ type: 'int', min: 5, max: 240, unit: 'min', branch: true });
+    expect(field('tracking.gpsOffAlertMin')).toMatchObject({ type: 'int', min: 1, max: 120, unit: 'min', branch: true });
+    expect(field('tracking.requireLocationForActions')).toMatchObject({ type: 'bool', branch: true });
+    expect(field('tracking.minAppVersion').branch).toBeFalsy();
+    expect(parse(field('tracking.silentAlertMin'), '4')).toEqual({ error: 'errors.range' });
+    expect(parse(field('tracking.gpsOffAlertMin'), '৫')).toEqual({ value: 5 });
+  });
+
+  it('an empty minimum app version turns the old-app check off; app.minVersion still needs a version', () => {
+    expect(parse(field('tracking.minAppVersion'), '')).toEqual({ value: '' });
+    expect(parse(field('tracking.minAppVersion'), '1.12.0')).toEqual({ value: '1.12.0' });
+    expect(parse(field('tracking.minAppVersion'), '1.12')).toEqual({ error: 'errors.version' });
+    expect(parse(field('app.minVersion'), '')).toEqual({ error: 'errors.version' });
+  });
+
+  it('location.lostAfterMin is deprecated: no longer edited nor listed', () => {
+    expect(KNOWN.has('location.lostAfterMin')).toBe(false);
+    expect(DEPRECATED.has('location.lostAfterMin')).toBe(true);
+  });
+
+  it('every tracking setting has a label and help in both languages', async () => {
+    for (const lng of ['bn', 'en']) {
+      const m = (await import(`../i18n/${lng}.json`)).default as { fields: Record<string, { label: string; help: string }>; sections: Record<string, { title: string }> };
+      expect(m.sections.tracking?.title, lng).toBeTruthy();
+      for (const k of ['tracking.silentAlertMin', 'tracking.gpsOffAlertMin', 'tracking.requireLocationForActions', 'tracking.minAppVersion']) {
+        expect(m.fields[k]?.label, `${lng} ${k}`).toBeTruthy();
+        expect(m.fields[k]?.help, `${lng} ${k}`).toBeTruthy();
+      }
+    }
   });
 });

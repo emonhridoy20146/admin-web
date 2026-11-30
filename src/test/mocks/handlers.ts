@@ -724,6 +724,22 @@ export const handlers = [
     if (deny) return deny;
     return HttpResponse.json(db.latestLocations(scope(ctx, url)));
   })),
+  // 1.58.0 (FR-LOC-015/016): location.view or attendance.view; a branch out of scope → empty list, a user out of scope → 404
+  http.get(`${BASE}/tracking/status`, authed(({ ctx, url }) => {
+    const p = perms(ctx.user);
+    if (!p.has('location.view') && !p.has('attendance.view')) return problem(403, 'FORBIDDEN', 'You do not have permission for this action', 'location.view');
+    return HttpResponse.json(db.trackingStatus(scope(ctx, url)));
+  })),
+  http.get(`${BASE}/tracking/gaps`, authed(({ ctx, url }) => {
+    const p = perms(ctx.user);
+    if (!p.has('location.view') && !p.has('attendance.view')) return problem(403, 'FORBIDDEN', 'You do not have permission for this action', 'location.view');
+    const userId = url.searchParams.get('userId');
+    const date = url.searchParams.get('date');
+    if (!userId || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return problem(400, 'VALIDATION_FAILED', 'userId and date (YYYY-MM-DD) are required');
+    const u = db.userById(userId);
+    if (!u || u.role !== 'field_staff' || !scope(ctx, new URL(url.origin)).includes(u.branchIds?.[0] ?? '')) return problem(404, 'NOT_FOUND', 'User not found');
+    return HttpResponse.json(db.trackingGaps(u, date));
+  })),
   http.get(`${BASE}/location/history`, authed(({ ctx, url }) => {
     const deny = need(ctx, 'location.history.view');
     if (deny) return deny;

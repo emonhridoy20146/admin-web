@@ -27,7 +27,10 @@
     "device.pending_approval": "নতুন ডিভাইস",
     "location.proposal": "পিন সংশোধন",
     "promise.broken": "প্রতিশ্রুতি ভঙ্গ",
-    "attendance.selfie_upload_stuck": "ছবি আপলোড আটকে"
+    "attendance.selfie_upload_stuck": "ছবি আপলোড আটকে",
+    "tracking.lost": "ডিউটিতে লোকেশন আসছে না",
+    "tracking.gps_off": "ডিউটিতে GPS বন্ধ",
+    "location.tracking_lost": "ট্র্যাকিং বন্ধ"
   },
   "action": {
     "collection.conflict": "সমাধান",
@@ -39,6 +42,9 @@
     "location.proposal": "পিন দেখুন",
     "promise.broken": "গ্রাহক খুলুন",
     "attendance.selfie_upload_stuck": "দিন দেখুন",
+    "tracking.lost": "কর্মীকে দেখুন",
+    "tracking.gps_off": "কর্মীকে দেখুন",
+    "location.tracking_lost": "কর্মীকে দেখুন",
     "default": "খুলুন"
   },
   "raised": "উঠেছে"

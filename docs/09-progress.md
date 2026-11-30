@@ -42,6 +42,10 @@ Broadcasts, leave approvals, day-sheet planner, print views, SMS logs.
 
 Status (2026-11-17): ◐ brought forward on owner request: leave approvals (`/attendance/leave`), holidays and shifts (`/attendance/calendar`, shift in the user form) and notices with read tracking (`/notices`) are done on contract 1.12.0 with journeys and axe. Left: day-sheet planner, SMS logs.
 
+## Status notes (2026-11-30, contract 1.58.0: tracking that does not stop silently)
+- ☑ Contract **1.58.0** pinned (field-api `feat/tracking-watchdog-1.58.0` 898c66e, PR #57; FR-LOC-014..018, ADR-076).
+- ☑ Tracking status page `/tracking` under Staff with sidebar badge (open incidents), state filter and branch picker, 30 s refresh while visible; tracking day panel (`GET /tracking/gaps`) on the board, the live map and the attendance day drawer; inbox `tracking.lost` / `tracking.gps_off` open the person; attendance GPS off / Silent columns; no-location badge and note on promises and prospects; Settings → Tracking alerts (FR-W-080, ADR-W37). Unit, component and e2e (390 / 1440 px, axe) green.
+
 ## Status notes (2026-11-30, contract 1.57.0: why a record has no location or photo)
 - ☑ Contract **1.57.0** pinned (field-api `feat/attendance-diagnostics-1.57.0` 27e6f0a; FR-ATT-016, ADR-075).
 - ☑ Day drawer per record: source badge, location reason, photo state in the photo slot (stuck in red), "reached server … (offline …)", app version with old-app warning; phone status panel (device health) in the day, staff and user drawers; inbox `attendance.selfie_upload_stuck` opens the day; Settings `attendance.selfiePendingAlertHours` with help (FR-W-079, ADR-W36). Unit, component and e2e (390 / 1440 px, axe) green.

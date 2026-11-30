@@ -31,8 +31,15 @@ export function getFeatures(): FeatureManifest[] {
 }
 
 export interface Gate {
-  can: (key?: string) => boolean;
+  /** a list means any one of the keys (FR-W-080: the tracking board takes location.view or attendance.view) */
+  can: (key?: string | readonly string[]) => boolean;
   flag: (key?: string) => boolean;
+}
+
+/** Holds the key, or (for a list) any one of the keys; no key = allowed. */
+export function holds(permissions: ReadonlySet<string>, key?: string | readonly string[]): boolean {
+  if (!key) return true;
+  return typeof key === 'string' ? permissions.has(key) : key.length === 0 || key.some((k) => permissions.has(k));
 }
 
 const enabled = (m: FeatureManifest, g: Gate) => g.flag(m.flag);

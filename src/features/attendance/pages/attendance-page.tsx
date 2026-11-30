@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { CalendarDays, CameraOff, ChevronLeft, ChevronRight, ClockAlert, PencilLine, UserCheck, UserX } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { useUi } from '@/shared/lib/ui-store';
-import { useCan } from '@/shared/auth/session';
+import { useCan, useFlag } from '@/shared/auth/session';
 import { formatDate, formatDuration, formatMonth, formatNumber, formatTime, formatWeekday, pickText } from '@/shared/lib/format';
 import { addDays, todayDhaka } from '@/shared/lib/time';
 import { oneOf, useUrlState } from '@/shared/lib/url-state';
@@ -38,6 +38,8 @@ export function AttendancePage() {
   const locale = useUi((s) => s.locale);
   useUi((s) => s.bnDigits);
   const canManage = useCan('attendance.manage');
+  // FR-W-080 (contract 1.58.0): tracking gap minutes come from the location module
+  const tracking = useFlag('module.location');
   const url = useUrlState();
   const today = todayDhaka();
   const view = oneOf(url.get('view'), VIEWS, 'day');
@@ -119,6 +121,12 @@ export function AttendancePage() {
     },
     { id: 'break', header: t('col.break'), align: 'end', priority: 3, cell: (r) => ((r.day?.breakMin ?? 0) > 0 ? <span className={cn('tabular', (r.day?.overBreakMin ?? 0) > 0 && 'font-medium text-danger')}>{formatDuration(r.day!.breakMin!)}</span> : <span className="text-fg-tertiary">—</span>) },
     { id: 'duty', header: t('col.duty'), align: 'end', priority: 3, cell: (r) => ((r.day?.dutyMin ?? 0) > 0 ? <span className="tabular">{formatDuration(r.day!.dutyMin!)}</span> : <span className="text-fg-tertiary">—</span>) },
+    ...(tracking
+      ? [
+          { id: 'gpsOff', header: t('col.gpsOff'), align: 'end' as const, priority: 3 as const, cell: (r: Row) => <GapMin min={r.day?.gpsOffMin} tone="text-danger" testId="gps-off-min" /> },
+          { id: 'silent', header: t('col.silent'), align: 'end' as const, priority: 3 as const, cell: (r: Row) => <GapMin min={r.day?.silentMin} tone="text-st-overdue" testId="silent-min" /> },
+        ]
+      : []),
     { id: 'overtime', header: t('col.overtime'), align: 'end', priority: 3, cell: (r) => ((r.day?.overtimeMin ?? 0) > 0 ? <span className="tabular font-medium text-info">{formatDuration(r.day!.overtimeMin!)}</span> : <span className="text-fg-tertiary">—</span>) },
     ...(canManage
       ? [{
@@ -215,6 +223,11 @@ export function AttendancePage() {
       <CorrectionDialog target={target} onClose={() => setTarget(null)} />
     </>
   );
+}
+
+/** FR-W-080: minutes of a day lost to GPS off / silence; "—" when none or unknown (null: not worked, or no tracking data). */
+function GapMin({ min, tone, testId }: { min: number | null | undefined; tone: string; testId: string }) {
+  return min != null && min > 0 ? <span className={cn('tabular font-medium', tone)} data-testid={testId}>{formatDuration(min)}</span> : <span className="text-fg-tertiary">—</span>;
 }
 
 function Kpi({ icon: Icon, label, value, sub, warn, danger }: { icon: typeof UserCheck; label: string; value: string | null; sub?: string; warn?: boolean; danger?: boolean }) {
