@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import custBn from '../../src/features/customers/i18n/bn.json' with { type: 'json' };
 import commonBn from '../../src/shared/i18n/common.bn.json' with { type: 'json' };
-import { login, nav } from '../fixtures';
+import { login, nav, openErpPanel } from '../fixtures';
 
 // Owner request 2026-11-18 (contract 1.17.0, FR-CUS-014, FR-ERP-007): the customer total is shown, "Sync from ERP"
 // sits in the top right, and an admin can delete a customer's map pin after typing the confirm word.
@@ -19,13 +19,15 @@ test('customers: the total number of customers is shown in the header and the pa
   await expect(page.getByText(/মোট .*টি/).first()).toBeVisible(); // the pager's own total
 });
 
-test('Sync from ERP: top-right button pulls until done, says how many came, and the list reloads', async ({ page }) => {
+test('Sync from ERP: top-right ERP chip opens the sync button; it pulls until done and says how many came', async ({ page }) => {
   await login(page);
-  const btn = page.getByRole('button', { name: commonBn.erp.syncAria });
-  await expect(btn).toBeVisible();
-  const box = (await btn.boundingBox())!;
+  // FR-W-077: the header shows the ERP freshness chip; its panel holds "এখনই ERP থেকে আনো"
+  const chip = page.getByTestId('erp-chip');
+  await expect(chip).toBeVisible();
+  const box = (await chip.boundingBox())!;
   expect(box.x).toBeGreaterThan(700); // right half of the header
   expect(box.y).toBeLessThan(60);
+  const btn = (await openErpPanel(page)).getByRole('button', { name: commonBn.erp.syncAria });
   await btn.click();
   await expect(btn).toBeDisabled(); // busy while it works
   // the mock cuts the first call for time (partial), so the button calls again; the toast shows the total of both
@@ -35,12 +37,13 @@ test('Sync from ERP: top-right button pulls until done, says how many came, and 
 
 test('Sync from ERP: hidden for a viewer (no erp.sync permission)', async ({ page }) => {
   await login(page, 'viewer');
+  await expect(page.getByTestId('erp-chip')).toHaveCount(0);
   await expect(page.getByRole('button', { name: commonBn.erp.syncAria })).toHaveCount(0);
 });
 
 test('Sync from ERP: a branch manager can press it', async ({ page }) => {
   await login(page, 'manager');
-  await expect(page.getByRole('button', { name: commonBn.erp.syncAria })).toBeVisible();
+  await expect((await openErpPanel(page)).getByRole('button', { name: commonBn.erp.syncAria })).toBeEnabled();
 });
 
 test('delete pin: needs the confirm word, then the customer has no pin; deleting is offered only when there is a pin', async ({ page }) => {

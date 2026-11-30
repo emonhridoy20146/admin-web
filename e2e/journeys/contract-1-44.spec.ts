@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import custBn from '../../src/features/customers/i18n/bn.json' with { type: 'json' };
 import settingsBn from '../../src/features/admin-settings/i18n/bn.json' with { type: 'json' };
 import commonBn from '../../src/shared/i18n/common.bn.json' with { type: 'json' };
-import { login, nav, S } from '../fixtures';
+import { login, nav, openErpPanel, S } from '../fixtures';
 
 // Contract 1.44.0 (field-api PR #40, ADR-057, FR-CUS-021, FR-ERP-008). Owner decision 2026-11-23: every ERP customer
 // and every invoice, cash sales included, shows in the system; a cash sale is never due.
@@ -83,7 +83,8 @@ test('settings: "Customers pulled from the ERP" is editable, every customer by d
 
 test('Sync from ERP: calls until done and shows the skipped rows and failed branches', async ({ page }) => {
   await login(page);
-  const btn = page.getByRole('button', { name: commonBn.erp.syncAria });
+  // FR-W-077: the sync button sits in the ERP freshness chip's panel
+  const btn = (await openErpPanel(page)).getByRole('button', { name: commonBn.erp.syncAria });
   await btn.click();
   // the mock's cut first call skipped one row; its last call had one failed branch
   await expect(page.getByText(commonBn.erp.syncSkipped.replace('{{n}}', '১'))).toBeVisible();

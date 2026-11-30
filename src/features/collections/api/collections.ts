@@ -1,7 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from '@/shared/api/client';
 import { useBranchId } from '@/shared/lib/ui-store';
-import { emit, EV } from '@/shared/feature/events';
+import { emit, EV, useInvalidateOn } from '@/shared/feature/events';
+
+/** FR-W-077: new ERP data (a sync or the ERP webhook) can post or settle collections; refetch the lists. */
+const ERP_EVENTS = [EV.erpSynced];
+const ERP_KEYS = [['collections', 'list'], ['collections', 'conflicts']];
 import type { components, operations } from '@/shared/api/schema';
 
 export type Collection = components['schemas']['Collection'];
@@ -11,6 +15,7 @@ export type ResolveBody = operations['resolveCollection']['requestBody']['conten
 export function useCollections(params: Omit<CollectionQuery, 'branchId'>) {
   const branchId = useBranchId();
   const query = { ...params, branchId };
+  useInvalidateOn(ERP_EVENTS, ERP_KEYS);
   return useQuery({
     queryKey: ['collections', 'list', query],
     queryFn: () => unwrap(api.GET('/collections', { params: { query } })),
@@ -28,6 +33,7 @@ export function useCollection(id: string | null) {
 
 export function useConflicts() {
   const branchId = useBranchId();
+  useInvalidateOn(ERP_EVENTS, ERP_KEYS);
   return useQuery({
     queryKey: ['collections', 'conflicts', branchId],
     queryFn: async () => {

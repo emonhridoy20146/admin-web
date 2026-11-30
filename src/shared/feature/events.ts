@@ -45,4 +45,18 @@ export const EV = {
   branchChanged: 'branch.changed',
   prospectChanged: 'prospect.changed',
   requestChanged: 'request.changed',
+  /**
+   * New ERP data reached field-api (FR-W-077, contract 1.56.0): a sync finished (header, branch or customer scope) or
+   * the shell's status poll saw `lastSyncAt` / `lastWebhookAt` move on. Payload: `ErpSyncedEvent`. Features that show
+   * ERP-derived data invalidate their own queries on it.
+   */
+  erpSynced: 'erp.synced',
 } as const;
+
+/** Payload of `EV.erpSynced`. `customerId` / `branchId` say what was synced; `scope: 'all'` = anything may have changed. */
+export interface ErpSyncedEvent {
+  scope: 'all' | 'branch' | 'customer';
+  branchId?: string;
+  customerId?: string;
+  source: 'sync' | 'status';
+}

@@ -7,6 +7,7 @@ import { tagBoxClass } from '@/shared/ui/tag-chip';
 import { useCustomer } from '../api/customers';
 import { BadSuggestionCallout, ContactCard, CustomerFigures, CustomerStatusRow, CustomerTitle, NotesList, PendingCallout, PlanCard } from './customer-parts';
 import { MonthActivity } from './work-marks';
+import { ErpRefetchButton } from './erp-refetch';
 import { sortPlans } from '../model/plan';
 
 /** Row → drawer (FR-W-005). URL `?drawer=customer:<id>` makes it shareable; Esc closes and focus returns. */
@@ -35,7 +36,10 @@ export function CustomerDrawer({ id, onClose, footer }: { id: string | null; onC
           <>
             <CustomerFigures c={c} className="sm:grid-cols-2" />
             <MonthActivity c={c} className="[&_dl]:sm:grid-cols-2" />
-            {c.erpFetchedAt && <AsOf at={c.erpFetchedAt} />}
+            <div className="flex flex-wrap items-center gap-3">
+              {c.erpFetchedAt && <AsOf at={c.erpFetchedAt} />}
+              <ErpRefetchButton id={c.id!} className="ms-auto [@media(pointer:coarse)]:h-11" />
+            </div>
             <BadSuggestionCallout c={c} />
             <PendingCallout c={c} />
             <section>
