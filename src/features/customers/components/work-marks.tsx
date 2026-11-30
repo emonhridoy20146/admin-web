@@ -1,8 +1,8 @@
 'use client';
 import { useTranslation } from 'react-i18next';
-import { Banknote, CloudUpload, Footprints, Handshake, HeartCrack, MapPin, MapPinOff, type LucideIcon } from 'lucide-react';
+import { Banknote, CircleDashed, CloudUpload, Footprints, Handshake, HeartCrack, MapPin, MapPinOff, type LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
-import { formatDate, formatMoney, formatNumber } from '@/shared/lib/format';
+import { formatDate, formatDaySpan, formatMoney, formatNumber } from '@/shared/lib/format';
 import { useUi } from '@/shared/lib/ui-store';
 import { Tooltip } from '@/shared/ui/primitives';
 import { toneClass, type Tone } from '@/shared/ui/status';
@@ -26,21 +26,32 @@ export function WorkMarks({ c, className }: { c: CustomerListItem; className?: s
     m.paid && payer ? whoName(payer, t) : null,
     m.paid === 'paid' ? t('marks.paid', { amount: formatMoney(a?.paidPoisha ?? 0) }) : m.paid === 'pending' ? t('marks.pending', { amount: formatMoney(a?.pendingPoisha ?? 0) }) : t('marks.paidNone'),
   );
+  const cy = c.promiseCycle;
+  const latest = cy?.latest;
+  const openDate = latest?.promisedDate ?? c.openPromise?.promisedDate;
+  const days = cy?.daysSinceBroken != null ? formatDaySpan(cy.daysSinceBroken) : '';
+  const n = formatNumber(Math.max(1, cy?.breakCount ?? 1));
   const promise =
     m.promise === 'open'
-      ? by(c.openPromise?.createdByName, t('marks.promiseOpen', { date: c.openPromise?.promisedDate ? formatDate(c.openPromise.promisedDate, { withYear: false }) : '' }))
+      ? by(latest?.createdByName ?? c.openPromise?.createdByName, t('marks.promiseOpen', { date: openDate ? formatDate(openDate, { withYear: false }) : '' }))
       : m.promise === 'broken'
-        ? t('marks.promiseBroken')
-        : m.promise === 'kept'
-          ? t('marks.promiseKept')
-          : t('marks.promiseNone');
+        ? cy?.state === 'broken' ? t('marks.promiseBrokenSince', { days, n }) : t('marks.promiseBroken')
+        : m.promise === 'partial'
+          ? t('marks.promisePartial', { days, n })
+          : m.promise === 'resolved'
+            ? t('marks.promisePaidAfter')
+            : m.promise === 'kept'
+              ? t('marks.promiseKept')
+              : t('marks.promiseNone');
+  // FR-W-077: money paid earlier this month must not make a new open promise look done
+  const paidLabel = m.paidBeforePromise ? `${paid} · ${t('marks.paidBeforePromise')}` : paid;
   return (
     <span className={cn('inline-flex items-center gap-1', className)} data-testid="work-marks">
       {m.known && (
         <>
           <Mark on={!!m.visit} tone={m.visit === 'today' ? 'success' : 'info'} icon={Footprints} label={visit} kind="visit" />
-          <Mark on={!!m.paid} tone={m.paid === 'pending' ? 'pending' : 'paid'} icon={m.paid === 'pending' ? CloudUpload : Banknote} label={paid} kind="paid" />
-          <Mark on={!!m.promise} tone={m.promise === 'broken' ? 'danger' : m.promise === 'kept' ? 'success' : 'promised'} icon={m.promise === 'broken' ? HeartCrack : Handshake} label={promise} kind="promise" />
+          <Mark on={!!m.paid} muted={m.paidBeforePromise} tone={m.paid === 'pending' ? 'pending' : 'paid'} icon={m.paid === 'pending' ? CloudUpload : Banknote} label={paidLabel} kind="paid" />
+          <Mark on={!!m.promise} tone={PROMISE_MARK_TONE[m.promise ?? 'open']} icon={m.promise === 'broken' ? HeartCrack : m.promise === 'partial' ? CircleDashed : Handshake} label={promise} kind="promise" />
         </>
       )}
       <Mark on tone={m.pin ? 'success' : 'danger'} icon={m.pin ? MapPin : MapPinOff} label={t(m.pin ? 'marks.pinSet' : 'marks.pinMissing')} kind="pin" />
@@ -48,14 +59,21 @@ export function WorkMarks({ c, className }: { c: CustomerListItem; className?: s
   );
 }
 
-function Mark({ on, tone, icon: Icon, label, kind }: { on: boolean; tone: Tone; icon: LucideIcon; label: string; kind: string }) {
+const PROMISE_MARK_TONE: Record<NonNullable<ReturnType<typeof workMarks>['promise']>, Tone> = { open: 'promised', broken: 'danger', partial: 'partial', kept: 'success', resolved: 'paid' };
+
+function Mark({ on, muted, tone, icon: Icon, label, kind }: { on: boolean; muted?: boolean; tone: Tone; icon: LucideIcon; label: string; kind: string }) {
   return (
     <Tooltip content={label}>
       <span
         tabIndex={0}
         data-mark={kind}
         data-on={on}
-        className={cn('inline-flex size-6 shrink-0 items-center justify-center rounded-xs focus-visible:outline-2 focus-visible:outline-primary', on ? toneClass[tone] : 'border border-dashed border-line-strong text-fg-disabled')}
+        data-muted={muted ? 'true' : undefined}
+        className={cn(
+          'inline-flex size-6 shrink-0 items-center justify-center rounded-xs focus-visible:outline-2 focus-visible:outline-primary',
+          // muted (FR-W-077): on, but in a neutral grey so it does not read as "done"
+          on ? (muted ? toneClass.neutral : toneClass[tone]) : 'border border-dashed border-line-strong text-fg-disabled',
+        )}
       >
         <Icon className="size-3.5" aria-hidden strokeWidth={2.25} />
         <span className="sr-only">{label}</span>

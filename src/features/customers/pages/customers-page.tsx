@@ -16,7 +16,8 @@ import { EmptyState } from '@/shared/ui/feedback';
 import { FilterChip, Segmented, Tooltip } from '@/shared/ui/primitives';
 import { SearchInput, Select } from '@/shared/ui/form';
 import { MoneyText } from '@/shared/ui/money';
-import { ReturnedMark, StatusBadges } from '@/shared/ui/badge';
+import { PromiseMark, ReturnedMark, StatusBadges } from '@/shared/ui/badge';
+import { useBrokenPromiseCount } from '@/shared/api/promise-broken';
 import { opensCustomer } from '@/shared/ui/status';
 import { Button } from '@/shared/ui/button';
 import { TagChip } from '@/shared/ui/tag-chip';
@@ -27,8 +28,9 @@ import { CustomerDrawer } from '../components/customer-drawer';
 import { PayLegend, PayStateBadge } from '../components/pay-state';
 import { WorkMarks, WorkMarksLegend } from '../components/work-marks';
 
-const FILTERS = ['overdue', 'due_today', 'promised_today', 'bad_suggested', 'tagged_bad', 'no_location', 'unassigned', 'paid_up'] as const;
-const SORTS = ['-daysOverdue', '-totalOutstanding', 'nextDueDate', 'name'] as const;
+// FR-W-077 (contract 1.54.0): `promise_broken` = latest promise broken or partly kept and not paid since (any month)
+const FILTERS = ['overdue', 'due_today', 'promised_today', 'promise_broken', 'bad_suggested', 'tagged_bad', 'no_location', 'unassigned', 'paid_up'] as const;
+const SORTS = ['-daysOverdue', '-promiseBrokenDate', '-totalOutstanding', 'nextDueDate', 'name'] as const;
 const KINDS = ['all', 'installment', 'credit'] as const;
 /** FR-W-047 (contract 1.29.0): who paid something this month and who did not. */
 const PAID_MONTH = ['all', 'yes', 'no'] as const;
@@ -43,7 +45,10 @@ export function CustomersPage() {
   const pay = listOf(url.getList('pay'), PAY_STATES);
   const kind = oneOf(url.get('kind'), KINDS, 'all');
   const paidMonth = oneOf(url.get('paid'), PAID_MONTH, 'all');
-  const sort = oneOf(url.get('sort'), SORTS, '-daysOverdue');
+  // the broken list comes newest break first unless another order is picked (the server's default for that filter)
+  const defaultSort = filters.includes('promise_broken') ? '-promiseBrokenDate' : '-daysOverdue';
+  const sort = oneOf(url.get('sort'), SORTS, defaultSort);
+  const brokenCount = useBrokenPromiseCount();
   const qParam = url.get('q');
   // FR-W-060: page and page size live in the link (a shared link opens on the same page)
   const page = parsePage(url.get('page'));
@@ -116,6 +121,8 @@ export function CustomersPage() {
       mobile: 'badges',
       cell: (r) => (
         <span className="inline-flex flex-wrap items-center gap-1">
+          {/* FR-W-077: the promise leads (an open promise after an earlier payment this month is not "done") */}
+          <PromiseMark of={r.item.promiseCycle} />
           <PayStateBadge state={r.payState} missed={r.missedCount} />
           <StatusBadges statuses={extraStatuses(r.statuses)} max={1} />
           {/* FR-W-074: returned invoices are shown, never counted; an only-returned row keeps its marker but does not open (owner 2026-11-26) */}
@@ -260,13 +267,13 @@ export function CustomersPage() {
         {/* chips and the sort share one row: the sort sits at the end and wraps under the chips only when they fill it */}
         <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 py-2.5 print:border-0 print:p-0">
           {FILTERS.map((f) => (
-            <FilterChip key={f} selected={filters.includes(f)} onClick={() => toggleFilter(f)}>
+            <FilterChip key={f} selected={filters.includes(f)} onClick={() => toggleFilter(f)} count={f === 'promise_broken' && brokenCount != null ? formatNumber(brokenCount) : undefined}>
               {t(`filters.${f}`)}
             </FilterChip>
           ))}
           <label className="ms-auto flex shrink-0 items-center gap-2 text-sm text-fg-secondary" data-testid="customer-sort">
             <span className="whitespace-nowrap">{t('sort.label')}</span>
-            <Select value={sort} onChange={(e) => url.set({ sort: e.target.value === '-daysOverdue' ? null : e.target.value, page: null })} className="h-8 w-auto max-w-52 rounded-full py-0 pe-8 text-sm">
+            <Select value={sort} onChange={(e) => url.set({ sort: e.target.value === defaultSort ? null : e.target.value, page: null })} className="h-8 w-auto max-w-52 rounded-full py-0 pe-8 text-sm">
               {SORTS.map((s) => <option key={s} value={s}>{t(`sort.${s}`)}</option>)}
             </Select>
           </label>

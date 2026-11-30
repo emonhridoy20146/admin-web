@@ -79,7 +79,20 @@
     "returned_payment": "Returned invoice",
     "late_small": "Small late",
     "late_big": "Big late",
-    "half_day": "Half duty"
+    "half_day": "Half duty",
+    "promise_open": "Promise open",
+    "promise_paid_open": "Paid, promise open",
+    "promise_broken": "Promise broken",
+    "promise_partial": "Partly kept",
+    "promise_resolved_kept": "Promise kept",
+    "promise_resolved_paid": "Paid after the break",
+    "promise_times": "×{{n}}",
+    "promise_hint_open": "A promise is open for {{date}}. Money paid earlier this month does not keep it.",
+    "promise_hint_paid_open": "Paid after the promise was made; the promise of {{date}} is still open.",
+    "promise_hint_broken": "The latest promise broke {{days}} ago and nothing was paid since. Broken {{n}} times in all.",
+    "promise_hint_partial": "The latest promise was partly kept {{days}} ago and the rest is not paid. Broken or partly kept {{n}} times in all.",
+    "promise_hint_resolved_kept": "The latest promise was kept.",
+    "promise_hint_resolved_paid": "The customer paid after the promise broke."
   },
   "severity": {
     "critical": "Critical",

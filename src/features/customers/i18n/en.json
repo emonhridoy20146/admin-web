@@ -10,14 +10,16 @@
     "tagged_bad": "Tagged bad",
     "no_location": "No location",
     "unassigned": "Unassigned",
-    "paid_up": "Paid up"
+    "paid_up": "Paid up",
+    "promise_broken": "Promise broken"
   },
   "sort": {
     "label": "Sort",
     "-daysOverdue": "Most overdue",
     "-totalOutstanding": "Highest outstanding",
     "nextDueDate": "Next due date",
-    "name": "Name A–Z"
+    "name": "Name A–Z",
+    "-promiseBrokenDate": "Newest broken promise"
   },
   "col": {
     "customer": "Customer",
@@ -465,6 +467,10 @@
     "promiseBroken": "A promise was broken this month",
     "promiseKept": "A promise was kept this month",
     "promiseNone": "No promise this month",
+    "promiseBrokenSince": "Promise broken {{days}} ago, nothing paid since (broken {{n}} times in all)",
+    "promisePartial": "Promise partly kept {{days}} ago, the rest not paid (broken or partly kept {{n}} times in all)",
+    "promisePaidAfter": "Paid after the promise broke",
+    "paidBeforePromise": "paid before the new promise, which is still open",
     "pinSet": "Map pin set",
     "pinMissing": "No map pin",
     "legend": {

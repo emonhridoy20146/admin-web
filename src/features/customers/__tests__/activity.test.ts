@@ -8,7 +8,7 @@ const promise = { id: 'p1', promisedDate: '2026-11-25', promisedAmountPoisha: 10
 describe('customer work marks (FR-W-037)', () => {
   it('nothing done this month', () => {
     const m = workMarks({ activity: none, openPromise: null, location: pinned });
-    expect(m).toEqual({ known: true, visit: null, paid: null, promise: null, pin: true });
+    expect(m).toEqual({ known: true, visit: null, paid: null, paidBeforePromise: false, promise: null, pin: true });
     expect(untouched(m)).toBe(true);
   });
 
@@ -32,6 +32,28 @@ describe('customer work marks (FR-W-037)', () => {
     expect(workMarks({ activity: none, location: { lat: null, lng: null, status: 'missing', source: 'erp' } }).pin).toBe(false);
     expect(workMarks({ activity: none, location: { ...pinned, status: 'overridden', source: 'overlay' } }).pin).toBe(true);
     expect(workMarks({ activity: none }).pin).toBe(false);
+  });
+
+  // FR-W-077 (contract 1.54.0): the promise mark follows the latest promise, carried over months
+  const cycle = (state: string, extra: Record<string, unknown> = {}) =>
+    ({ state, breakCount: 0, paidAfterLatestPromise: false, month: { month: '2026-11', made: 0, kept: 0, partial: 0, broken: 0 }, ...extra }) as never;
+  it('promise cycle: broken, partly kept, open and resolved win over the month counters', () => {
+    expect(workMarks({ activity: { ...none, promisesKept: 1 }, promiseCycle: cycle('broken'), location: pinned }).promise).toBe('broken');
+    expect(workMarks({ activity: none, promiseCycle: cycle('partial'), location: pinned }).promise).toBe('partial');
+    expect(workMarks({ activity: { ...none, promisesBroken: 2 }, promiseCycle: cycle('open'), location: pinned }).promise).toBe('open');
+    expect(workMarks({ activity: none, promiseCycle: cycle('resolved', { resolvedBy: 'kept' }), location: pinned }).promise).toBe('kept');
+    expect(workMarks({ activity: none, promiseCycle: cycle('resolved', { resolvedBy: 'paid' }), location: pinned }).promise).toBe('resolved');
+    // `none` falls back to the month's counters (older behaviour)
+    expect(workMarks({ activity: { ...none, promisesBroken: 1 }, promiseCycle: cycle('none'), location: pinned }).promise).toBe('broken');
+  });
+  it('paid earlier this month with a new open promise is not "done": the paid mark is muted', () => {
+    const paid = { ...none, paidPoisha: 50000 };
+    expect(workMarks({ activity: paid, promiseCycle: cycle('open'), location: pinned })).toMatchObject({ paid: 'paid', paidBeforePromise: true, promise: 'open' });
+    // paid after the promise was made: a normal paid mark
+    expect(workMarks({ activity: paid, promiseCycle: cycle('open', { paidAfterLatestPromise: true }), location: pinned }).paidBeforePromise).toBe(false);
+    // no open promise: a normal paid mark
+    expect(workMarks({ activity: paid, promiseCycle: cycle('resolved', { resolvedBy: 'paid' }), location: pinned }).paidBeforePromise).toBe(false);
+    expect(workMarks({ activity: none, promiseCycle: cycle('open'), location: pinned }).paidBeforePromise).toBe(false);
   });
 
   it('an older server sends no activity: the marks are unknown, not "not done"', () => {

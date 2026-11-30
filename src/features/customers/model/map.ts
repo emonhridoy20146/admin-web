@@ -16,7 +16,15 @@ export function statusToken(status: string | undefined): string {
   return STATUS_TOKEN[status ?? ''] ?? '--st-current-fg';
 }
 
-export const MAP_FILTERS = ['overdue', 'due_today', 'promised_today', 'bad_suggested', 'tagged_bad', 'paid_up'] as const;
+// FR-W-077 (contract 1.54.0): `promise_broken` on the map too
+export const MAP_FILTERS = ['overdue', 'due_today', 'promised_today', 'promise_broken', 'bad_suggested', 'tagged_bad', 'paid_up'] as const;
+
+/** Corner disc of a pin whose customer is in the broken-promise list (FR-W-077): red when broken, orange when partly kept. */
+export function promiseCorner(state: string | null | undefined): { fill: string; edge: string } | null {
+  if (state === 'broken') return { fill: '--danger-fg', edge: '--neutral-0' };
+  if (state === 'partial') return { fill: '--st-bad-suggested-fg', edge: '--neutral-0' };
+  return null;
+}
 
 /** Below this zoom the API answers with clusters instead of pins. */
 export const PIN_ZOOM = 13;

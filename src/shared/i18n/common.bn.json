@@ -79,7 +79,20 @@
     "returned_payment": "ফেরত চালান",
     "late_small": "ছোট দেরি",
     "late_big": "বড় দেরি",
-    "half_day": "হাফ ডিউটি"
+    "half_day": "হাফ ডিউটি",
+    "promise_open": "প্রতিশ্রুতি চলছে",
+    "promise_paid_open": "টাকা দিয়েছেন, প্রতিশ্রুতি চলছে",
+    "promise_broken": "প্রতিশ্রুতি ভঙ্গ",
+    "promise_partial": "আংশিক",
+    "promise_resolved_kept": "প্রতিশ্রুতি রক্ষা",
+    "promise_resolved_paid": "ভঙ্গের পরে টাকা দিয়েছেন",
+    "promise_times": "×{{n}}",
+    "promise_hint_open": "{{date}} তারিখের প্রতিশ্রুতি চলছে। এ মাসে আগে দেওয়া টাকায় এটি রক্ষা হয় না।",
+    "promise_hint_paid_open": "প্রতিশ্রুতির পরে টাকা দিয়েছেন; {{date}} তারিখের প্রতিশ্রুতি এখনো চলছে।",
+    "promise_hint_broken": "শেষ প্রতিশ্রুতি {{days}} আগে ভেঙেছে, তারপর কোনো টাকা আসেনি। মোট {{n}} বার ভেঙেছে।",
+    "promise_hint_partial": "শেষ প্রতিশ্রুতি {{days}} আগে আংশিক রক্ষা হয়েছে, বাকি টাকা আসেনি। মোট {{n}} বার ভেঙেছে বা আংশিক।",
+    "promise_hint_resolved_kept": "শেষ প্রতিশ্রুতি রক্ষা হয়েছে।",
+    "promise_hint_resolved_paid": "প্রতিশ্রুতি ভাঙার পরে টাকা দিয়েছেন।"
   },
   "severity": {
     "critical": "জরুরি",

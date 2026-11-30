@@ -42,6 +42,10 @@ Broadcasts, leave approvals, day-sheet planner, print views, SMS logs.
 
 Status (2026-11-17): ◐ brought forward on owner request: leave approvals (`/attendance/leave`), holidays and shifts (`/attendance/calendar`, shift in the user form) and notices with read tracking (`/notices`) are done on contract 1.12.0 with journeys and axe. Left: day-sheet planner, SMS logs.
 
+## Status notes (2026-11-30, contract 1.54.0: promise history and broken-promise list)
+- ☑ Contract 1.54.0 is in the pinned 1.55.0 file; no re-pin.
+- ☑ Promises: Broken (default) · Today · Upcoming · All tabs with counts; sidebar count (broken + partly kept); broken list with days since, ×N, who promised, paid / promised and Follow up; customers and map "Promise broken" chip with count; dashboard "Broken promises now" → Broken tab; customer page Promise history tab (now, this month, paged list with staff and date filters, chain drawer); row markers on customers, map, pins and ⌘K; paid-earlier + new open promise muted (FR-W-077, ADR-W34). Mock follows the server's cycle rules (guarded by `promise-cycle-fixtures.test.ts`). Unit, component and e2e (390 / 1440 px, axe) green.
+
 ## Status notes (2026-11-30, contract 1.55.0: small and big late)
 - ☑ Contract **1.55.0** pinned (field-api `feat/attendance-late-tiers` c6e5fde; FR-ATT-015, ADR-073).
 - ☑ Day list: late minutes + Small / Big late badge, Half duty badge, late / big late / half duty filter in the link; month: small lates (n/3), big lates, half days, late deduction in 0.5 steps; dashboard half duty count → list; staff performance half days; Settings: three new late rules with help, deprecated `lateDaysPerAbsent` hidden (FR-W-076, ADR-W33). Unit, component and e2e (390 / 1440 px, axe) green.

@@ -1,11 +1,13 @@
 import {
-  AlarmClock, BadgeCheck, CalendarClock, CheckCircle2, CircleDot, Clock3, ClockAlert, CloudUpload, Contrast, Flag, Handshake, Info,
-  PackageX, ShieldAlert, TriangleAlert, OctagonX, Undo2, type LucideIcon,
+  AlarmClock, BadgeCheck, CalendarClock, CheckCircle2, CircleDot, CircleDashed, Clock3, ClockAlert, CloudUpload, Contrast, Flag, HandCoins, Handshake,
+  HeartCrack, Info, PackageX, ShieldAlert, TriangleAlert, OctagonX, Undo2, type LucideIcon,
 } from 'lucide-react';
 
 export type Tone =
   | 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'brand'
-  | 'overdue' | 'dueToday' | 'promised' | 'current' | 'paid' | 'badSuggested' | 'tagged' | 'pending' | 'mock' | 'returned';
+  | 'overdue' | 'dueToday' | 'promised' | 'current' | 'paid' | 'badSuggested' | 'tagged' | 'pending' | 'mock' | 'returned'
+  // FR-W-077: a partly kept promise (orange, the existing `st-bad-suggested` tokens without the dashed "suggested" edge)
+  | 'partial';
 
 export const toneClass: Record<Tone, string> = {
   success: 'bg-success-bg text-success',
@@ -24,19 +26,20 @@ export const toneClass: Record<Tone, string> = {
   pending: 'bg-st-pending-bg text-st-pending',
   mock: 'bg-st-mock-bg text-st-mock',
   returned: 'bg-st-returned-bg text-st-returned',
+  partial: 'bg-st-bad-suggested-bg text-st-bad-suggested',
 };
 
 export const toneFg: Record<Tone, string> = {
   success: 'text-success', warning: 'text-warning', danger: 'text-danger', info: 'text-info', neutral: 'text-fg-tertiary',
   brand: 'text-primary', overdue: 'text-st-overdue', dueToday: 'text-st-due-today', promised: 'text-st-promised',
   current: 'text-st-current', paid: 'text-st-paid', badSuggested: 'text-st-bad-suggested', tagged: 'text-st-tagged-bg',
-  pending: 'text-st-pending', mock: 'text-st-mock', returned: 'text-st-returned',
+  pending: 'text-st-pending', mock: 'text-st-mock', returned: 'text-st-returned', partial: 'text-st-bad-suggested',
 };
 
 export const toneIcon: Record<Tone, LucideIcon> = {
   success: CheckCircle2, warning: TriangleAlert, danger: OctagonX, info: Info, neutral: CircleDot, brand: CircleDot,
   overdue: AlarmClock, dueToday: CalendarClock, promised: Handshake, current: CircleDot, paid: BadgeCheck,
-  badSuggested: Flag, tagged: Flag, pending: CloudUpload, mock: ShieldAlert, returned: Undo2,
+  badSuggested: Flag, tagged: Flag, pending: CloudUpload, mock: ShieldAlert, returned: Undo2, partial: CircleDashed,
 };
 
 /** Domain status → tone + common i18n label key (+ its own icon when the tone's icon would not say it). One table so every screen "says" the same thing. */
@@ -54,6 +57,13 @@ export const STATUS: Record<string, { tone: Tone; label: string; icon?: LucideIc
   returned_count: { tone: 'returned', label: 'status.returned_count', icon: Undo2 },
   only_returned: { tone: 'returned', label: 'status.only_returned', icon: PackageX },
   returned_payment: { tone: 'returned', label: 'status.returned_payment', icon: Undo2 },
+  // contract 1.54.0 (FR-PRM-007, FR-W-077): where the customer stands with promises (`promiseCycle`)
+  promise_open: { tone: 'promised', label: 'status.promise_open', icon: Handshake },
+  promise_paid_open: { tone: 'promised', label: 'status.promise_paid_open', icon: HandCoins },
+  promise_broken: { tone: 'danger', label: 'status.promise_broken', icon: HeartCrack },
+  promise_partial: { tone: 'partial', label: 'status.promise_partial', icon: CircleDashed },
+  promise_resolved_kept: { tone: 'success', label: 'status.promise_resolved_kept', icon: CheckCircle2 },
+  promise_resolved_paid: { tone: 'paid', label: 'status.promise_resolved_paid', icon: BadgeCheck },
   // collection
   received: { tone: 'pending', label: 'status.received' },
   posting: { tone: 'pending', label: 'status.posting' },
@@ -131,3 +141,54 @@ export function returnedMark(x: ReturnedLike | null | undefined): { status: 'onl
 export function opensCustomer(x: ReturnedLike | null | undefined): boolean {
   return !x?.onlyReturned;
 }
+
+/** Where a customer stands with promises (contract 1.54.0, FR-PRM-007). Older servers omit it (= `none`). */
+export type PromiseState = 'none' | 'open' | 'broken' | 'partial' | 'resolved';
+export interface PromiseCycleLike {
+  state?: PromiseState | null;
+  resolvedBy?: 'kept' | 'paid' | null;
+  daysSinceBroken?: number | null;
+  breakCount?: number | null;
+  paidAfterLatestPromise?: boolean | null;
+  latest?: { promisedDate?: string | null } | null;
+}
+
+/** The promise marker of a row (FR-W-077), from the contract's client rendering rule. */
+export interface PromiseMarkVM {
+  status: 'promise_open' | 'promise_paid_open' | 'promise_broken' | 'promise_partial' | 'promise_resolved_kept' | 'promise_resolved_paid';
+  /** days since the promise broke (broken / partial); null when the server did not say */
+  days: number | null;
+  /** promises of the customer judged broken or partly kept, all time; "×N" is shown from 2 */
+  breaks: number;
+  /** the promised date of the open promise */
+  date: string | null;
+}
+
+/**
+ * FR-W-077 (contract 1.54.0 `CustomerPromiseCycle`): `open` + paid after the promise → "paid, promise open"; `open` →
+ * "promise open" (a payment earlier this month is a separate, muted mark — never "kept"); `broken` → red "promise
+ * broken N days ×breaks"; `partial` → orange "partly kept N days"; `resolved` → nothing on a row (`withResolved` shows
+ * it on the customer page); `none` → nothing. Takes either the whole cycle or a bare `promiseState` (map pin, ⌘K hit).
+ */
+export function promiseMark(c: PromiseCycleLike | PromiseState | null | undefined, opts: { withResolved?: boolean } = {}): PromiseMarkVM | null {
+  const x: PromiseCycleLike = typeof c === 'string' ? { state: c } : (c ?? {});
+  const base = { days: x.daysSinceBroken ?? null, breaks: Math.max(0, x.breakCount ?? 0), date: x.latest?.promisedDate ?? null };
+  switch (x.state) {
+    case 'open':
+      return { ...base, status: x.paidAfterLatestPromise ? 'promise_paid_open' : 'promise_open' };
+    case 'broken':
+      return { ...base, status: 'promise_broken' };
+    case 'partial':
+      return { ...base, status: 'promise_partial' };
+    case 'resolved':
+      return opts.withResolved ? { ...base, status: x.resolvedBy === 'paid' ? 'promise_resolved_paid' : 'promise_resolved_kept' } : null;
+    default:
+      return null;
+  }
+}
+
+/** In the broken-promise list (filter `promise_broken`): the latest promise broke, or was partly kept, and nothing came since. */
+export const inBrokenList = (c: PromiseCycleLike | PromiseState | null | undefined): boolean => {
+  const s = typeof c === 'string' ? c : c?.state;
+  return s === 'broken' || s === 'partial';
+};

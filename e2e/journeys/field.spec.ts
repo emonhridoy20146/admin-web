@@ -183,6 +183,8 @@ test('W-E7 create a temporary handover, see it pending, then cancel it', async (
 test('promises: filter by window, open one and cancel it with a reason', async ({ page }) => {
   await login(page, 'manager');
   await nav(page, promisesBn.title, S.field);
+  // FR-W-077: the page opens on the Broken tab; the period, status and follow-up filters are on All
+  await page.getByRole('tab', { name: promisesBn.tabs.all, exact: true }).click();
   await pickRange(page, commonBn.range.next7);
   await expect(page).toHaveURL(/range=next7/);
   await page.getByLabel(promisesBn.col.status).selectOption('open');

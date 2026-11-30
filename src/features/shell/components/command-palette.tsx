@@ -9,8 +9,8 @@ import { commands, navRoutes, navSections } from '@/shared/feature/registry';
 import { useGate } from '@/shared/feature/useGate';
 import { Kbd } from '@/shared/ui/primitives';
 import { Skeleton } from '@/shared/ui/feedback';
-import { ReturnedMark } from '@/shared/ui/badge';
-import { opensCustomer, type ReturnedLike } from '@/shared/ui/status';
+import { PromiseMark, ReturnedMark } from '@/shared/ui/badge';
+import { opensCustomer, type PromiseState, type ReturnedLike } from '@/shared/ui/status';
 import { TagChip } from '@/shared/ui/tag-chip';
 import { tagLookOf, type TagLike } from '@/shared/ui/tag-look';
 import { cn } from '@/shared/lib/cn';
@@ -85,7 +85,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                     <Command.Group key={type} heading={g.label} className="mb-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-fg-tertiary">
                       {items.map((r) => (
                         // FR-W-074 (owner decision 2026-11-26, as the staff app): an only-returned customer is listed but does not open
-                        <Item key={r.id} onSelect={() => go(g.href(r.id!))} icon={g.icon} title={r.title!} subtitle={r.subtitle} tag={type === 'customer' ? r.tag : undefined} returned={type === 'customer' ? r : undefined} inert={type === 'customer' && !opensCustomer(r) ? t('status.only_returned_hint') : undefined} />
+                        <Item key={r.id} onSelect={() => go(g.href(r.id!))} icon={g.icon} title={r.title!} subtitle={r.subtitle} tag={type === 'customer' ? r.tag : undefined} returned={type === 'customer' ? r : undefined} promise={type === 'customer' ? r.promiseState : undefined} inert={type === 'customer' && !opensCustomer(r) ? t('status.only_returned_hint') : undefined} />
                       ))}
                     </Command.Group>
                   );
@@ -112,11 +112,11 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
 
 /**
  * A customer result with a bad tag is framed and shows its chip (FR-W-072, contract 1.52.0 `SearchResult.tag`); one with
- * returned invoices shows the returned marker (FR-W-074, contract 1.53.0). An `inert` hit (an only-returned customer,
+ * returned invoices shows the returned marker (FR-W-074, contract 1.53.0), and its promise marker (FR-W-077, 1.54.0). An `inert` hit (an only-returned customer,
  * FR-W-074) is a disabled item: the arrow keys skip it, Enter and clicks do nothing, and `inert` is its title and
  * screen-reader text.
  */
-function Item({ onSelect, icon: Icon, title, subtitle, tag, returned, inert }: { onSelect: () => void; icon: typeof Search; title: string; subtitle?: string; tag?: TagLike; returned?: ReturnedLike; inert?: string }) {
+function Item({ onSelect, icon: Icon, title, subtitle, tag, returned, promise, inert }: { onSelect: () => void; icon: typeof Search; title: string; subtitle?: string; tag?: TagLike; returned?: ReturnedLike; promise?: PromiseState; inert?: string }) {
   const look = tagLookOf(tag);
   return (
     <Command.Item
@@ -134,6 +134,8 @@ function Item({ onSelect, icon: Icon, title, subtitle, tag, returned, inert }: {
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="block truncate">{title}</span>
           <TagChip look={look} />
+          {/* FR-W-077 (contract 1.54.0): broken / partly kept / open promise on a customer hit */}
+          <PromiseMark of={promise} className="shrink-0" compact />
           <ReturnedMark of={returned} className="shrink-0" />
         </span>
         {subtitle && <span className="block truncate text-xs text-fg-tertiary">{subtitle}</span>}
