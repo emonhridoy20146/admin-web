@@ -60,7 +60,8 @@ export function AttendancePage() {
   const counts = countDay(allRows.map((r) => r.day).filter((d): d is AttendanceDay => !!d));
   const summary = useMemo(() => new Map((summaryQ.data ?? []).map((s) => [s.userId!, s])), [summaryQ.data]);
   const loading = staff.isLoading || dayQ.isLoading;
-  const openId = view === 'day' ? url.get('drawer') : '';
+  // FR-W-079: field-api inbox links (`attendance.selfie_upload_stuck`, `attendance.absent`) say `?userId=…&date=…`
+  const openId = view === 'day' ? url.get('drawer') || url.get('userId') : '';
   const openRow = rows.find((r) => r.id === openId);
 
   const columns: Column<Row>[] = [
@@ -210,7 +211,7 @@ export function AttendancePage() {
         <MonthMatrix staff={people} days={monthDays(month, today)} byUser={byUser} summary={summary} rules={rules} today={today} onPick={(d) => url.set({ view: null, date: d === today ? null : d }, { push: true })} />
       )}
 
-      <DayDrawer target={openRow ? { userId: openRow.id, name: openRow.name, date } : null} onClose={() => url.set({ drawer: null })} />
+      <DayDrawer target={openRow ? { userId: openRow.id, name: openRow.name, date } : null} onClose={() => url.set({ drawer: null, userId: null })} />
       <CorrectionDialog target={target} onClose={() => setTarget(null)} />
     </>
   );

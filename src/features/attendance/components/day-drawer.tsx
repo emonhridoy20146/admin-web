@@ -1,21 +1,25 @@
 'use client';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CameraOff, ImageOff, MapPinOff, PencilLine, ShieldAlert, TimerReset, Trash2, UploadCloud, type LucideIcon } from 'lucide-react';
+import { Bot, CameraOff, CloudUpload, ImageOff, MapPinOff, Minus, PencilLine, ShieldAlert, Smartphone, TimerReset, Trash2, TriangleAlert, UploadCloud, type LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { useUi } from '@/shared/lib/ui-store';
-import { formatDate, formatDateTime, formatNumber, formatTime } from '@/shared/lib/format';
+import { formatDate, formatDateTime, formatDuration, formatNumber, formatTime, pickText } from '@/shared/lib/format';
 import { ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { Badge } from '@/shared/ui/badge';
 import { Dialog, Drawer } from '@/shared/ui/overlay';
 import { Button } from '@/shared/ui/button';
 import { Can } from '@/shared/ui/can';
 import { ConfirmTypeDialog } from '@/shared/ui/confirm-type-dialog';
-import { useDeleteDayPhotos, useEvents, useSelfieUrl, type AttendanceEvent } from '../api/attendance';
+import { useDeleteDayPhotos, useEvents, useMinAppVersion, useSelfieUrl, useUserName, type AttendanceEvent } from '../api/attendance';
 import { deletablePhotos, eventFlags, summariseEvents, type EventFlag } from '../model/attendance';
+import { arrivalDelayMin, geoReasonOf, isOldApp, selfieStateOf, sourceOf, uploadStuck } from '../model/diagnostics';
+import { DeviceHealthPanel } from './device-health-panel';
 
 const FLAG_ICON: Record<EventFlag, LucideIcon> = { no_selfie: CameraOff, no_location: MapPinOff, mock_location: ShieldAlert, clock_skew: TimerReset, late_sync: UploadCloud };
 const FLAG_TONE: Record<EventFlag, 'danger' | 'warning' | 'neutral'> = { no_selfie: 'danger', no_location: 'warning', mock_location: 'danger', clock_skew: 'warning', late_sync: 'neutral' };
+/** FR-W-079: "no photo" and "no location" are said in words on the event (why), so their flag chips are not repeated. */
+const SAID_IN_WORDS: ReadonlySet<EventFlag> = new Set(['no_selfie', 'no_location']);
 
 /** FR-ATT-001: every attendance event of one staff member on one day, each with the photo taken at that moment. */
 export function DayDrawer({ target, onClose }: { target: { userId: string; name: string; date: string } | null; onClose: () => void }) {
@@ -55,26 +59,11 @@ export function DayDrawer({ target, onClose }: { target: { userId: string; name:
             </div>
             <ol className="space-y-3">
               {q.data.map((e) => (
-                <li key={e.id} className={cn('flex gap-3 rounded-md border border-line bg-surface p-3', e.replaced && 'opacity-60')}>
-                  <Selfie event={e} label={t('events.openPhoto', { event: t(`event.${e.type}`) })} onOpen={() => setZoom(e)} />
-                  <div className="min-w-0 flex-1">
-                    <p className={cn('text-base font-medium text-fg', e.replaced && 'line-through')}>{t(`event.${e.type}`)}</p>
-                    <p className="tabular text-sm text-fg-secondary">{formatTime(e.at)}</p>
-                    {e.selfieDeleted ? (
-                      <p className="mt-1 text-sm text-fg-secondary" data-testid="selfie-deleted">
-                        {t('events.deletedBy', { name: e.selfieDeleted.byName })} · <span className="tabular">{formatDateTime(e.selfieDeleted.at)}</span>
-                      </p>
-                    ) : null}
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {e.source === 'correction' && <Badge tone="neutral" icon={PencilLine}>{t('corrected')}</Badge>}
-                      {e.replaced && <Badge tone="neutral" icon={false}>{t('events.replaced')}</Badge>}
-                      {eventFlags(e).map((f) => <Badge key={f} tone={FLAG_TONE[f]} icon={FLAG_ICON[f]}>{t(`events.flag.${f}`)}</Badge>)}
-                    </div>
-                    {e.geo && typeof e.geo.accuracyM === 'number' ? <p className="tabular mt-1 text-xs text-fg-tertiary">{t('events.accuracy', { n: formatNumber(Math.round(e.geo.accuracyM)) })}</p> : null}
-                  </div>
-                </li>
+                <EventRow key={e.id} e={e} label={t('events.openPhoto', { event: t(`event.${e.type}`) })} onOpen={() => setZoom(e)} />
               ))}
             </ol>
+            {/* FR-W-079: the phone as it last reported, next to the records it sent */}
+            <DeviceHealthPanel userId={target?.userId ?? null} className="mt-4" />
           </>
         ) : null}
       </Drawer>
@@ -100,29 +89,105 @@ export function DayDrawer({ target, onClose }: { target: { userId: string; name:
   );
 }
 
-function Selfie({ event, label, onOpen }: { event: AttendanceEvent; label: string; onOpen: () => void }) {
+/** One attendance record with why it has no location or photo (05-api-contract §3.9r). */
+function EventRow({ e, label, onOpen }: { e: AttendanceEvent; label: string; onOpen: () => void }) {
   const { t } = useTranslation('attendance');
-  const q = useSelfieUrl(event.selfieMediaId);
+  const locale = useUi((s) => s.locale);
+  const min = useMinAppVersion();
+  const src = sourceOf(e);
+  const by = useUserName(src === 'correction' ? e.correction?.by : null);
+  const byName = pickText(by.data ?? undefined, locale);
+  const geo = geoReasonOf(e);
+  const photo = selfieStateOf(e);
+  const stuck = uploadStuck(e);
+  const delay = arrivalDelayMin(e);
+  const sameDay = !!e.receivedAt && formatDate(e.receivedAt) === formatDate(e.at);
+  const old = isOldApp(e.appVersion, min);
+  return (
+    <li className={cn('flex gap-3 rounded-md border border-line bg-surface p-3', e.replaced && 'opacity-60')} data-testid="attendance-event" data-event={e.type}>
+      <Selfie event={e} state={photo} stuck={stuck} label={label} onOpen={onOpen} />
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+          <p className={cn('text-base font-medium text-fg', e.replaced && 'line-through')}>{t(`event.${e.type}`)}</p>
+          <p className="tabular text-sm text-fg-secondary">{formatTime(e.at)}</p>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {src === 'app' && <Badge tone="neutral" icon={Smartphone} testId="event-source">{t('diag.source.app')}</Badge>}
+          {src === 'system' && <Badge tone="warning" icon={Bot} testId="event-source">{t('diag.source.system')}</Badge>}
+          {src === 'correction' && (
+            <Badge tone="neutral" icon={PencilLine} testId="event-source">{byName ? t('diag.source.correctionBy', { name: byName }) : t('diag.source.correction')}</Badge>
+          )}
+          {e.replaced && <Badge tone="neutral" icon={false}>{t('events.replaced')}</Badge>}
+          {eventFlags(e).filter((f) => !SAID_IN_WORDS.has(f)).map((f) => <Badge key={f} tone={FLAG_TONE[f]} icon={FLAG_ICON[f]}>{t(`events.flag.${f}`)}</Badge>)}
+        </div>
+        {src === 'system' && <p className="text-sm text-fg-secondary">{t('diag.systemWhy')}</p>}
+        {src === 'correction' && (
+          <p className="text-sm text-fg-secondary">
+            {e.correction?.reason ? <><span className="text-fg-tertiary">{t('diag.reason')}:</span> <span lang={locale}>{e.correction.reason}</span> · </> : null}
+            {t('diag.correctionWhy')}
+          </p>
+        )}
+        {/* photo */}
+        {photo === 'deleted' && e.selfieDeleted ? (
+          <p className="text-sm text-fg-secondary" data-testid="selfie-deleted">
+            {t('events.deletedBy', { name: e.selfieDeleted.byName })} · <span className="tabular">{formatDateTime(e.selfieDeleted.at)}</span>
+          </p>
+        ) : photo === 'pending_on_phone' ? (
+          <p className={cn('flex flex-wrap items-center gap-1.5 text-sm', stuck ? 'text-danger' : 'text-fg-secondary')} data-testid="selfie-state" data-state={photo}>
+            <CloudUpload className="size-4 shrink-0" aria-hidden />
+            {e.selfiePendingSince ? t('diag.photo.pendingSince', { time: formatDateTime(e.selfiePendingSince) }) : t('diag.photo.pending')}
+            {stuck && <Badge tone="danger" icon={TriangleAlert} testId="upload-stuck">{t('diag.photo.stuck')}</Badge>}
+          </p>
+        ) : photo === 'missing' ? (
+          <p className="flex items-center gap-1.5 text-sm text-danger" data-testid="selfie-state" data-state={photo}>
+            <CameraOff className="size-4 shrink-0" aria-hidden />
+            {t('diag.photo.missing')}
+          </p>
+        ) : null}
+        {/* location */}
+        {geo ? (
+          <p className="flex items-center gap-1.5 text-sm text-warning" data-testid="geo-reason" data-reason={geo}>
+            <MapPinOff className="size-4 shrink-0" aria-hidden />
+            {t(`diag.geo.${geo}`)}
+          </p>
+        ) : e.geo && typeof e.geo.accuracyM === 'number' ? (
+          <p className="tabular text-xs text-fg-tertiary">{t('events.accuracy', { n: formatNumber(Math.round(e.geo.accuracyM)) })}</p>
+        ) : null}
+        {/* sent late: the phone was offline */}
+        {delay != null && e.receivedAt ? (
+          <p className="tabular text-sm text-fg-secondary" data-testid="arrival-delay">
+            {t('diag.delay', { done: formatTime(e.at), received: sameDay ? formatTime(e.receivedAt) : formatDateTime(e.receivedAt), d: formatDuration(delay) })}
+          </p>
+        ) : null}
+        {e.appVersion ? (
+          <p className="flex flex-wrap items-center gap-1.5 text-xs text-fg-tertiary" data-testid="app-version">
+            <span>{t('diag.appVersion', { v: e.appVersion })}</span>
+            {old && <Badge tone="warning" icon={TriangleAlert} testId="old-app">{t('diag.oldApp', { min })}</Badge>}
+          </p>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+function Selfie({ event, state, stuck, label, onOpen }: { event: AttendanceEvent; state: ReturnType<typeof selfieStateOf>; stuck: boolean; label: string; onOpen: () => void }) {
+  const { t } = useTranslation('attendance');
+  const q = useSelfieUrl(state === 'attached' ? event.selfieMediaId : null);
   const box = 'grid size-20 shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-surface-subtle';
+  const slot = (Icon: LucideIcon, text: string, tone: string) => (
+    <div className={cn(box, tone)} data-testid="photo-slot" data-state={state}>
+      <span className="flex flex-col items-center gap-1 px-1 text-center text-xs">
+        <Icon className="size-5" aria-hidden />
+        {text}
+      </span>
+    </div>
+  );
   // FR-MED-004: the log stays where the photo was
-  if (event.selfieDeleted)
-    return (
-      <div className={cn(box, 'text-fg-tertiary')}>
-        <span className="flex flex-col items-center gap-1 text-center text-xs">
-          <Trash2 className="size-5" aria-hidden />
-          {t('events.photoDeleted')}
-        </span>
-      </div>
-    );
-  if (!event.selfieMediaId)
-    return (
-      <div className={cn(box, 'text-fg-tertiary')}>
-        <span className="flex flex-col items-center gap-1 text-center text-xs">
-          <CameraOff className="size-5" aria-hidden />
-          {t('events.noPhoto')}
-        </span>
-      </div>
-    );
+  if (state === 'deleted') return slot(Trash2, t('events.photoDeleted'), 'text-fg-tertiary');
+  // FR-W-079: why there is no photo, in the photo's place
+  if (state === 'pending_on_phone') return slot(stuck ? TriangleAlert : CloudUpload, stuck ? t('diag.slot.stuck') : t('diag.slot.onPhone'), stuck ? 'border-danger text-danger' : 'text-fg-secondary');
+  if (state === 'missing') return slot(CameraOff, t('diag.slot.missing'), 'text-danger');
+  if (state === 'none_required' || !event.selfieMediaId) return slot(Minus, t('diag.slot.notNeeded'), 'text-fg-tertiary');
   return (
     <button type="button" onClick={onOpen} aria-label={label} className={cn(box, 'hover:border-primary focus-visible:outline-2 focus-visible:outline-primary')}>
       {q.isLoading ? (

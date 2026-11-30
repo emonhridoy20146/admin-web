@@ -393,6 +393,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/{id}/device-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.57.0 (FR-ATT-016). attendance.view or user.manage. The staff member's phone as it last reported:
+         *     app version, last sync, what is still queued (outbox, photos), location permission and GPS. Use it next to an
+         *     attendance event without location or photo. A user outside the caller's branches is 404. Needs module.sync.
+         */
+        get: operations["userDeviceHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devices": {
         parameters: {
             query?: never;
@@ -2488,9 +2509,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description One staff member's raw events of a business date, oldest first, with photo, place and flags per event (1.8.0). Permission attendance.view; a user outside the caller's branches is 404. The photo is read with GET /media/{id}/url. */
+        /**
+         * @description One staff member's raw events of a business date, oldest first, with photo, place and flags per event (1.8.0).
+         *     Permission attendance.view; a user outside the caller's branches is 404. The photo is read with GET /media/{id}/url.
+         *     1.57.0 (FR-ATT-016): each event says why a location or photo is missing: `source` (system / correction events
+         *     never have either), `geoUnavailableReason`, `selfieState`, `receivedAt` vs `at` (sent late), `appVersion`.
+         */
         get: operations["listAttendanceEvents"];
         put?: never;
+        /**
+         * @description 1.57.0: the app version of the X-Client header (`staff-app/<version> (...)`) of the request that delivered the
+         *     event (directly or in a sync push) is stored on the event and shown in `AttendanceEvent.appVersion`.
+         */
         post: operations["attendanceEvent"];
         delete?: never;
         options?: never;
@@ -3613,7 +3643,94 @@ export interface components {
             lastPushAt?: string;
             pendingReported?: number;
             lastError?: string;
+            /** @description From the X-Client header of the last sync call (stored since 1.57.0) */
             appVersion?: string;
+            /**
+             * Format: date-time
+             * @description Added in 1.57.0. Last sync call of any kind
+             */
+            lastSeenAt?: string;
+            deviceState?: components["schemas"]["DeviceState"];
+        };
+        /**
+         * @description Added in 1.57.0. Android location permission as in the location heartbeat
+         * @enum {string}
+         */
+        LocationPermission: "always" | "while_in_use" | "denied";
+        /**
+         * @description Added in 1.57.0 (FR-ATT-016). What the staff app may report about itself on POST /sync/push (`deviceState`) or as
+         *     GET /sync/pull query parameters. Every field optional; the latest value of each is kept per device. In responses
+         *     `reportedAt` is when the server last received any of them.
+         */
+        DeviceState: {
+            /** @description Items still queued to send (attendance, visits, collections…) */
+            outboxPending?: number;
+            /** @description Photos taken and still waiting to upload */
+            mediaPending?: number;
+            /** @description Photo uploads that failed and are waiting for a retry */
+            mediaFailed?: number;
+            locationPermission?: components["schemas"]["LocationPermission"];
+            /** @description Location services switched on */
+            gpsOn?: boolean;
+            /** @description Android battery optimisation applies to the app (background work may be stopped) */
+            batteryOptimized?: boolean;
+            /**
+             * Format: date-time
+             * @description Response only
+             */
+            reportedAt?: string;
+        };
+        /**
+         * @description Added in 1.57.0 (FR-ATT-016). One staff member's phone as last reported. Top-level fields describe the device seen
+         *     most recently; `devices` lists every device that synced for this user, newest first. Fields the phone never
+         *     reported are absent. `locationPermission` / `gpsOn` fall back to the location heartbeat (FR-LOC-010) when the
+         *     sync never carried them (`source` says which).
+         */
+        DeviceHealth: {
+            userId: string;
+            deviceId?: string | null;
+            appVersion: string | null;
+            /**
+             * Format: date-time
+             * @description Latest sync pull or push
+             */
+            lastSyncAt: string | null;
+            /**
+             * Format: date-time
+             * @description Latest contact of any kind: sync call or location heartbeat
+             */
+            lastSeenAt: string | null;
+            outboxPending?: number;
+            mediaPending?: number;
+            mediaFailed?: number;
+            locationPermission?: components["schemas"]["LocationPermission"];
+            gpsOn?: boolean;
+            batteryOptimized?: boolean;
+            /**
+             * Format: date-time
+             * @description When the phone last reported its state on sync
+             */
+            reportedAt?: string;
+            /**
+             * @description Where locationPermission / gpsOn came from
+             * @enum {string}
+             */
+            source?: "sync" | "heartbeat";
+            /** @description Last rejected sync item, e.g. "attendance_event: VALIDATION_FAILED" */
+            lastError?: string;
+            devices: {
+                deviceId: string;
+                appVersion?: string | null;
+                /** Format: date-time */
+                lastPullAt?: string | null;
+                /** Format: date-time */
+                lastPushAt?: string | null;
+                /** Format: date-time */
+                lastSeenAt?: string | null;
+                pendingReported?: number;
+                lastError?: string;
+                deviceState?: components["schemas"]["DeviceState"];
+            }[];
         };
         /** @enum {string} */
         CustomerStatus: "overdue" | "due_today" | "promised_today" | "paid_up" | "current" | "bad_suggested" | "tagged_bad";
@@ -5326,18 +5443,61 @@ export interface components {
             /** @description e.g. over_break, overtime (1.25.0), worked_on_off_day, invalid_sequence, auto_closed, half_day (1.55.0) */
             flags?: string[];
         };
-        /** @description A stored attendance event as managers see it (1.8.0) */
+        /** @description A stored attendance event as managers see it (1.8.0). 1.57.0 (FR-ATT-016) adds why a location or photo is missing. */
         AttendanceEvent: {
             id: string;
             /** @enum {string} */
             type: "work_in" | "break_start" | "break_end" | "work_out";
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When it happened (the phone's capture time; for a system work-out the auto-close time)
+             */
             at: string;
+            /**
+             * Format: date-time
+             * @description Added in 1.57.0. When the server received it. Much later than `at` = the phone was offline (flag `late_sync` beyond 12 h).
+             */
+            receivedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Added in 1.57.0. The phone clock when it was recorded, if sent; far from `at` → flag `clock_skew`.
+             */
+            deviceTime?: string | null;
+            /** @description Added in 1.57.0. Staff app version that delivered it (X-Client header); null for system and correction events and for events stored before 1.57.0. */
+            appVersion?: string | null;
             geo?: {
                 lat?: number;
                 lng?: number;
                 accuracyM?: number;
                 mock?: boolean;
+            } | null;
+            /**
+             * @description Added in 1.57.0. Why `geo` is null; null when there is a location or the event is not from the app (`source`
+             *     system / correction never carries a location). The four app values as in GeoUnavailableReason. `not_reported`
+             *     = an app event without a location whose app sent no reason (an older app). Events stored before 1.57.0 without
+             *     a reason read `no_fix`.
+             * @enum {string|null}
+             */
+            geoUnavailableReason?: "permission_denied" | "location_off" | "timeout" | "no_fix" | "not_reported" | null;
+            /**
+             * @description Added in 1.57.0. attached = the photo is here (selfieMediaId); deleted = an admin deleted it (selfieDeleted);
+             *     pending_on_phone = the app said the photo was taken and is still uploading (`selfiePending`), with flag
+             *     `selfie_upload_stuck` once it waited `attendance.selfiePendingAlertHours`; missing = a photo was required and
+             *     none was taken or announced (flag no_selfie); none_required = no photo needed (event type not in
+             *     attendance.selfieEvents, or a system / correction event).
+             * @enum {string}
+             */
+            selfieState?: "none_required" | "attached" | "pending_on_phone" | "missing" | "deleted";
+            /**
+             * Format: date-time
+             * @description Added in 1.57.0. Set while selfieState is pending_on_phone: since when the server waits for the photo.
+             */
+            selfiePendingSince?: string | null;
+            /** @description Added in 1.57.0. Set when source is correction */
+            correction?: {
+                by?: string;
+                reason?: string;
+                replacesEventId?: string | null;
             } | null;
             /** @description null when there was no photo or an admin deleted it (see selfieDeleted) */
             selfieMediaId?: string | null;
@@ -5348,10 +5508,13 @@ export interface components {
                 by: string;
                 byName: string;
             } | null;
-            /** @description e.g. no_selfie, no_location, mock_location, clock_skew, late_sync */
+            /** @description e.g. no_selfie, no_location, mock_location, clock_skew, late_sync; auto_closed (the system work-out of FR-ATT-005: no photo or location by design); selfie_upload_stuck (1.57.0) */
             flags: string[];
-            /** @enum {string} */
-            source?: "app" | "correction" | "system";
+            /**
+             * @description app = sent by the phone; correction = entered by a manager (FR-ATT-006); system = auto-close work-out (FR-ATT-005). Required since 1.57.0 (always sent before).
+             * @enum {string}
+             */
+            source: "app" | "correction" | "system";
             /** @description true when a correction replaced this event; it no longer counts in the day */
             replaced?: boolean;
         };
@@ -5475,7 +5638,7 @@ export interface components {
             /** Format: uuid */
             mutationId: string;
             /**
-             * @description request (1.48.0) payload RequestCreate (same as POST /requests; needs request.create and module.requests; idempotent by clientId). request_comment (1.48.0) payload RequestComment plus `requestId` (server id) or `requestClientId` (the clientId of a request sent before; send it after that request, dependsOn); needs module.requests; idempotent by the comment clientId. prospect (1.45.0) payload ProspectCreate (same as POST /prospects; needs prospect.create and module.prospects; idempotent by clientId). promise (1.45.0) may carry followUpOf. place, place_edit, place_move_request (1.38.0): see the payload description. collection_withdraw (1.32.0) payload { collectionId | clientId, reason? }: same as POST /collections/{id}/withdraw; needs collection.withdraw; send it after the collection (dependsOn). collection_edit (1.32.0) payload { collectionId | clientId, amountPoisha?, note?, payerName? }: same as PATCH /collections/{id}; needs collection.edit; a repeat with the same values is a replay. customer_phone (1.23.0) payload { customerId, phones: [{ number, label? }] }: same body as POST /customers/{id}/phones; needs permission customer.phone.manage; a repeat adds nothing. attendance_selfie (1.21.0) payload { eventClientId, selfieMediaId }: adds the photo to an attendance event that was sent before its photo uploaded; send it after that event (dependsOn).
+             * @description request (1.48.0) payload RequestCreate (same as POST /requests; needs request.create and module.requests; idempotent by clientId). request_comment (1.48.0) payload RequestComment plus `requestId` (server id) or `requestClientId` (the clientId of a request sent before; send it after that request, dependsOn); needs module.requests; idempotent by the comment clientId. prospect (1.45.0) payload ProspectCreate (same as POST /prospects; needs prospect.create and module.prospects; idempotent by clientId). promise (1.45.0) may carry followUpOf. place, place_edit, place_move_request (1.38.0): see the payload description. collection_withdraw (1.32.0) payload { collectionId | clientId, reason? }: same as POST /collections/{id}/withdraw; needs collection.withdraw; send it after the collection (dependsOn). collection_edit (1.32.0) payload { collectionId | clientId, amountPoisha?, note?, payerName? }: same as PATCH /collections/{id}; needs collection.edit; a repeat with the same values is a replay. customer_phone (1.23.0) payload { customerId, phones: [{ number, label? }] }: same body as POST /customers/{id}/phones; needs permission customer.phone.manage; a repeat adds nothing. attendance_selfie (1.21.0) payload { eventClientId, selfieMediaId }: adds the photo to an attendance event that was sent before its photo uploaded; send it after that event (dependsOn). 1.57.0: attendance_event may carry `selfiePending: true` (photo taken, uploading); the attendance_selfie clears it.
              * @enum {string}
              */
             entity: "visit" | "collection" | "note" | "promise" | "promise_cancel" | "deposit" | "attendance_event" | "tag" | "location_proposal" | "visit_checkout" | "handover_decision" | "cash_closing" | "contact_attempt" | "broadcast_ack" | "task_resolve_request" | "attendance_selfie" | "customer_phone" | "collection_withdraw" | "collection_edit" | "place" | "place_edit" | "place_move_request" | "prospect" | "request" | "request_comment";
@@ -5513,6 +5676,7 @@ export interface components {
             lastPullCursor?: string;
             /** @description Mutations still queued on the device after this batch; shown in sync health (1.5.0) */
             pendingCount?: number;
+            deviceState?: components["schemas"]["DeviceState"];
             mutations: components["schemas"]["SyncMutation"][];
         };
         SyncPushResponse: {
@@ -7107,6 +7271,31 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    userDeviceHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceHealth"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     listDevices: {
@@ -11008,6 +11197,10 @@ export interface operations {
                     "application/json": components["schemas"]["AttendanceEvent"][];
                 };
             };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     attendanceEvent: {
@@ -11033,6 +11226,14 @@ export interface operations {
                     geoUnavailableReason?: components["schemas"]["GeoUnavailableReason"];
                     /** @description Front-camera photo (media kind `selfie`) uploaded by this user. Stored on every event type. Required at the event types in setting `attendance.selfieEvents` while `attendance.selfieRequired` is true (defaults: true, all four types); an event without it is still stored and flagged `no_selfie` (1.8.0). */
                     selfieMediaId?: string;
+                    /**
+                     * @description Added in 1.57.0 (FR-ATT-016). true = the photo was taken and is still uploading from the phone; it will
+                     *     follow as the sync `attendance_selfie`. Ignored when `selfieMediaId` is sent. The event then shows
+                     *     `selfieState: pending_on_phone` (still flagged `no_selfie` until the photo arrives, as before). Not
+                     *     linked within `attendance.selfiePendingAlertHours` (default 6) → flag `selfie_upload_stuck` and one
+                     *     inbox item for the branch office; the photo arriving clears both. Older apps never send it.
+                     */
+                    selfiePending?: boolean;
                 };
             };
         };
@@ -11609,6 +11810,18 @@ export interface operations {
                 limit?: number;
                 /** @description Added in 1.56.0. Pull-to-refresh: sync from the ERP first when the last sync is older than erp.freshPullMaxAgeSec */
                 fresh?: boolean;
+                /** @description Added in 1.57.0 (FR-ATT-016). Device state the phone may report; see DeviceState. Stored per device for GET /users/{id}/device-health. */
+                outboxPending?: number;
+                /** @description Added in 1.57.0. See DeviceState */
+                mediaPending?: number;
+                /** @description Added in 1.57.0. See DeviceState */
+                mediaFailed?: number;
+                /** @description Added in 1.57.0. See DeviceState */
+                locationPermission?: components["schemas"]["LocationPermission"];
+                /** @description Added in 1.57.0. See DeviceState */
+                gpsOn?: boolean;
+                /** @description Added in 1.57.0. See DeviceState */
+                batteryOptimized?: boolean;
             };
             header?: never;
             path?: never;

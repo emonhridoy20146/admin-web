@@ -164,6 +164,10 @@
       "label": "When a photo is needed",
       "help": "Pick any of work start, break, back to work and work end."
     },
+    "attendance.selfiePendingAlertHours": {
+      "label": "Alert when a photo is stuck on the phone",
+      "help": "When the app says a photo was taken but it has not reached the server after this many hours, the record is marked \"Upload stuck\" and the branch office gets an inbox item (once per record). The alert closes by itself when the photo arrives. 0 turns the alert off. Default 6 hours."
+    },
     "cowork.visitCredit": {
       "label": "Credit for a joint visit",
       "help": "How much one joint visit counts towards each participant's visit target. 100% is a full visit, 50% half, 0% none (it still shows in reports). Branches can have their own value on the server."
@@ -218,7 +222,8 @@
     "taka": "৳",
     "people": "people",
     "km": "km",
-    "lates": "lates"
+    "lates": "lates",
+    "hours": "h"
   },
   "enum": {
     "warn": "Warn only",

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { KeyRound, Pencil, ShieldCheck, TriangleAlert, UserCheck, UserX } from 'lucide-react';
 import { useBranches } from '@/features/shell';
-import { useShifts } from '@/features/attendance';
+import { DeviceHealthPanel, useShifts } from '@/features/attendance';
 import { useUi } from '@/shared/lib/ui-store';
 import { useCan, useSession } from '@/shared/auth/session';
 import { formatDateTime, formatMoney, formatRelative, pickText } from '@/shared/lib/format';
@@ -198,6 +198,8 @@ export function UserDrawer({ id, onClose }: { id: string | null; onClose: () => 
                   </Link>
                 )}
               </section>
+              {/* FR-W-079: a field staff member's phone as it last reported */}
+              {u.role === 'field_staff' && <DeviceHealthPanel userId={u.id ?? null} />}
             </div>
           )}
         </div>

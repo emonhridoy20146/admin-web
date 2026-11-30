@@ -552,7 +552,7 @@ export const settings: Record<string, unknown> = {
   'location.trackingProvider': 'free', 'location.providerConfig': {}, 'location.retentionDays': 90, 'location.trackDuringBreak': false, 'location.maxAccuracyM': 50,
   'location.sampling': { fastSec: 15, slowSec: 45, stillSec: 180, distanceFilterM: 25, maxAccuracyM: 50 }, 'location.gapMin': 10, 'location.lostAfterMin': 30,
   'collections.geofenceM': 300, 'collections.photoRequiredAbovePoisha': 0, 'tags.requireApproval': false,
-  'promises.graceDays': 1, 'attendance.selfieRequired': true, 'attendance.selfieEvents': ['work_in', 'break_start', 'break_end', 'work_out'], 'cowork.visitCredit': 1, 'cowork.maxMembers': 5, 'app.minVersion': '1.0.0',
+  'promises.graceDays': 1, 'attendance.selfieRequired': true, 'attendance.selfieEvents': ['work_in', 'break_start', 'break_end', 'work_out'], 'cowork.visitCredit': 1, 'cowork.maxMembers': 5, 'app.minVersion': '1.0.2', 'attendance.selfiePendingAlertHours': 6,
   'reports.leaderboardVisibleToStaff': false, 'reports.leaderboardScope': 'all', 'reports.leaderboardMinPresentDays': 1, 'reports.dataQualityMaxBranchKm': 30,
   'customers.staffVisibility': 'branch', 'customers.staffPinApproval': 'when_missing',
   'erp.customerScope': 'all',
@@ -781,7 +781,15 @@ for (const d of [0, 1]) {
 for (const v of visits.filter((x) => x.row.checkOutAt && x.row.outcome === 'other').slice(0, 3)) v.row.outcome = 'runaway';
 
 // ---------- attendance (pure function of user + date, plus manager corrections) ----------
-export const attendanceCorrections = new Map<string, { type: string; at: string }[]>();
+export const attendanceCorrections = new Map<string, { type: string; at: string; by?: string; reason?: string }[]>();
+/**
+ * FR-ATT-016 (contract 1.57.0): one staff member's day shows every reason a record can lack a location or photo
+ * (the first field staff of the first branch, on the last working day before today): work start with location off,
+ * sent 4 h 28 m late, photo stuck on the phone, from an app below the minimum; break with location permission denied;
+ * back to work from an app that sent no reason and no photo; the system closed the day.
+ */
+export const DIAG = { userId: '', date: '' };
+export const isDiagDay = (userId: string | undefined, date: string) => !!userId && userId === DIAG.userId && date === DIAG.date;
 /** FR-MED-004: days whose photos an admin deleted, `${userId}:${date}` → who and when. */
 export const deletedSelfies = new Map<string, { at: string; by: string; byName: string }>();
 function hash(s: string): number {
@@ -811,7 +819,7 @@ function attendanceDayBase(u: MockUser, date: string): S['AttendanceDay'] {
   const h = hash(`${u.id}:${date}`);
   const isToday = date === T;
   const corr = attendanceCorrections.get(`${u.id}:${date}`);
-  const roll = h % 100;
+  const roll = isDiagDay(u.id, date) ? 50 : h % 100;
   let status: S['AttendanceDay']['status'] = roll < 4 ? 'absent' : roll < 7 ? 'leave' : roll < 20 ? 'late' : 'present';
   if (corr?.some((c) => c.type === 'work_in') && (status === 'absent' || status === 'leave')) status = 'present';
   if (status === 'absent' || status === 'leave') return { ...base, status: isToday && status === 'absent' ? 'not_started' : status, firstIn: null, lastOut: null };
@@ -836,7 +844,7 @@ function attendanceDayBase(u: MockUser, date: string): S['AttendanceDay'] {
     const brk = n > bStart ? Math.min(breakMin, Math.round(n.diff(bStart, 'minutes').minutes)) : 0;
     return { ...base, status: done ? 'off_duty' : onBreak ? 'on_break' : 'on_duty', firstIn: isoAt(inAt), lastOut: done ? isoAt(outAt) : null, lateMin: late, breakMin: brk, dutyMin: Math.max(0, worked - brk), breaks: br, corrected: !!corr };
   }
-  const autoClosed = !cout && h % 37 === 0;
+  const autoClosed = !cout && (h % 37 === 0 || isDiagDay(u.id, date));
   // as field-api 1.25.0: duty after 18:00 is overtime from 30 minutes, never on a day the system closed
   const after = Math.round(outAt.diff(d.set({ hour: 18, minute: 0 }), 'minutes').minutes);
   const overtimeMin = !autoClosed && after >= Number(settings['attendance.overtimeAfterMin'] ?? 30) ? after : 0;
@@ -857,26 +865,72 @@ export function attendanceEvents(u: MockUser, date: string): S['AttendanceEvent'
   const missing = noSelfieAt(u.id!, date);
   const h = hash(`ev:${u.id}:${date}`);
   const corr = attendanceCorrections.get(`${u.id}:${date}`) ?? [];
+  const app = devices.find((x) => x.userId === u.id && x.status === 'active')?.appVersion ?? '1.0.3';
   const raw: { type: S['AttendanceEvent']['type']; at: string }[] = [];
   if (d.firstIn) raw.push({ type: 'work_in', at: d.firstIn });
   for (const br of d.breaks ?? []) {
     if (br.start) raw.push({ type: 'break_start', at: br.start });
     if (br.end) raw.push({ type: 'break_end', at: br.end });
   }
-  if (d.lastOut && !d.autoClosed) raw.push({ type: 'work_out', at: d.lastOut });
-  return raw.map((e, i) => {
-    const corrected = corr.some((c) => c.type === e.type);
-    const none = !corrected && missing.includes(e.type);
+  if (d.lastOut) raw.push({ type: 'work_out', at: d.lastOut });
+  const plus = (iso: string, min: number) => new Date(Date.parse(iso) + min * 60_000).toISOString();
+  const events = raw.map((e, i): S['AttendanceEvent'] => {
+    const c = corr.findLast((x) => x.type === e.type);
+    // FR-ATT-005: the auto-closed day's work-out is a system event (no photo, no location by design)
+    if (e.type === 'work_out' && d.autoClosed && !c)
+      return { id: `${u.id}-${date}-${e.type}-${i}`, type: e.type, at: e.at, receivedAt: e.at, deviceTime: null, appVersion: null, source: 'system', replaced: false, geo: null, geoUnavailableReason: null, selfieMediaId: null, selfieDeleted: null, selfieState: 'none_required', selfiePendingSince: null, correction: null, flags: ['auto_closed'] };
+    if (c)
+      return { id: `${u.id}-${date}-${e.type}-${i}`, type: e.type, at: e.at, receivedAt: e.at, deviceTime: null, appVersion: null, source: 'correction', replaced: false, geo: null, geoUnavailableReason: null, selfieMediaId: null, selfieDeleted: null, selfieState: 'none_required', selfiePendingSince: null, correction: { by: c.by ?? users[0]!.id!, reason: c.reason ?? 'Phone was broken; the office entered the time', replacesEventId: null }, flags: ['no_location'] };
+    const none = missing.includes(e.type);
+    const deleted = deletedSelfies.get(`${u.id}:${date}`) ?? null;
+    // one record in about twelve reached the server late (phone offline)
+    const lateMin = (h >> (i + 2)) % 12 === 0 ? 40 + ((h >> 3) % 200) : 0;
     return {
-      id: `${u.id}-${date}-${e.type}-${i}`, type: e.type, at: e.at, source: corrected ? ('correction' as const) : ('app' as const), replaced: false,
-      geo: corrected ? null : { lat: (b?.lat ?? 22.7) + (((h >> (i * 3)) % 60) - 30) / 10_000, lng: (b?.lng ?? 90.36) + (((h >> (i * 2 + 1)) % 60) - 30) / 10_000, accuracyM: 6 + ((h >> i) % 30), mock: false },
-      selfieMediaId: corrected || none || deletedSelfies.has(`${u.id}:${date}`) ? null : `selfie-${u.id}-${date}-${e.type}`,
-      selfieDeleted: !corrected && !none ? (deletedSelfies.get(`${u.id}:${date}`) ?? null) : null,
-      flags: [...(none ? ['no_selfie'] : []), ...(corrected ? ['no_location'] : [])],
+      id: `${u.id}-${date}-${e.type}-${i}`, type: e.type, at: e.at, receivedAt: plus(e.at, lateMin || 0.1), deviceTime: e.at, appVersion: app, source: 'app', replaced: false,
+      geo: { lat: (b?.lat ?? 22.7) + (((h >> (i * 3)) % 60) - 30) / 10_000, lng: (b?.lng ?? 90.36) + (((h >> (i * 2 + 1)) % 60) - 30) / 10_000, accuracyM: 6 + ((h >> i) % 30), mock: false },
+      geoUnavailableReason: null,
+      selfieMediaId: none || deleted ? null : `selfie-${u.id}-${date}-${e.type}`,
+      selfieDeleted: !none ? deleted : null,
+      selfieState: deleted && !none ? 'deleted' : none ? 'missing' : 'attached',
+      selfiePendingSince: null, correction: null,
+      flags: [...(none ? ['no_selfie'] : []), ...(lateMin > 12 * 60 ? ['late_sync'] : [])],
     };
+  });
+  if (!isDiagDay(u.id, date)) return events;
+  return events.map((e) => {
+    if (e.source !== 'app') return e;
+    if (e.type === 'work_in') {
+      const receivedAt = plus(e.at, 4 * 60 + 28);
+      return { ...e, receivedAt, appVersion: '1.0.1', geo: null, geoUnavailableReason: 'location_off', selfieMediaId: null, selfieDeleted: null, selfieState: 'pending_on_phone', selfiePendingSince: receivedAt, flags: ['no_location', 'no_selfie', 'selfie_upload_stuck'] };
+    }
+    if (e.type === 'break_start') return { ...e, appVersion: '1.0.1', geo: null, geoUnavailableReason: 'permission_denied', flags: ['no_location'] };
+    if (e.type === 'break_end') return { ...e, appVersion: null, geo: null, geoUnavailableReason: 'not_reported', selfieMediaId: null, selfieDeleted: null, selfieState: 'missing', flags: ['no_location', 'no_selfie'] };
+    return e;
   });
 }
 
+/** GET /users/{id}/device-health (1.57.0): the phone of the diagnostic day reports trouble; the others mostly fine. */
+export function deviceHealth(u: MockUser): S['DeviceHealth'] | null {
+  const mine = devices.filter((d) => d.userId === u.id && d.status !== 'unbound').sort((a, b) => (b.lastSeenAt ?? '').localeCompare(a.lastSeenAt ?? ''));
+  const d = mine[0];
+  if (!d) return null;
+  const h = hash(`health:${d.id}`);
+  const ago = (min: number) => isoAt(now().minus({ minutes: min }));
+  const trouble = u.id === DIAG.userId;
+  const state = trouble
+    ? { outboxPending: 4, mediaPending: 2, mediaFailed: 1, locationPermission: 'denied' as const, gpsOn: false, batteryOptimized: true }
+    : { outboxPending: h % 7 === 0 ? 3 : 0, mediaPending: h % 9 === 0 ? 1 : 0, mediaFailed: 0, locationPermission: (h % 5 === 0 ? 'while_in_use' : 'always') as S['LocationPermission'], gpsOn: true, batteryOptimized: h % 4 === 0 };
+  const lastSyncAt = trouble ? ago(70) : d.lastSeenAt ?? null;
+  const lastSeenAt = trouble ? ago(65) : d.lastSeenAt ?? null;
+  // an app before 1.0.3 does not report its state: only version, sync and the location heartbeat
+  const reports = trouble || d.appVersion === '1.0.3';
+  return {
+    userId: u.id!, deviceId: d.deviceId ?? null, appVersion: trouble ? '1.0.1' : (d.appVersion ?? null), lastSyncAt, lastSeenAt,
+    ...(reports ? { ...state, reportedAt: lastSyncAt ?? undefined, source: 'sync' as const } : { locationPermission: state.locationPermission, gpsOn: true, source: 'heartbeat' as const }),
+    ...(trouble ? { lastError: 'attendance_selfie: upload timed out' } : {}),
+    devices: mine.map((x) => ({ deviceId: x.deviceId!, appVersion: x.appVersion ?? null, lastPullAt: x.lastSeenAt ?? null, lastPushAt: x.lastSeenAt ?? null, lastSeenAt: x.lastSeenAt ?? null, pendingReported: 0 })),
+  };
+}
 // ---------- photo storage (FR-MED-003): photos of the three months before this one ----------
 export interface PhotoMonth { month: string; photos: number; proofs: number }
 let photoStock: PhotoMonth[] | null = null;
@@ -1087,8 +1141,25 @@ export function syncHealth(branchIds: string[]): S['DeviceSyncState'][] {
       userId: d.userId, userName: userName(d.userId), deviceId: d.deviceId, appVersion: d.appVersion,
       lastPullAt: isoAt(now().minus({ minutes: stuck ? 190 + (h % 300) : 1 + (h % 12) })), lastPushAt: isoAt(now().minus({ minutes: stuck ? 200 + (h % 300) : 2 + (h % 25) })),
       pendingReported: stuck ? 3 + (h % 9) : err ? 1 : 0, ...(err ? { lastError: 'IDEMPOTENCY_MISMATCH: collection 7f3a… rejected' } : {}),
+      lastSeenAt: d.lastSeenAt, ...(d.appVersion === '1.0.3' ? { deviceState: { outboxPending: stuck ? 3 + (h % 9) : 0, mediaPending: stuck ? 1 : 0, mediaFailed: 0, gpsOn: true, locationPermission: 'always' as const, reportedAt: d.lastSeenAt } } : {}),
     };
   });
+}
+
+// FR-ATT-016 (1.57.0): the diagnostic day (after `devices`, which its events read) and its inbox item
+{
+  const u = staff[0]!;
+  let d = DateTime.fromISO(T, { zone: ZONE }).minus({ days: 1 });
+  while (d.weekday === 5) d = d.minus({ days: 1 });
+  DIAG.userId = u.id!;
+  DIAG.date = d.toISODate()!;
+  const ev = attendanceEvents(u, DIAG.date).find((e) => e.type === 'work_in')!;
+  inbox.push({
+    id: oid('6790'), type: 'attendance.selfie_upload_stuck', severity: 'low', branchId: u.branchIds?.[0], entity: 'user', entityId: ev.id,
+    summary: { bn: `${u.name?.bn}: ${DIAG.date} তারিখের হাজিরার ছবি ফোন থেকে আসেনি`, en: `${u.name?.en}: attendance photo of ${DIAG.date} has not arrived from the phone` },
+    status: 'open', createdAt: isoAt(now().minus({ minutes: 30 })), link: `/attendance?userId=${u.id}&date=${DIAG.date}`,
+  });
+  inbox.sort((a, b) => (a.createdAt! < b.createdAt! ? 1 : -1));
 }
 
 // ---------- daily targets (FR-COL-015, contract 1.10.0) ----------

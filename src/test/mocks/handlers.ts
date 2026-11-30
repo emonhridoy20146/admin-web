@@ -432,7 +432,7 @@ export const handlers = [
   // ---------- system ----------
   http.get(`${BASE}/meta/app-config`, () =>
     HttpResponse.json({
-      minAppVersion: '1.0.0', latestAppVersion: '1.0.3', killSwitch: false, privacyNoticeVersion: '2026-11-v1', serverTime: new Date().toISOString(),
+      minAppVersion: String(db.settings['app.minVersion'] ?? '1.0.0'), latestAppVersion: '1.0.3', killSwitch: false, privacyNoticeVersion: '2026-11-v1', serverTime: new Date().toISOString(),
       tileProvider: { id: 'osm-demo', urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '© OpenStreetMap contributors', maxZoom: 19 },
     }),
   ),
@@ -539,6 +539,15 @@ export const handlers = [
     const deny = need(ctx, 'settings.manage');
     if (deny) return deny;
     return HttpResponse.json(db.syncHealth(scope(ctx, url)));
+  })),
+  // 1.57.0 (FR-ATT-016): attendance.view or user.manage; outside the caller's branches 404
+  http.get(`${BASE}/users/:id/device-health`, authed(({ ctx, url, params }) => {
+    const p = perms(ctx.user);
+    if (!p.has('attendance.view') && !p.has('user.manage')) return problem(403, 'FORBIDDEN', 'You do not have permission for this action', 'attendance.view');
+    const u = db.userById(params.id as string);
+    if (!u || !scope(ctx, new URL(url.origin)).includes(u.branchIds?.[0] ?? '')) return problem(404, 'NOT_FOUND', 'User not found');
+    const h = db.deviceHealth(u);
+    return h ? HttpResponse.json(h) : problem(404, 'NOT_FOUND', 'No device has synced for this user');
   })),
   http.get(`${BASE}/devices`, authed(({ ctx, url }) => {
     const deny = need(ctx, 'device.manage');
@@ -898,7 +907,7 @@ export const handlers = [
     if (!u) return problem(404, 'NOT_FOUND', 'User not found');
     const before = db.attendanceDay(u, b.businessDate);
     const key = `${b.userId}:${b.businessDate}`;
-    db.attendanceCorrections.set(key, [...(db.attendanceCorrections.get(key) ?? []), { type: b.type, at: b.at }]);
+    db.attendanceCorrections.set(key, [...(db.attendanceCorrections.get(key) ?? []), { type: b.type, at: b.at, by: ctx.user.id, reason: b.reason }]);
     const after = db.attendanceDay(u, b.businessDate);
     db.addAudit({ actor: actor(ctx.user), action: 'attendance.correct', entity: 'attendance_day', entityId: key, branchId: u.branchIds?.[0], before: { status: before.status, firstIn: before.firstIn, lastOut: before.lastOut }, after: { status: after.status, firstIn: after.firstIn, lastOut: after.lastOut, type: b.type }, reason: b.reason });
     return HttpResponse.json({}, { status: 201 });

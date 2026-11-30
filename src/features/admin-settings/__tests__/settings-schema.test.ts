@@ -142,3 +142,14 @@ describe('late rules (contract 1.55.0, FR-ATT-015, FR-W-076)', () => {
     }
   });
 });
+
+describe('photo stuck on the phone (contract 1.57.0, FR-ATT-016, FR-W-079)', () => {
+  it('edits attendance.selfiePendingAlertHours org-wide in hours, 0 (off) to 72', () => {
+    expect(field('attendance.selfiePendingAlertHours')).toMatchObject({ type: 'int', min: 0, max: 72, unit: 'hours' });
+    expect(field('attendance.selfiePendingAlertHours').branch).toBeFalsy();
+    expect(KNOWN.has('attendance.selfiePendingAlertHours')).toBe(true);
+    expect(parse(field('attendance.selfiePendingAlertHours'), '০')).toEqual({ value: 0 });
+    expect(parse(field('attendance.selfiePendingAlertHours'), '6')).toEqual({ value: 6 });
+    expect(parse(field('attendance.selfiePendingAlertHours'), '73')).toEqual({ error: 'errors.range' });
+  });
+});
