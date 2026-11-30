@@ -15,7 +15,11 @@
     "version": "ভার্সন",
     "database": "ডেটাবেস",
     "erp": "ERP সংযোগ",
-    "photos": "ছবি"
+    "photos": "ছবি",
+    "webhook": "ERP webhook",
+    "webhookOnLast": "চালু · শেষ push {{time}}",
+    "webhookOnNone": "চালু · এখনো কিছু আসেনি",
+    "webhookOff": "বন্ধ (পরিবর্তন নির্ধারিত sync-এ আসে)"
   },
   "erp": {
     "title": "ERP সংযোগ",

@@ -12,7 +12,7 @@ export function useOverview(range: { from?: string; to?: string } = {}) {
   const date = todayDhaka();
   const from = range.from || undefined;
   const to = range.to || undefined;
-  useInvalidateOn([EV.collectionResolved, EV.customerTagged, EV.promiseCreated, EV.prospectChanged], [['dashboard']]);
+  useInvalidateOn([EV.collectionResolved, EV.customerTagged, EV.promiseCreated, EV.prospectChanged, EV.erpSynced], [['dashboard']]);
   return useQuery({
     queryKey: ['dashboard', 'overview', { branchId, date, from, to }],
     queryFn: () => unwrap(api.GET('/dashboard/overview', { params: { query: { branchId, date, from, to } } })),
@@ -40,7 +40,7 @@ export function useCollectionDays() {
   const branchId = useBranchId();
   const today = todayDhaka();
   const from = DateTime.fromISO(today, { zone: DHAKA }).minus({ months: 1 }).startOf('month').toISODate()!;
-  useInvalidateOn([EV.collectionResolved], [['dashboard', 'days']]);
+  useInvalidateOn([EV.collectionResolved, EV.erpSynced], [['dashboard', 'days']]);
   return useQuery({
     queryKey: ['dashboard', 'days', { branchId, from, today }],
     queryFn: () => unwrap(api.GET('/reports/branch-trends', { params: { query: { branchId, from, to: today, granularity: 'day' } } })),

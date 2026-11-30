@@ -1,13 +1,14 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { Building2, Check, ChevronsUpDown } from 'lucide-react';
-import { useSession } from '@/shared/auth/session';
+import { Building2, Check, ChevronsUpDown, CloudDownload } from 'lucide-react';
+import { useCan, useSession } from '@/shared/auth/session';
 import { useUi } from '@/shared/lib/ui-store';
 import { pickText } from '@/shared/lib/format';
 import { DropdownContent, DropdownItem, DropdownLabel, DropdownMenu, DropdownSeparator, DropdownTrigger } from '@/shared/ui/primitives';
 import { useBranches } from '../api/queries';
+import { useErpPanel } from './erp-freshness-chip';
 
 /** Global branch filter (FR-W-003): URL `?branch=` ⇄ store ⇄ localStorage, validated against the user's branches. */
 export function useBranchSync() {
@@ -54,6 +55,10 @@ export function BranchSwitcher() {
   const isGlobal = user?.role === 'super_admin' || user?.role === 'area_manager' || user?.role === 'viewer';
   const current = branches?.find((b) => b.id === branchId);
   const label = current ? pickText(current.name) : t('allBranches');
+  const canSync = useCan('erp.sync');
+  const requestSync = useErpPanel((s) => s.requestSync);
+  // the panel opens once the menu has closed, so the menu's focus return does not close it again
+  const syncAsked = useRef(false);
 
   const choose = (id: string) => {
     setUi({ branchId: id });
@@ -86,7 +91,16 @@ export function BranchSwitcher() {
           <ChevronsUpDown className="size-3.5 text-fg-tertiary" aria-hidden />
         </button>
       </DropdownTrigger>
-      <DropdownContent align="start" className="w-64">
+      <DropdownContent
+        align="start"
+        className="w-64"
+        onCloseAutoFocus={(e) => {
+          if (!syncAsked.current || !branchId) return;
+          syncAsked.current = false;
+          e.preventDefault();
+          requestSync({ branchId });
+        }}
+      >
         <DropdownLabel>{ts('branch')}</DropdownLabel>
         {isGlobal && (
           <>
@@ -106,6 +120,16 @@ export function BranchSwitcher() {
             {branchId === b.id && <Check className="size-4 text-primary" aria-hidden />}
           </DropdownItem>
         ))}
+        {/* FR-W-077: sync only the selected branch from the ERP; progress and errors show in the ERP chip's panel */}
+        {canSync && branchId && (
+          <>
+            <DropdownSeparator />
+            <DropdownItem onSelect={() => (syncAsked.current = true)}>
+              <CloudDownload className="size-4 text-fg-tertiary" aria-hidden />
+              <span className="flex-1">{t('erp.syncBranch')}</span>
+            </DropdownItem>
+          </>
+        )}
       </DropdownContent>
     </DropdownMenu>
   );

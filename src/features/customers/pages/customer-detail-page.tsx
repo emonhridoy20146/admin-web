@@ -3,8 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-import { ArrowLeft, Banknote, CalendarClock, MapPin, RefreshCw, SearchX } from 'lucide-react';
+import { ArrowLeft, Banknote, CalendarClock, MapPin, SearchX } from 'lucide-react';
 import { useGate } from '@/shared/feature/useGate';
 import { useCan } from '@/shared/auth/session';
 import { customerTabs } from '@/shared/feature/registry';
@@ -16,11 +15,12 @@ import { PrintButton } from '@/shared/ui/print';
 import { Card } from '@/shared/ui/card';
 import { tagBoxClass } from '@/shared/ui/tag-chip';
 import { cn } from '@/shared/lib/cn';
-import { EmptyState, ErrorBanner, Skeleton, useErrorMessage } from '@/shared/ui/feedback';
+import { EmptyState, ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { AsOf } from '@/shared/ui/page';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/primitives';
 import { isApiError } from '@/shared/api/problem';
-import { useCustomer, useRefreshCustomer } from '../api/customers';
+import { useCustomer } from '../api/customers';
+import { ErpRefetchButton } from '../components/erp-refetch';
 import { ContactAttempts } from '../components/contact-attempts';
 import { BadSuggestionCallout, ContactCard, CustomerFigures, CustomerStatusRow, CustomerTitle, NotesList, PendingCallout, PlanCard } from '../components/customer-parts';
 import { MonthActivity } from '../components/work-marks';
@@ -47,10 +47,8 @@ export function CustomerDetailPage() {
   const locale = useUi((s) => s.locale);
   const id = useIdFromPath('/customers');
   const q = useCustomer(id);
-  const refresh = useRefreshCustomer(id ?? '');
   const gate = useGate();
   const url = useUrlState();
-  const errMsg = useErrorMessage();
   const extTabs = customerTabs(gate);
   const tab = url.get('tab') || 'overview';
   const c = q.data;
@@ -107,15 +105,7 @@ export function CustomerDetailPage() {
                   {t('action.recordVisit')}
                 </Button>
               )}
-              <Button
-                variant="secondary"
-                size="sm"
-                loading={refresh.isPending}
-                onClick={() => refresh.mutate(undefined, { onSuccess: () => toast.success(t('refreshed')), onError: (e) => toast.error(errMsg(e)) })}
-              >
-                <RefreshCw className="size-3.5" aria-hidden />
-                {t('refresh')}
-              </Button>
+              <ErpRefetchButton id={c.id!} className="[@media(pointer:coarse)]:h-11" />
               {/* an open invoice has its own print button (it names the file after the invoice) */}
               {!url.get('invoice') && <PrintButton name={`${c.code ?? ''} ${pickText(c.name, locale)}`.trim()} />}
             </div>

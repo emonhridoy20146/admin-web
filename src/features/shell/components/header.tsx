@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, KeyRound, Languages, LogOut, Menu, Monitor, Moon, Search, Sun } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
-import { useSession } from '@/shared/auth/session';
+import { useCan, useSession } from '@/shared/auth/session';
 import { navRoutes } from '@/shared/feature/registry';
 import { useGate } from '@/shared/feature/useGate';
 import { useUi, type ThemePref } from '@/shared/lib/ui-store';
@@ -15,12 +15,13 @@ import { Button } from '@/shared/ui/button';
 import { Avatar, DropdownContent, DropdownItem, DropdownLabel, DropdownMenu, DropdownSeparator, DropdownTrigger, Kbd, Popover, PopoverContent, PopoverTrigger, Switch } from '@/shared/ui/primitives';
 import { logout } from '@/features/auth';
 import { BranchSwitcher } from './branch-switcher';
-import { ErpSyncButton } from './erp-sync-button';
+import { ErpFreshnessChip } from './erp-freshness-chip';
 import { useErpStatus } from '../api/queries';
 
 export function Header({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void }) {
   const { t } = useTranslation();
   const { t: ts } = useTranslation('shell');
+  const canSync = useCan('erp.sync');
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-1.5 border-b border-line bg-surface/90 px-2 backdrop-blur-md min-[400px]:px-3 sm:gap-3 lg:px-6 print:hidden">
       <Button variant="ghost" size="icon" className="md:hidden" onClick={onMenu} aria-label={ts('openMenu')}>
@@ -41,8 +42,8 @@ export function Header({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
         </span>
       </button>
       <div className="flex shrink-0 items-center gap-0.5 sm:ms-auto sm:gap-1">
-        <ErpSyncButton />
-        <ErpIndicator />
+        {/* FR-W-077: with erp.sync the freshness chip (status, webhook, sync buttons); without it the read-only ERP dot */}
+        {canSync ? <ErpFreshnessChip /> : <ErpIndicator />}
         <HeaderBells />
         <UserMenu />
       </div>

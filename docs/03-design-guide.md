@@ -183,7 +183,7 @@ lucide (web) / Material Symbols Rounded (app) mapped by meaning in this table so
 ```
 - Content max width 1600 px; page padding 24 px (desktop), 16 px (tablet/mobile).
 - Grid: 12 columns, 24 px gutter (desktop), 16 px (≤ md).
-- Header shows **ERP freshness dot** (green < 15 min, amber < 60, red otherwise) — click → ERP status panel.
+- Header shows the **ERP freshness chip** for `erp.sync` users (FR-W-077, ADR-W34): "ERP sync: 2 minutes ago" on the `success` / `warning` / `danger` status tokens (< 15 min, < 60 min, otherwise or never) plus a webhook on/off icon; below `lg` only the dot and icon (≥ 44 px target on touch), the words in its accessible name. Click → panel with last sync, last ERP push, pending, recent errors and the sync buttons (primary "এখনই ERP থেকে আনো", secondary "এই branch sync"). Users without `erp.sync` see the read-only **ERP freshness dot** (same bands) → ERP status panel. No token change.
 - Branch switcher is global; persists in URL (`?branch=`) and localStorage; managers with one branch see a static label.
 
 ### Navigation: sidebar sections with submenus (FR-W-075, ADR-W32; was tabs, FR-W-069 / ADR-W28)

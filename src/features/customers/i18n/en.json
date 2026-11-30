@@ -95,7 +95,7 @@
   "location": "Map pin",
   "locationMissing": "No coordinates in the ERP",
   "openMap": "Open in map",
-  "refresh": "Refresh from ERP",
+  "refresh": "Fetch again from the ERP",
   "refreshed": "Fresh data loaded from the ERP",
   "erpCode": "ERP ID",
   "badSuggestion": "Suggested as bad customer",

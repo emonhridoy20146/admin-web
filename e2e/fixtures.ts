@@ -1,6 +1,9 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import authBn from '../src/features/auth/i18n/bn.json' with { type: 'json' };
 import shellBn from '../src/features/shell/i18n/bn.json' with { type: 'json' };
+import commonBn from '../src/shared/i18n/common.bn.json' with { type: 'json' };
+
+const commonBnErp = commonBn.erp;
 
 /** Sidebar section names (FR-W-069, FR-W-075), Bangla: `nav(page, pageName, S.customers)`. */
 export const S = shellBn.sections;
@@ -72,4 +75,12 @@ export async function pickRange(page: Page, label: string) {
   await page.getByTestId('date-range').click();
   await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${label}`) }).click();
   await expect(page.getByTestId('date-range')).toContainText(label);
+}
+
+/** Opens the header ERP freshness chip's panel (FR-W-077) and returns it. */
+export async function openErpPanel(page: Page) {
+  const panel = page.getByRole('dialog', { name: commonBnErp.panelTitle });
+  if (!(await panel.isVisible())) await page.getByTestId('erp-chip').click();
+  await expect(panel).toBeVisible();
+  return panel;
 }
