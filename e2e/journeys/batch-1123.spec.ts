@@ -89,6 +89,8 @@ test('date filter: a preset and a custom range land in the link and narrow the v
 test('promise follow-up: broken without a follow-up, make the next promise, see the chain', async ({ page }) => {
   await login(page);
   await nav(page, promBn.title, S.field);
+  // FR-W-078: the page opens on the Broken tab; the period, status and follow-up filters are on All
+  await page.getByRole('tab', { name: promBn.tabs.all, exact: true }).click();
   await pickRange(page, commonBn.range.all);
   await page.getByRole('button', { name: promBn.followUp.filter }).click();
   await expect(page).toHaveURL(/nofollow=1/);

@@ -62,7 +62,6 @@
     "date": "Pick a date"
   },
   "chain": {
-    "tab": "Promises",
     "title": "Follow-up chain",
     "titleN": "Chain of {{n}} promises",
     "single": "Promise",
@@ -79,5 +78,65 @@
     "created": "Follow-up promise saved",
     "filter": "Broken, no follow-up",
     "none": "No follow-up"
+  },
+  "tabs": {
+    "label": "Promise lists",
+    "broken": "Broken",
+    "today": "Today",
+    "upcoming": "Upcoming",
+    "all": "All",
+    "todayHint": "Promises with today as the promised date.",
+    "upcomingHint": "Open promises from tomorrow on, nearest first."
+  },
+  "broken": {
+    "hint": "Customers whose latest promise broke with nothing paid, or was partly kept and the rest is not paid, from any month, until they pay or make a new promise. Newest break first.",
+    "col": {
+      "broke": "Broke on",
+      "breaks": "Breaks",
+      "paid": "Paid / promised",
+      "action": "Follow-up"
+    },
+    "daysAgo": "{{n}} days ago",
+    "times": "×{{n}}",
+    "followUp": "Follow up",
+    "followUpFor": "New follow-up promise for {{name}}",
+    "openHistory": "Promise history",
+    "empty": "No broken promises",
+    "emptyBody": "Every customer kept their latest promise, paid after it broke, or has a new one.",
+    "loadFailed": "Could not load the promise. Try again."
+  },
+  "history": {
+    "tab": "Promise history",
+    "title": "All promises",
+    "now": "Now",
+    "noneNow": "No promise",
+    "latest": "Latest: {{amount}} for {{date}}, taken by {{name}}",
+    "month": {
+      "title": "This month",
+      "made": "Made",
+      "kept": "Kept",
+      "partial": "Partly kept",
+      "broken": "Broken"
+    },
+    "from": "Promised from",
+    "to": "Promised to",
+    "clear": "Clear",
+    "col": {
+      "created": "Taken on",
+      "by": "Taken by",
+      "promised": "Promised date",
+      "amount": "Amount",
+      "paid": "Paid towards it",
+      "status": "Status",
+      "chain": "Attempt / follow-up",
+      "note": "Note"
+    },
+    "paidOfTotal": "{{paid}} of {{total}} paid",
+    "followsUp": "Follows up {{date}}",
+    "followsUpAny": "Follows up an earlier promise",
+    "followedUp": "Followed up",
+    "emptyFiltered": "No promises match these filters",
+    "openInPromises": "Open in Promises",
+    "madeBy": "Taken on {{date}} by {{name}}"
   }
 }

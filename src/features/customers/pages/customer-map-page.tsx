@@ -17,13 +17,14 @@ import { PinIcon } from '@/shared/map/pin-icon';
 import { PageHeader } from '@/shared/ui/page';
 import { ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { FilterChip, Segmented } from '@/shared/ui/primitives';
-import { ReturnedMark } from '@/shared/ui/badge';
-import { opensCustomer, returnedMark } from '@/shared/ui/status';
+import { PromiseMark, ReturnedMark } from '@/shared/ui/badge';
+import { useBrokenPromiseCount } from '@/shared/api/promise-broken';
+import { opensCustomer, promiseMark, returnedMark, STATUS } from '@/shared/ui/status';
 import { TagChip } from '@/shared/ui/tag-chip';
 import { pinTagLook } from '@/shared/ui/tag-look';
 import { MoneyText } from '@/shared/ui/money';
 import { useCustomerMap } from '../api/customers';
-import { MAP_FILTERS, PIN_ZOOM } from '../model/map';
+import { MAP_FILTERS, PIN_ZOOM, promiseCorner } from '../model/map';
 import { isPayState, PAY_STATES, PS_CLASS, payLook, payRank, payStateOf, psToken, type PayState } from '../model/pay-state';
 import { CustomerDrawer } from '../components/customer-drawer';
 import { payLabel, PayLegend, PayStateBadge } from '../components/pay-state';
@@ -53,6 +54,7 @@ export function CustomerMapPage() {
   const branches = useBranches();
   const url = useUrlState();
   const filters = listOf(url.getList('filter'), MAP_FILTERS);
+  const brokenCount = useBrokenPromiseCount();
   const pay = listOf(url.getList('pay'), PAY_STATES);
   const kind = oneOf(url.get('kind'), KINDS, 'all');
   const [view, setView] = useState<MapViewState | null>(null);
@@ -101,7 +103,11 @@ export function CustomerMapPage() {
           // and an only-returned customer's pin does not open (owner decision 2026-11-26): its tooltip says why
           const inert = !opensCustomer(p);
           const retLabel = inert ? ` · ${tc('status.only_returned_hint')}` : ret ? ` · ${tc(`status.${ret.status}`, { n: fmt(ret.n) })}` : '';
-          return { id: p.id!, lat: p.lat!, lng: p.lng!, token: psToken(s, 'pin'), title: `${p.name ?? ''} · ${payLabel(t, s, p.missedCount)}${retLabel}`, strong: p.id === drawerId, pin: { ...payLook(s, p.missedCount, fmt), ...(ret ? { corner: RETURNED_CORNER } : {}) }, z: PAY_STATES.length - payRank(s), inert };
+          // FR-W-078: a broken / partly kept promise says so in the label and, when the corner is free, with a red / orange disc
+          const pm = promiseMark(p.promiseState);
+          const promLabel = pm ? ` · ${tc(STATUS[pm.status]!.label)}` : '';
+          const corner = ret ? RETURNED_CORNER : promiseCorner(p.promiseState);
+          return { id: p.id!, lat: p.lat!, lng: p.lng!, token: psToken(s, 'pin'), title: `${p.name ?? ''} · ${payLabel(t, s, p.missedCount)}${promLabel}${retLabel}`, strong: p.id === drawerId, pin: { ...payLook(s, p.missedCount, fmt), ...(corner ? { corner } : {}) }, z: PAY_STATES.length - payRank(s), inert };
         }),
     [pins, drawerId, t, tc, fmt],
   );
@@ -172,7 +178,7 @@ export function CustomerMapPage() {
         />
         <div className="scrollbar-thin -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
           {MAP_FILTERS.map((f) => (
-            <FilterChip key={f} selected={filters.includes(f)} onClick={() => url.set({ filter: filters.includes(f) ? filters.filter((x) => x !== f) : [...filters, f] })}>
+            <FilterChip key={f} selected={filters.includes(f)} count={f === 'promise_broken' && brokenCount != null ? formatNumber(brokenCount) : undefined} onClick={() => url.set({ filter: filters.includes(f) ? filters.filter((x) => x !== f) : [...filters, f] })}>
               {t(`filters.${f}`)}
             </FilterChip>
           ))}
@@ -268,7 +274,7 @@ export function CustomerMapPage() {
                           <span className="block truncate text-sm font-medium text-fg" lang={locale}>{p.name}</span>
                           <TagChip look={tag} />
                         </span>
-                        <span className="mt-0.5 flex flex-wrap items-center gap-1"><PayStateBadge state={payStateOf(p)} missed={p.missedCount} /><ReturnedMark of={p} /></span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-1"><PromiseMark of={p.promiseState} /><PayStateBadge state={payStateOf(p)} missed={p.missedCount} /><ReturnedMark of={p} /></span>
                       </span>
                       <MoneyText poisha={p.outstandingPoisha ?? 0} className="shrink-0 text-sm font-medium" />
                     </>

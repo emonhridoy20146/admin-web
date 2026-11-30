@@ -12,7 +12,8 @@ import { MoneyText } from '@/shared/ui/money';
 import type { PromiseItem } from '../api/promises';
 import { needsFollowUp } from '../model/promise';
 
-export const PROMISE_TONE: Record<string, Tone> = { open: 'promised', kept: 'paid', partially_kept: 'dueToday', broken: 'danger', superseded: 'neutral', cancelled: 'neutral' };
+// FR-W-078: partly kept is orange ('partial'), broken red
+export const PROMISE_TONE: Record<string, Tone> = { open: 'promised', kept: 'paid', partially_kept: 'partial', broken: 'danger', superseded: 'neutral', cancelled: 'neutral' };
 
 type ChainItem = Pick<PromiseItem, 'id' | 'status' | 'attempt' | 'promisedDate' | 'promisedAmountPoisha' | 'paidTowardsPoisha' | 'followUpOf' | 'followUpId' | 'createdByName' | 'createdAt'>;
 

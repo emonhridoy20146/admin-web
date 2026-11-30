@@ -671,7 +671,12 @@ for (const p of promises) Object.assign(p.row, { attempt: 1, chainRootId: p.row.
   broken.slice(0, 6).forEach((b, i) => follow(b, i % 3 === 0 ? 'kept' : 'open', i % 3 === 0 ? -1 : 2 + i));
   const again = follow(broken[6] ?? broken[0]!, 'broken', -2);
   follow(again, 'open', 3);
+  // 1.54.0 (FR-PRM-007): a customer who broke three times in a row and was not followed up again (broken ×3 marker)
+  const thrice = broken.find((b) => !b.row.followUpId && b !== broken[6]);
+  if (thrice) follow(follow(thrice, 'broken', -9), 'broken', -4);
 }
+// 1.54.0 (FR-PRM-007): the Dhaka date each promise was made (payments from that day count towards it)
+for (const p of promises) p.row.createdDate = dhakaDate(p.row.createdAt ?? '');
 
 export interface MockVisit { row: S['VisitListItem']; branchId: string }
 export const visits: MockVisit[] = [];

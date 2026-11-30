@@ -162,7 +162,8 @@
     "ahead": "Open promises coming up",
     "dueToday": "Due today",
     "next7": "Next 7 days",
-    "next15": "Next 15 days"
+    "next15": "Next 15 days",
+    "customersBroken": "Broken promises now (customers)"
   },
   "top": {
     "title": "Top staff in the period",
@@ -183,5 +184,12 @@
     "cowork": "Co-work",
     "coworkSessions": "Co-work sessions in the period"
   },
-  "req": {"title": "Requests", "sub": "Not resolved or closed, by where they wait now", "areaManagerQueue": "Area manager queue", "superAdminQueue": "Super admin queue", "assigned": "With a person", "importantOpen": "Important, not finished"}
+  "req": {
+    "title": "Requests",
+    "sub": "Not resolved or closed, by where they wait now",
+    "areaManagerQueue": "Area manager queue",
+    "superAdminQueue": "Super admin queue",
+    "assigned": "With a person",
+    "importantOpen": "Important, not finished"
+  }
 }
