@@ -104,7 +104,7 @@ export function ErpFreshnessChip() {
           aria-label={`${label}. ${t(WORD[level])}. ${webhookOn ? t('erp.webhookOn') : t('erp.webhookOff')}`}
           aria-busy={sync.isPending}
           className={cn(
-            'inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-sm px-2 text-sm font-medium transition-opacity hover:opacity-85 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-w-11',
+            'inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-sm px-2 text-sm font-medium transition-opacity hover:opacity-85 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-w-11',
             s ? toneClass[TONE[level]] : 'bg-surface-hover text-fg-secondary',
           )}
         >
