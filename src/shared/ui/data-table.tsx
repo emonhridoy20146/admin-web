@@ -178,8 +178,14 @@ export function DataTable<T>({
           </DropdownMenu>
         </div>
 
-        {/* ≥ 640 px: table */}
-        <div className="scrollbar-thin hidden overflow-x-auto sm:block print:block print:overflow-visible">
+        {/* ≥ 640 px: table. A wide table scrolls sideways, so the scroller is a focusable named region: keyboard users can
+            scroll it (axe scrollable-region-focusable; FR-W-080 widened the attendance day table). */}
+        <div
+          role="region"
+          aria-label={caption}
+          tabIndex={0}
+          className="scrollbar-thin hidden overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)] focus-visible:outline-solid sm:block print:block print:overflow-visible"
+        >
           <table className="w-full border-separate border-spacing-0 text-sm">
             <caption className="sr-only">{caption}</caption>
             <thead className="sticky top-0 z-10">
