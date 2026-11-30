@@ -99,7 +99,8 @@
     "ofAll": "of {{n}} field staff present",
     "onTime": "On time",
     "late": "Late",
-    "absent": "Absent"
+    "absent": "Absent",
+    "halfDaySub": "Big late today, 0.5 day each"
   },
   "prom": {
     "title": "Promises",

@@ -165,7 +165,7 @@ export function OverviewPage() {
 
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {gate.flag('module.customers') && <PayStateCard asOf={d?.erp?.lastSuccessAt} fromOverview={d?.payStates?.length ? d.payStates : null} />}
-        {gate.flag('module.attendance') && <AttendanceCard a={d?.attendance} loading={q.isLoading} />}
+        {gate.flag('module.attendance') && <AttendanceCard a={d?.attendance} halfDay={d?.attendanceToday?.halfDay?.count} loading={q.isLoading} />}
         {gate.flag('module.promises') && !v145 && <PromiseCard dueToday={d?.promises?.dueToday ?? 0} keptToday={d?.promises?.keptToday ?? 0} brokenYesterday={d?.promises?.brokenYesterday ?? 0} />}
         {v145 && <ProspectsCard d={d} loading={q.isLoading} showProspects={gate.flag('module.prospects') && gate.can('prospect.view')} showCowork={gate.flag('module.cowork')} />}
         {gate.flag('module.requests') && gate.can('request.view') && <RequestsCard d={d} loading={q.isLoading} />}

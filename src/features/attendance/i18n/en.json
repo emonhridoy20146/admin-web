@@ -18,7 +18,8 @@
     "onDutySub": "Including staff on break",
     "late": "Came late",
     "absent": "Absent",
-    "notStarted": "{{n}} have not started yet"
+    "notStarted": "{{n}} have not started yet",
+    "lateSplit": "{{small}} small · {{big}} big · {{half}} half duty"
   },
   "status": {
     "not_started": "Not started",
@@ -55,7 +56,10 @@
     "action": "Correct",
     "lateMin": "Total late",
     "overtime": "Overtime",
-    "lateAbsences": "Late as absent"
+    "smallLates": "Small lates",
+    "bigLates": "Big lates",
+    "halfDays": "Half days",
+    "lateDeduction": "Late deduction"
   },
   "corrected": "Corrected",
   "autoClosed": "Auto-closed",
@@ -63,7 +67,27 @@
   "overBreak": "Break over by {{d}}",
   "overtimeBy": "{{d}} overtime",
   "offDayWorked": "Worked on a day off",
-  "lateAbsencesHelp": "Absent days that the late days of the month count as for pay. Not included in Absent.",
+  "filter": {
+    "label": "Show",
+    "all": "Everyone",
+    "late": "Late",
+    "big_late": "Big late",
+    "half_day": "Half duty",
+    "empty": {
+      "late": "Nobody came late on this day",
+      "big_late": "No big late on this day",
+      "half_day": "No half duty day on this day"
+    }
+  },
+  "help": {
+    "smallLates": "Late after the grace time but less than {{min}} from the shift start. Every {{per}} in a month make 1 absent day; the count starts again on the 1st. In brackets: how many of the next {{per}}.",
+    "bigLates": "Late {{min}} or more from the shift start.",
+    "halfDays": "Big late days counted as half duty: each is 0.5 day deducted, so 2 make 1 absent day.",
+    "lateDeduction": "Days the late rule deducts for pay this month (small lates + half days), in half days. Not included in Absent."
+  },
+  "ofPer": "{{n}}/{{per}}",
+  "days_one": "{{n}} day",
+  "days_other": "{{n}} days",
   "correct": "Correct",
   "correctFor": "Correct attendance of {{name}}",
   "empty": "No field staff in this branch",

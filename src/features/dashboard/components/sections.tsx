@@ -15,6 +15,7 @@ import { useGate } from '@/shared/feature/useGate';
 import { useUi } from '@/shared/lib/ui-store';
 import { formatDate, formatMoney, formatMoneyCompact, formatNumber, formatPercent, formatTime, pickText } from '@/shared/lib/format';
 import { Card, CardHeader } from '@/shared/ui/card';
+import { StatusBadge } from '@/shared/ui/badge';
 import { ChartCard } from '@/shared/ui/chart-card';
 import { EmptyState, ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { MoneyText } from '@/shared/ui/money';
@@ -273,7 +274,7 @@ export function PayStateCard({ asOf, fromOverview, className }: { asOf?: string 
 }
 
 /** Who is at work today: present, late, absent, on duty now. */
-export function AttendanceCard({ a, loading, className }: { a?: { present?: number; late?: number; absent?: number; onDutyNow?: number }; loading: boolean; className?: string }) {
+export function AttendanceCard({ a, halfDay, loading, className }: { a?: { present?: number; late?: number; absent?: number; onDutyNow?: number }; halfDay?: number; loading: boolean; className?: string }) {
   const { t } = useTranslation('dashboard');
   const present = a?.present ?? 0;
   const late = a?.late ?? 0;
@@ -313,6 +314,14 @@ export function AttendanceCard({ a, loading, className }: { a?: { present?: numb
                 </li>
               ))}
             </ul>
+            {/* FR-W-076 (contract 1.55.0 attendanceToday.halfDay): big late today = half duty; links to those rows. Older servers omit it. */}
+            {halfDay != null && (
+              <Link href="/attendance/?filter=half_day" className="mt-2 flex min-h-11 items-center justify-between gap-2 rounded-md border border-line px-2.5 py-2 hover:bg-surface-hover" data-testid="att-half-day">
+                <StatusBadge status="half_day" />
+                <span className="text-xs text-fg-secondary">{t('att.halfDaySub')}</span>
+                <span className="tabular ms-auto text-lg font-semibold text-fg">{formatNumber(halfDay)}</span>
+              </Link>
+            )}
           </>
         )}
       </div>

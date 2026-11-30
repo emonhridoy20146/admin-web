@@ -148,9 +148,14 @@ export function StaffPage() {
           <span className="inline-flex flex-col items-end">
             <span className="tabular">{formatNumber(r.presentDays ?? 0)}</span>
             {(r.lateDays ?? 0) > 0 && <span className="text-xs text-warning">{t('lateDays', { n: formatNumber(r.lateDays ?? 0) })}</span>}
+            {/* FR-W-076 (contract 1.55.0): big late days counted as half duty */}
+            {(r.halfDays ?? 0) > 0 && <span className="text-xs text-danger" data-testid="perf-half-days">{t('halfDays', { n: formatNumber(r.halfDays ?? 0) })}</span>}
           </span>
         ) : (r.lateMin ?? 0) > 0 ? (
-          <span className="tabular font-medium text-warning">{formatDuration(r.lateMin ?? 0)}</span>
+          <span className="inline-flex flex-col items-end">
+            <span className="tabular font-medium text-warning">{formatDuration(r.lateMin ?? 0)}</span>
+            {(r.halfDays ?? 0) > 0 && <span className="text-xs text-danger" data-testid="perf-half-days">{t('halfDayToday')}</span>}
+          </span>
         ) : (
           <span className="text-fg-tertiary">—</span>
         ),
@@ -268,7 +273,7 @@ export function StaffPage() {
               <Stat label={t('col.count')} value={formatNumber(open.collectionsCount ?? 0)} />
               <Stat label={t('col.promises')} value={(open.promisesDue ?? 0) > 0 ? t('keptOf', { kept: formatNumber(open.promisesKept ?? 0), due: formatNumber(open.promisesDue ?? 0) }) : '—'} sub={open.promiseFulfilmentRate != null && (open.promisesDue ?? 0) > 0 ? formatPercent(open.promiseFulfilmentRate) : undefined} />
               <Stat label={t('col.field')} value={(open.fieldMin ?? 0) > 0 ? formatDuration(open.fieldMin ?? 0) : '—'} sub={(open.distanceKm ?? 0) > 0 ? t('km', { n: formatNumber(open.distanceKm ?? 0, { decimals: 1 }) }) : undefined} />
-              <Stat label={monthly ? t('col.days') : t('col.late')} value={monthly ? formatNumber(open.presentDays ?? 0) : (open.lateMin ?? 0) > 0 ? formatDuration(open.lateMin ?? 0) : '—'} sub={monthly && (open.lateDays ?? 0) > 0 ? t('lateDays', { n: formatNumber(open.lateDays ?? 0) }) : undefined} warn={monthly ? (open.lateDays ?? 0) > 0 : (open.lateMin ?? 0) > 0} />
+              <Stat label={monthly ? t('col.days') : t('col.late')} value={monthly ? formatNumber(open.presentDays ?? 0) : (open.lateMin ?? 0) > 0 ? formatDuration(open.lateMin ?? 0) : '—'} sub={[monthly && (open.lateDays ?? 0) > 0 ? t('lateDays', { n: formatNumber(open.lateDays ?? 0) }) : '', (open.halfDays ?? 0) > 0 ? (monthly ? t('halfDays', { n: formatNumber(open.halfDays ?? 0) }) : t('halfDayToday')) : ''].filter(Boolean).join(' · ') || undefined} warn={monthly ? (open.lateDays ?? 0) > 0 : (open.lateMin ?? 0) > 0} />
               <Stat label={t('break')} value={(open.breakMin ?? 0) > 0 ? formatDuration(open.breakMin ?? 0) : '—'} />
             </dl>
 

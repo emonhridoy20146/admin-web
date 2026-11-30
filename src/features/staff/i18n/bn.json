@@ -38,6 +38,8 @@
   "unique": "{{n}} জন গ্রাহক",
   "keptOf": "{{due}}-এর মধ্যে {{kept}}",
   "lateDays": "{{n}} দিন দেরি",
+  "halfDays": "হাফ ডিউটি {{n}} দিন",
+  "halfDayToday": "হাফ ডিউটি",
   "km": "{{n}} কিমি",
   "break": "বিরতি",
   "byMethod": "কোন মাধ্যমে কত",

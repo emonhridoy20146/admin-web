@@ -546,6 +546,8 @@ export function effective(u: MockUser) {
 export const settings: Record<string, unknown> = {
   'attendance.defaultShift': { start: '09:00', end: '18:00', weeklyOff: [5], lateGraceMin: 15, maxBreakMin: 60, breakWindows: [] },
   'attendance.overtimeAfterMin': 30, 'attendance.lateDaysPerAbsent': 2,
+  // contract 1.55.0 (FR-ATT-015): small and big late; `lateDaysPerAbsent` is deprecated (still listed, unused)
+  'attendance.bigLateAfterMin': 120, 'attendance.smallLatesPerAbsent': 3, 'attendance.bigLateIsHalfDay': true,
   'cash.limitPoisha': 5_000_000, 'cash.limitMode': 'warn',
   'location.trackingProvider': 'free', 'location.providerConfig': {}, 'location.retentionDays': 90, 'location.trackDuringBreak': false, 'location.maxAccuracyM': 50,
   'location.sampling': { fastSec: 15, slowSec: 45, stillSec: 180, distanceFilterM: 25, maxAccuracyM: 50 }, 'location.gapMin': 10, 'location.lostAfterMin': 30,
@@ -782,7 +784,22 @@ function hash(s: string): number {
   for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   return h;
 }
+/**
+ * As field-api 1.55.0 (FR-ATT-015, ADR-073): a late day is small below `attendance.bigLateAfterMin` minutes from the
+ * shift start and big from it; with `attendance.bigLateIsHalfDay` a big late day is a half duty day (flag `half_day`).
+ */
+export function lateKindOf(lateMin: number): { lateKind: 'none' | 'small' | 'big'; halfDay: boolean } {
+  if (lateMin <= 0) return { lateKind: 'none', halfDay: false };
+  const halfOn = settings['attendance.bigLateIsHalfDay'] !== false;
+  const big = halfOn && lateMin >= Number(settings['attendance.bigLateAfterMin'] ?? 120);
+  return { lateKind: big ? 'big' : 'small', halfDay: big };
+}
 export function attendanceDay(u: MockUser, date: string): S['AttendanceDay'] {
+  const day = attendanceDayBase(u, date);
+  const k = lateKindOf(day.lateMin ?? 0);
+  return { ...day, ...k, flags: k.halfDay ? [...(day.flags ?? []), 'half_day'] : day.flags };
+}
+function attendanceDayBase(u: MockUser, date: string): S['AttendanceDay'] {
   const d = DateTime.fromISO(date, { zone: 'Asia/Dhaka' });
   const base = { userId: u.id, businessDate: date, lateMin: 0, breakMin: 0, dutyMin: 0, overBreakMin: 0, overtimeMin: 0, breaks: [], autoClosed: false, corrected: false, flags: [] };
   if (d.weekday === 5) return { ...base, status: 'weekly_off', firstIn: null, lastOut: null };
@@ -793,7 +810,8 @@ export function attendanceDay(u: MockUser, date: string): S['AttendanceDay'] {
   let status: S['AttendanceDay']['status'] = roll < 4 ? 'absent' : roll < 7 ? 'leave' : roll < 20 ? 'late' : 'present';
   if (corr?.some((c) => c.type === 'work_in') && (status === 'absent' || status === 'leave')) status = 'present';
   if (status === 'absent' || status === 'leave') return { ...base, status: isToday && status === 'absent' ? 'not_started' : status, firstIn: null, lastOut: null };
-  const lateMin = status === 'late' ? 16 + ((h >> 8) % 70) : 0;
+  // about one late day in four is a big late (2 h or more from the shift start, contract 1.55.0)
+  const lateMin = status === 'late' ? ((h >> 6) % 4 === 0 ? 120 + ((h >> 10) % 50) : 16 + ((h >> 8) % 70)) : 0;
   let inAt = d.set({ hour: 9, minute: 0 }).plus({ minutes: status === 'late' ? lateMin : -((h >> 4) % 14) });
   let outAt = d.set({ hour: 18, minute: 0 }).plus({ minutes: (h >> 12) % 35 });
   const cin = corr?.findLast((c) => c.type === 'work_in');

@@ -5,7 +5,7 @@ import { useUi } from '@/shared/lib/ui-store';
 import { formatDate, formatDuration, formatNumber, formatWeekday } from '@/shared/lib/format';
 import { Tooltip } from '@/shared/ui/primitives';
 import type { AttendanceDay, SummaryRow } from '../api/attendance';
-import type { Status } from '../model/attendance';
+import { halfSteps, isHalfDay, lateKind, lateTiers, type LateRules, type Status } from '../model/attendance';
 
 /** Cell colour + letter: colour is never the only signal (03 §1). */
 export const CELL: Record<Status, string> = {
@@ -22,11 +22,12 @@ export const CELL: Record<Status, string> = {
 };
 export const LEGEND: Status[] = ['present', 'late', 'absent', 'leave', 'weekly_off', 'holiday'];
 
-export function MonthMatrix({ staff, days, byUser, summary, today, onPick }: {
+export function MonthMatrix({ staff, days, byUser, summary, rules, today, onPick }: {
   staff: { id: string; name: string }[];
   days: string[];
   byUser: Map<string, Map<string, AttendanceDay>>;
   summary: Map<string, SummaryRow>;
+  rules: LateRules;
   today: string;
   onPick: (date: string) => void;
 }) {
@@ -51,9 +52,14 @@ export function MonthMatrix({ staff, days, byUser, summary, today, onPick }: {
               {(['present', 'late', 'absent', 'leave'] as const).map((k) => (
                 <th key={k} scope="col" className="border-b border-s border-line px-2.5 py-2 text-end font-medium whitespace-nowrap">{t(`status.${k}`)}</th>
               ))}
-              <th scope="col" className="border-b border-line px-2.5 py-2 text-end font-medium whitespace-nowrap">
-                <Tooltip content={t('lateAbsencesHelp')}><span tabIndex={0} className="underline decoration-dotted underline-offset-4">{t('col.lateAbsences')}</span></Tooltip>
-              </th>
+              {/* FR-W-076 (contract 1.55.0): small lates (n of 3 toward the next absent day), big lates, half days, deduction */}
+              {(['smallLates', 'bigLates', 'halfDays', 'lateDeduction'] as const).map((k) => (
+                <th key={k} scope="col" className="border-b border-line px-2.5 py-2 text-end font-medium whitespace-nowrap">
+                  <Tooltip content={t(`help.${k}`, { per: formatNumber(rules.smallLatesPerAbsent), min: formatDuration(rules.bigLateAfterMin) })}>
+                    <span tabIndex={0} className="underline decoration-dotted underline-offset-4">{t(`col.${k}`)}</span>
+                  </Tooltip>
+                </th>
+              ))}
               <th scope="col" className="border-b border-line px-3 py-2 text-end font-medium whitespace-nowrap">{t('col.lateMin')}</th>
               <th scope="col" className="border-b border-line px-3 py-2 text-end font-medium whitespace-nowrap">{t('col.overtime')}</th>
             </tr>
@@ -62,6 +68,7 @@ export function MonthMatrix({ staff, days, byUser, summary, today, onPick }: {
             {staff.map((u) => {
               const row = byUser.get(u.id);
               const s = summary.get(u.id);
+              const lt = lateTiers(s, rules);
               return (
                 <tr key={u.id} className="group">
                   <th scope="row" className="sticky start-0 z-10 max-w-52 truncate border-b border-line bg-surface px-4 py-1.5 text-start font-medium text-fg group-last:border-0" lang={locale}>{u.name}</th>
@@ -71,10 +78,12 @@ export function MonthMatrix({ staff, days, byUser, summary, today, onPick }: {
                     return (
                       <td key={d} className="border-b border-line px-0.5 py-1 text-center group-last:border-0">
                         {st ? (
-                          <Tooltip content={`${formatDate(d, { withYear: false })} · ${t(`status.${st}`)}${(day.lateMin ?? 0) > 0 ? ` · ${t('lateBy', { d: formatDuration(day.lateMin ?? 0) })}` : ''}${(day.overBreakMin ?? 0) > 0 ? ` · ${t('overBreak', { d: formatDuration(day.overBreakMin ?? 0) })}` : ''}${(day.overtimeMin ?? 0) > 0 ? ` · ${t('overtimeBy', { d: formatDuration(day.overtimeMin ?? 0) })}` : ''}${day.corrected ? ` · ${t('corrected')}` : ''}`}>
-                            <span tabIndex={0} className={cn('mx-auto grid size-7 place-items-center rounded-xs text-[11px] font-semibold', CELL[st], day.corrected && 'ring-1 ring-line-strong')}>
+                          <Tooltip content={`${formatDate(d, { withYear: false })} · ${t(`status.${st}`)}${(day.lateMin ?? 0) > 0 ? ` · ${t('lateBy', { d: formatDuration(day.lateMin ?? 0) })}` : ''}${lateKind(day) !== 'none' ? ` · ${t(`common:status.${lateKind(day) === 'big' ? 'late_big' : 'late_small'}`)}` : ''}${isHalfDay(day) ? ` · ${t('common:status.half_day')}` : ''}${(day.overBreakMin ?? 0) > 0 ? ` · ${t('overBreak', { d: formatDuration(day.overBreakMin ?? 0) })}` : ''}${(day.overtimeMin ?? 0) > 0 ? ` · ${t('overtimeBy', { d: formatDuration(day.overtimeMin ?? 0) })}` : ''}${day.corrected ? ` · ${t('corrected')}` : ''}`}>
+                            <span tabIndex={0} className={cn('relative mx-auto grid size-7 place-items-center rounded-xs text-[11px] font-semibold', CELL[st], day.corrected && 'ring-1 ring-line-strong', isHalfDay(day) && 'ring-1 ring-danger')} data-half-day={isHalfDay(day) || undefined}>
                               <span aria-hidden>{t(`short.${st}`)}</span>
-                              <span className="sr-only">{t(`status.${st}`)}</span>
+                              {/* FR-W-076: a half duty day carries a ½ corner mark (and the ring), never colour alone */}
+                              {isHalfDay(day) && <span aria-hidden className="absolute -end-1 -top-1 grid size-3.5 place-items-center rounded-full bg-danger-bg text-[9px] leading-none font-bold text-danger ring-1 ring-danger">½</span>}
+                              <span className="sr-only">{t(`status.${st}`)}{isHalfDay(day) ? `, ${t('common:status.half_day')}` : ''}</span>
                             </span>
                           </Tooltip>
                         ) : (
@@ -87,7 +96,17 @@ export function MonthMatrix({ staff, days, byUser, summary, today, onPick }: {
                   <td className={cn('tabular border-b border-line px-2.5 py-1.5 text-end group-last:border-0', (s?.late ?? 0) > 0 && 'font-medium text-warning')}>{formatNumber(s?.late ?? 0)}</td>
                   <td className={cn('tabular border-b border-line px-2.5 py-1.5 text-end group-last:border-0', (s?.absent ?? 0) > 0 && 'font-medium text-danger')}>{formatNumber(s?.absent ?? 0)}</td>
                   <td className="tabular border-b border-line px-2.5 py-1.5 text-end group-last:border-0">{formatNumber(s?.leave ?? 0)}</td>
-                  <td className={cn('tabular border-b border-line px-2.5 py-1.5 text-end group-last:border-0', (s?.lateAbsences ?? 0) > 0 && 'font-medium text-danger')}>{(s?.lateAbsences ?? 0) > 0 ? formatNumber(s?.lateAbsences ?? 0) : '—'}</td>
+                  <td className={cn('tabular border-b border-line px-2.5 py-1.5 text-end whitespace-nowrap group-last:border-0', lt.small > 0 && 'font-medium text-warning')} data-testid="small-lates">
+                    {lt.small > 0 ? formatNumber(lt.small) : '—'}
+                    {lt.towardNext != null && lt.small > 0 && (
+                      <>{' '}<span className="text-xs font-normal text-fg-tertiary">({t('ofPer', { n: formatNumber(lt.towardNext), per: formatNumber(rules.smallLatesPerAbsent) })})</span></>
+                    )}
+                  </td>
+                  <td className={cn('tabular border-b border-line px-2.5 py-1.5 text-end group-last:border-0', lt.big > 0 && 'font-medium text-st-overdue')} data-testid="big-lates">{lt.big > 0 ? formatNumber(lt.big) : '—'}</td>
+                  <td className={cn('tabular border-b border-line px-2.5 py-1.5 text-end group-last:border-0', lt.halfDays > 0 && 'font-medium text-danger')} data-testid="half-days">{lt.halfDays > 0 ? formatNumber(lt.halfDays) : '—'}</td>
+                  <td className={cn('tabular border-b border-line px-2.5 py-1.5 text-end whitespace-nowrap group-last:border-0', lt.deductionDays > 0 && 'font-medium text-danger')} data-testid="late-deduction">
+                    {lt.deductionDays > 0 ? t('days', { n: formatNumber(halfSteps(lt.deductionDays).value, { decimals: halfSteps(lt.deductionDays).decimals }), count: halfSteps(lt.deductionDays).value }) : '—'}
+                  </td>
                   <td className="tabular border-b border-line px-3 py-1.5 text-end whitespace-nowrap group-last:border-0">{(s?.lateMin ?? 0) > 0 ? formatDuration(s?.lateMin ?? 0) : '—'}</td>
                   <td className={cn('tabular border-b border-line px-3 py-1.5 text-end whitespace-nowrap group-last:border-0', (s?.overtimeMin ?? 0) > 0 && 'font-medium text-info')}>{(s?.overtimeMin ?? 0) > 0 ? formatDuration(s?.overtimeMin ?? 0) : '—'}</td>
                 </tr>
@@ -103,6 +122,13 @@ export function MonthMatrix({ staff, days, byUser, summary, today, onPick }: {
             {t(`status.${s}`)}
           </li>
         ))}
+        <li className="inline-flex items-center gap-1.5">
+          <span className="relative grid size-5 place-items-center rounded-xs bg-warning-bg text-[10px] font-semibold text-warning ring-1 ring-danger" aria-hidden>
+            {t('short.late')}
+            <span className="absolute -end-1 -top-1 grid size-3 place-items-center rounded-full bg-danger-bg text-[8px] leading-none font-bold text-danger ring-1 ring-danger">½</span>
+          </span>
+          {t('common:status.half_day')}
+        </li>
       </ul>
     </div>
   );

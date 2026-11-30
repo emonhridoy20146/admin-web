@@ -10,13 +10,18 @@ test('login page has no serious axe violations', async ({ page }) => {
   expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 });
 
-test('main pages have no serious axe violations', async ({ page }) => {
+// The pages are checked in chunks, each its own test with its own budget: one test over every page ran at the edge of
+// its 3-minute budget on CI (2 workers) and timed out once other journeys were added. Same pages, same checks.
+const CHUNK = 12;
+const CHUNKS = Array.from({ length: Math.ceil(PAGES.length / CHUNK) }, (_, i) => PAGES.slice(i * CHUNK, (i + 1) * CHUNK));
+
+for (const [i, pages] of CHUNKS.entries()) test(`main pages have no serious axe violations (${i + 1}/${CHUNKS.length})`, async ({ page }) => {
   test.setTimeout(180_000);
   // reduced motion turns colour transitions off (globals.css), so axe never measures a button halfway through turning enabled
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await login(page);
   const found: string[] = [];
-  for (const path of PAGES) {
+  for (const path of pages) {
     // client-side navigation keeps the session; reloads restore it from the mock session too
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

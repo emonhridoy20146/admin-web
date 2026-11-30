@@ -38,6 +38,8 @@
   "unique": "{{n}} customers",
   "keptOf": "{{kept}} of {{due}}",
   "lateDays": "{{n}} late days",
+  "halfDays": "{{n}} half duty days",
+  "halfDayToday": "Half duty",
   "km": "{{n}} km",
   "break": "Break",
   "byMethod": "By payment method",

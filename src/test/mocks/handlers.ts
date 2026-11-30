@@ -141,7 +141,7 @@ function perfRows(sc: string[], monthly: boolean, date: string): S['StaffPerform
       targetPoisha: sumOf(goals, 'amountPoisha'), visitTarget: round2(sumOf(goals, 'visits')), targetToDatePoisha, visitTargetToDate,
       amountAchievement: targetToDatePoisha ? round2(total / targetToDatePoisha) : null, visitAchievement: visitTargetToDate ? round2(visitCredit / visitTargetToDate) : null,
       targetDays: goals.filter((g) => (g.t.amountPoisha ?? 0) > 0 || (g.t.visits ?? 0) > 0).length,
-      promiseFulfilmentRate: prom.length ? kept / prom.length : undefined, presentDays: worked.length, lateDays: att.filter((a) => (a.lateMin ?? 0) > 0).length,
+      promiseFulfilmentRate: prom.length ? kept / prom.length : undefined, presentDays: worked.length, lateDays: att.filter((a) => (a.lateMin ?? 0) > 0).length, halfDays: att.filter((a) => a.halfDay).length,
       lateMin: att.reduce((a, d) => a + (d.lateMin ?? 0), 0), breakMin: att.reduce((a, d) => a + (d.breakMin ?? 0), 0),
       fieldMin: Math.round(att.reduce((a, d) => a + (d.dutyMin ?? 0), 0) * 0.72), distanceKm: Math.round(worked.length * 21.5 * 10) / 10,
     };
@@ -753,12 +753,18 @@ export const handlers = [
       const days = dates.map((d) => db.attendanceDay(s, d));
       const count = (...st: string[]) => days.filter((d) => st.includes(d.status!)).length;
       const sum = (k: 'lateMin' | 'breakMin' | 'dutyMin' | 'overBreakMin' | 'overtimeMin') => days.reduce((a, d) => a + (d[k] ?? 0), 0);
-      const late = days.filter((d) => (d.lateMin ?? 0) > 0).length;
-      const perAbsent = Number(db.settings['attendance.lateDaysPerAbsent'] ?? 2);
+      // contract 1.55.0 (FR-ATT-015): small lates, every `smallLatesPerAbsent` = 1 absent day; big lates as half days
+      const small = days.filter((d) => d.lateKind === 'small').length;
+      const big = days.filter((d) => d.lateKind === 'big').length;
+      const halfDays = days.filter((d) => d.halfDay).length;
+      const perAbsent = Number(db.settings['attendance.smallLatesPerAbsent'] ?? 3);
+      const smallLateAbsences = perAbsent > 0 ? Math.floor(small / perAbsent) : 0;
+      const lateDeductionDays = smallLateAbsences + halfDays * 0.5;
       return {
         userId: s.id, userName: s.name?.en, present: count('present', 'on_duty', 'on_break', 'off_duty', 'late'), late: days.filter((d) => (d.lateMin ?? 0) > 0).length, absent: count('absent'),
         leave: count('leave'), holiday: count('holiday'), weeklyOff: count('weekly_off'), lateMin: sum('lateMin'), breakMin: sum('breakMin'), dutyMin: sum('dutyMin'), overBreakDays: days.filter((d) => (d.breakMin ?? 0) > 60).length,
-        overBreakMin: sum('overBreakMin'), overtimeMin: sum('overtimeMin'), overtimeDays: days.filter((d) => (d.overtimeMin ?? 0) > 0).length, offDaysWorked: 0, lateAbsences: perAbsent > 0 ? Math.floor(late / perAbsent) : 0,
+        overBreakMin: sum('overBreakMin'), overtimeMin: sum('overtimeMin'), overtimeDays: days.filter((d) => (d.overtimeMin ?? 0) > 0).length, offDaysWorked: 0,
+        smallLateCount: small, bigLateCount: big, bigLateHalfDays: halfDays, smallLateAbsences, bigLateAbsentDays: halfDays * 0.5, lateDeductionDays, lateAbsences: Math.floor(lateDeductionDays),
       };
     });
     return HttpResponse.json({ month, items });
@@ -2453,6 +2459,8 @@ function overview145(sc: string[], url: URL, col: S['Collection'][], staffIn: db
     attendanceToday: {
       present: { count: present, link: L('/attendance/days', { date: today }) }, late: { count: late, link: L('/attendance/days', { date: today }) },
       absent: { count: staffIn.length - present, link: L('/attendance/days', { date: today }) }, onLeave: { count: 1, link: L('/attendance/days', { date: today }) }, onDutyNow: { count: present - 1, link: L('/attendance/days', { date: today }) },
+      // 1.55.0 (FR-ATT-015): staff whose day today is a half duty day (big late)
+      halfDay: { count: staffIn.filter((u) => db.attendanceDay(u, today).halfDay).length, link: L('/attendance/days', { date: today }) },
     },
     pinApprovals: { count: db.proposals.filter((p) => sc.includes(p.branchId) && p.row.status === 'pending').length, link: L('/location-proposals', { status: 'pending' }) },
     cashInHand: { amountPoisha: pos.reduce((s, p) => s + (p.onHandPoisha ?? 0), 0), count: pos.filter((p) => (p.onHandPoisha ?? 0) > 0).length, link: L('/cash/positions') },

@@ -8,7 +8,7 @@
  */
 type Kind =
   | { type: 'time' }
-  | { type: 'int'; min: number; max: number; unit?: 'min' | 'sec' | 'days' | 'm' | 'km' | 'people' }
+  | { type: 'int'; min: number; max: number; unit?: 'min' | 'sec' | 'days' | 'm' | 'km' | 'people' | 'lates' }
   | { type: 'money' }
   /** a share shown as whole percent; `min` defaults to 1 % (0 % allowed only where the setting means "nothing") */
   | { type: 'ratio'; min?: number }
@@ -57,7 +57,10 @@ export const SECTIONS: SectionDef[] = [
       { key: 'duty.maxBreakMin', type: 'int', min: 0, max: 480, unit: 'min', ...shift('maxBreakMin') },
       { key: 'duty.breakWindows', type: 'windows', ...shift('breakWindows') },
       { key: 'attendance.overtimeAfterMin', type: 'int', min: 0, max: 240, unit: 'min', branch: true },
-      { key: 'attendance.lateDaysPerAbsent', type: 'int', min: 0, max: 10, unit: 'days' },
+      // FR-ATT-015 (contract 1.55.0, ADR-073): small and big late, org-wide; replaces `attendance.lateDaysPerAbsent`
+      { key: 'attendance.bigLateAfterMin', type: 'int', min: 1, max: 720, unit: 'min' },
+      { key: 'attendance.smallLatesPerAbsent', type: 'int', min: 0, max: 10, unit: 'lates' },
+      { key: 'attendance.bigLateIsHalfDay', type: 'bool' },
     ],
   },
   {
@@ -142,7 +145,13 @@ export const FIELDS: FieldDef[] = SECTIONS.flatMap((s) => s.fields);
 /** The server key a field is stored under. */
 export const serverKey = (f: FieldDef) => f.src?.key ?? f.key;
 
-/** Server keys this form edits; every other key the server sends is listed read-only. */
+/**
+ * Deprecated server keys: still sent by field-api but no longer used, so they are neither edited nor listed.
+ * `attendance.lateDaysPerAbsent` was replaced by the small / big late rule in contract 1.55.0 (FR-ATT-015).
+ */
+export const DEPRECATED = new Set(['attendance.lateDaysPerAbsent']);
+
+/** Server keys this form edits; every other key the server sends (except deprecated ones) is listed read-only. */
 export const KNOWN = new Set(FIELDS.map(serverKey));
 
 /** Draft values are what the inputs hold (strings for numbers, so partial typing works). */
@@ -237,6 +246,10 @@ export function crossErrors(values: Record<string, unknown>): Record<string, str
   const fast = values['location.fastSec'];
   const slow = values['location.slowSec'];
   if (typeof fast === 'number' && typeof slow === 'number' && fast > slow) e['location.slowSec'] = 'errors.slowFast';
+  // a big late must start after the grace time, or every late beyond the grace would already be big
+  const big = values['attendance.bigLateAfterMin'];
+  const grace = values['duty.lateGraceMin'];
+  if (typeof big === 'number' && typeof grace === 'number' && big <= grace) e['attendance.bigLateAfterMin'] = 'errors.bigLateAfterGrace';
   const ev = values['attendance.selfieEvents'];
   if (values['attendance.selfieRequired'] === true && Array.isArray(ev) && ev.length === 0) e['attendance.selfieEvents'] = 'errors.selfieEvents';
   return e;
