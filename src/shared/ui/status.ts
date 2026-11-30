@@ -1,5 +1,5 @@
 import {
-  AlarmClock, BadgeCheck, CalendarClock, CheckCircle2, CircleDot, CloudUpload, Flag, Handshake, Info,
+  AlarmClock, BadgeCheck, CalendarClock, CheckCircle2, CircleDot, Clock3, ClockAlert, CloudUpload, Contrast, Flag, Handshake, Info,
   PackageX, ShieldAlert, TriangleAlert, OctagonX, Undo2, type LucideIcon,
 } from 'lucide-react';
 
@@ -99,6 +99,10 @@ export const STATUS: Record<string, { tone: Tone; label: string; icon?: LucideIc
   // contract 1.19.0: staff may work on any customer of their branch, so this is information, not a warning
   not_in_scope_at_record_time: { tone: 'info', label: 'flags.not_in_scope_at_record_time' },
   no_location: { tone: 'warning', label: 'flags.no_location' },
+  // attendance (contract 1.55.0, FR-ATT-015, FR-W-076): late by kind, and a big late day counts as half duty
+  late_small: { tone: 'warning', label: 'status.late_small', icon: Clock3 },
+  late_big: { tone: 'overdue', label: 'status.late_big', icon: ClockAlert },
+  half_day: { tone: 'danger', label: 'status.half_day', icon: Contrast },
   // user
   active: { tone: 'success', label: 'status.active' },
   inactive: { tone: 'neutral', label: 'status.inactive' },

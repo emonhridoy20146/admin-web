@@ -42,6 +42,10 @@ Broadcasts, leave approvals, day-sheet planner, print views, SMS logs.
 
 Status (2026-11-17): ◐ brought forward on owner request: leave approvals (`/attendance/leave`), holidays and shifts (`/attendance/calendar`, shift in the user form) and notices with read tracking (`/notices`) are done on contract 1.12.0 with journeys and axe. Left: day-sheet planner, SMS logs.
 
+## Status notes (2026-11-30, contract 1.55.0: small and big late)
+- ☑ Contract **1.55.0** pinned (field-api `feat/attendance-late-tiers` c6e5fde; FR-ATT-015, ADR-073).
+- ☑ Day list: late minutes + Small / Big late badge, Half duty badge, late / big late / half duty filter in the link; month: small lates (n/3), big lates, half days, late deduction in 0.5 steps; dashboard half duty count → list; staff performance half days; Settings: three new late rules with help, deprecated `lateDaysPerAbsent` hidden (FR-W-076, ADR-W33). Unit, component and e2e (390 / 1440 px, axe) green.
+
 ## Status notes (2026-11-27, sidebar submenus)
 - ☑ Sidebar sections fold open into submenus of their pages again (as dec58c6); the tab strip above pages is gone; fold state kept in the browser, the open page's section always unfolded; icon-only sidebar and phone menu covered (FR-W-075, ADR-W32). No contract change.
 

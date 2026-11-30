@@ -2115,6 +2115,11 @@ export interface paths {
          *     `brokenWithoutFollowUp=true` = broken or partially kept promises that have no follow-up promise (cancelled follow-ups
          *     do not count), newest first, so the office can see who was not followed up; with `status` it narrows to that status.
          *     `followUpOf=<id>` lists the follow-ups of one promise.
+         *     Promise history of one customer (1.54.0, FR-PRM-007): `customerId=<id>` returns every promise of the customer
+         *     (all statuses, all months), newest first (by creation), paged with `limit` / `cursor`. Each row carries
+         *     `createdByName`, `createdDate`, `promisedDate`, `promisedAmountPoisha`, `paidTowardsPoisha`, `status`, `closedAt`,
+         *     `attempt`, `followUpOf` and `note`. The customer must be in the caller's customer scope (the scope of GET
+         *     /customers/{id}); otherwise 404 NOT_FOUND (before 1.54.0 an empty page). The promise read scope still applies.
          */
         get: operations["listPromises"];
         put?: never;
@@ -2464,6 +2469,28 @@ export interface paths {
         };
         /** @description 1.36.0: also returns `events`, the day's attendance events (oldest first), so a phone that lost its local data (reinstall) restores the work-in, breaks and work-out already recorded instead of asking again. */
         get: operations["myAttendanceToday"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance/me/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.55.0 (FR-ATT-015). attendance.record. The caller's own days of a Dhaka calendar month (oldest first, up
+         *     to today; a future month has no days) and their month summary with the late counters, so the staff app shows
+         *     "2 small lates, 1 more makes an absent day" and the half days. A user exempt from attendance (FR-ATT-014) gets
+         *     no days and `summary` null. Bad `month` → 400.
+         */
+        get: operations["myAttendanceMonth"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3678,8 +3705,84 @@ export interface components {
             /** @description Added in 1.53.0 (FR-CUS-024). true when the customer has invoices and every one was returned (`returnedInvoiceCount` > 0 and `invoiceCount.total` = 0). Clients show the "returned product customer" marker and do not open the row; the customer is still listed and GET /customers/{id} still works. Older servers omit it: treat as false */
             onlyReturned?: boolean;
             activity?: components["schemas"]["CustomerActivity"];
+            promiseCycle?: components["schemas"]["CustomerPromiseCycle"];
             /** Format: date-time */
             erpFetchedAt?: string;
+        };
+        /**
+         * @description Added in 1.54.0 (FR-PRM-007, ADR-072). Where the customer stands with promises, from the LATEST promise that is
+         *     not cancelled or superseded (any month). Older servers omit it: treat as `{ state: none }`.
+         *     - `none`: no such promise.
+         *     - `open`: the latest promise is not judged yet (its date has not passed, or tonight's 00:30 run has not judged it).
+         *     - `broken`: it was judged broken (nothing paid) and no payment has come since its promised date (ERP payment or
+         *       field collection not in the ERP yet; payments of a returned invoice and removed / voided ones never count).
+         *     - `partial`: it was judged partially kept and the promised amount is still not reached by the payments made
+         *       since the promise was made. Stays in the broken list so staff get a new promise.
+         *     - `resolved`: the latest promise was kept, or a payment came after it broke, or the rest of a partial was paid
+         *       (`resolvedBy`).
+         *     A new promise makes the customer `open` again; if it breaks, the customer is `broken` again. A customer broken
+         *     in an earlier month stays `broken` / `partial` until they pay or make a new promise. The state is recomputed by
+         *     the server when a promise is made, cancelled or judged (00:30 Dhaka) and when an ERP payment or a field
+         *     collection of the customer arrives (or a field collection is voided, withdrawn or edited); phones receive the
+         *     customer through the change feed then.
+         *     Client rendering (the row marker): `open` + `paidAfterLatestPromise` → "paid, promise open"; `open` without it →
+         *     "promise open" (an `activity.paidPoisha` > 0 then means the customer paid earlier this month, before the new
+         *     promise: show the paid mark and the open promise as two separate marks, never as "kept"); `broken` → red
+         *     "promise broken N days" (`daysSinceBroken`); `partial` → amber "partly kept" with the same days; `resolved` →
+         *     no promise marker (`resolvedBy` may be shown on the customer page); `none` → nothing.
+         */
+        CustomerPromiseCycle: {
+            /** @enum {string} */
+            state: "none" | "open" | "broken" | "partial" | "resolved";
+            /**
+             * @description `kept` = the latest promise was kept; `paid` = a payment came after it broke or the rest of a partial was paid. null unless `state` is `resolved`
+             * @enum {string|null}
+             */
+            resolvedBy?: "kept" | "paid" | null;
+            /**
+             * Format: date
+             * @description Promised date of the latest promise when `state` is `broken` or `partial`; otherwise null. The broken list sorts by it, newest first
+             */
+            brokenDate?: string | null;
+            /** @description Asia/Dhaka days from `brokenDate` to today; null when `brokenDate` is null. A phone working offline may add the days passed since it stored the customer */
+            daysSinceBroken?: number | null;
+            /** @description How many of the customer's promises were judged broken or partially kept (all time) */
+            breakCount: number;
+            /** @description A payment (ERP payment, or field collection not in the ERP yet) is dated on or after the day the latest promise was made. With `state: open` it tells "paid this month and a new promise is still open" apart from "paid earlier this month" */
+            paidAfterLatestPromise: boolean;
+            /** @description The latest promise that is not cancelled or superseded (the one the state comes from); null when `state` is `none` */
+            latest?: null | {
+                id: string;
+                status: components["schemas"]["PromiseStatus"];
+                /**
+                 * Format: date
+                 * @description Asia/Dhaka date the promise was made
+                 */
+                createdDate: string;
+                /** Format: date */
+                promisedDate: string;
+                promisedAmountPoisha: number;
+                /** @description ERP money counted towards it (as on Promise) */
+                paidTowardsPoisha: number;
+                createdBy?: string;
+                createdByName?: string;
+            };
+            /** @description Promises of the current Asia/Dhaka month. Unlike `activity.promisesKept`, fully kept and partially kept are apart */
+            month: {
+                /**
+                 * @description A phone that stored the customer in an earlier month shows zeros until the customer is reloaded
+                 * @example 2026-11
+                 */
+                month: string;
+                /** @description Promises made this month (cancelled ones not counted); same as `activity.promisesMade` */
+                made: number;
+                /** @description Promises due this month that were kept in full */
+                kept: number;
+                /** @description Promises due this month that were partially kept */
+                partial: number;
+                /** @description Promises due this month that were broken */
+                broken: number;
+            };
         };
         /**
          * @description Added in 1.24.0 (FR-CUS-017). What happened with the customer in the current Asia/Dhaka month, for the row
@@ -4015,6 +4118,11 @@ export interface components {
             returnedInvoiceCount?: number;
             /** @description Added in 1.53.0 (FR-CUS-024). See CustomerListItem.onlyReturned (draw the returned marker; do not open the customer from the pin) */
             onlyReturned?: boolean;
+            /**
+             * @description Added in 1.54.0 (FR-PRM-007). `CustomerListItem.promiseCycle.state`. Older servers omit it: treat as none
+             * @enum {string}
+             */
+            promiseState?: "none" | "open" | "broken" | "partial" | "resolved";
         };
         /** @description One GET /search hit (schema named in 1.52.0; the fields before `tag` are unchanged). */
         SearchResult: {
@@ -4029,6 +4137,11 @@ export interface components {
             returnedInvoiceCount?: number;
             /** @description Added in 1.53.0 (FR-CUS-024). Customer items only. See CustomerListItem.onlyReturned (a hit found by a returned invoice number shows the marker and is not opened) */
             onlyReturned?: boolean;
+            /**
+             * @description Added in 1.54.0 (FR-PRM-007). Customer items only. `CustomerListItem.promiseCycle.state` (show the broken marker on the hit)
+             * @enum {string}
+             */
+            promiseState?: "none" | "open" | "broken" | "partial" | "resolved";
         };
         TimelineItem: {
             /** @enum {string} */
@@ -4618,6 +4731,11 @@ export interface components {
             status?: components["schemas"]["PromiseStatus"];
             paidTowardsPoisha?: number;
             createdAt?: string;
+            /**
+             * Format: date
+             * @description Added in 1.54.0 (FR-PRM-007). Asia/Dhaka date the promise was made (payments from this day count towards it)
+             */
+            createdDate?: string;
             /** @description Added in 1.45.0. The promise this one follows up; null for a first promise */
             followUpOf?: string | null;
             /** @description Added in 1.45.0. The newest follow-up of this promise that is not cancelled; null when nobody followed it up */
@@ -4843,6 +4961,7 @@ export interface components {
             status: "approved";
             location: components["schemas"]["CustomerLocation"];
         };
+        /** @description One staff member in one Dhaka calendar month. 1.55.0 (FR-ATT-015, ADR-073): late days split into small and big; counters start again every month (nothing carries over). `late` = smallLateCount + bigLateCount. */
         AttendanceSummaryRow: {
             userId?: string;
             userName?: string;
@@ -4864,7 +4983,19 @@ export interface components {
             overtimeDays?: number;
             /** @description 1.25.0: weekly off days and holidays on which the person worked (all of that work is overtime) */
             offDaysWorked?: number;
-            /** @description 1.25.0 (FR-ATT-012): absent days that the late days of the month count as for pay: floor(late / `attendance.lateDaysPerAbsent`); not included in `absent` */
+            /** @description Added in 1.55.0. Days with lateKind small */
+            smallLateCount?: number;
+            /** @description Added in 1.55.0. Days with lateKind big */
+            bigLateCount?: number;
+            /** @description Added in 1.55.0. Half duty days (halfDay true); equals bigLateCount while `attendance.bigLateIsHalfDay` is on */
+            bigLateHalfDays?: number;
+            /** @description Added in 1.55.0. floor(smallLateCount / `attendance.smallLatesPerAbsent`); 0 when that setting is 0. Leftover small lates do not carry over to the next month */
+            smallLateAbsences?: number;
+            /** @description Added in 1.55.0. bigLateHalfDays × 0.5 (1 → 0.5, 2 → 1, 3 → 1.5) */
+            bigLateAbsentDays?: number;
+            /** @description Added in 1.55.0. smallLateAbsences + bigLateAbsentDays: the days the late rule deducts for pay; not included in `absent` */
+            lateDeductionDays?: number;
+            /** @description 1.25.0 (FR-ATT-012). Since 1.55.0 (ADR-073) = floor(lateDeductionDays), kept for older clients that show whole days; read `lateDeductionDays` for the exact value. Not included in `absent` */
             lateAbsences?: number;
         };
         /** @description 1.12.0 adds `branchId`, `days`, `decisionReason`, `cancelledAt` and status `cancelled`. */
@@ -4956,7 +5087,15 @@ export interface components {
             status?: "not_started" | "on_duty" | "on_break" | "off_duty" | "present" | "late" | "absent" | "leave" | "holiday" | "weekly_off";
             firstIn?: string | null;
             lastOut?: string | null;
+            /** @description Late minutes counted from the shift start of that day (ADR-043); 0 when the work-in is within `lateGraceMin`. 1.55.0: always 0 on a holiday, weekly off day or approved leave day (they never count late). */
             lateMin?: number;
+            /**
+             * @description Added in 1.55.0 (FR-ATT-015). none = not late (within the grace, no work-in, or not a working day); small = late and less than `attendance.bigLateAfterMin` (default 120) minutes from the shift start; big = that many minutes or more. With `attendance.bigLateIsHalfDay` false every late is small.
+             * @enum {string}
+             */
+            lateKind?: "none" | "small" | "big";
+            /** @description Added in 1.55.0 (FR-ATT-015). True on a big late day: the day counts as a half duty day (0.5 day deducted in the month). Goes with the flag `half_day`. The day keeps `status` late (closed) or its live state (open). */
+            halfDay?: boolean;
             breakMin?: number;
             dutyMin?: number;
             /** @description 1.25.0: break minutes over the limit; break time inside a break window of the day is not counted (FR-ATT-010). > 0 goes with the flag `over_break`. */
@@ -4969,7 +5108,7 @@ export interface components {
             }[];
             autoClosed?: boolean;
             corrected?: boolean;
-            /** @description e.g. over_break, overtime (1.25.0), worked_on_off_day, invalid_sequence, auto_closed */
+            /** @description e.g. over_break, overtime (1.25.0), worked_on_off_day, invalid_sequence, auto_closed, half_day (1.55.0) */
             flags?: string[];
         };
         /** @description A stored attendance event as managers see it (1.8.0) */
@@ -5191,7 +5330,7 @@ export interface components {
             /**
              * @description Present for op=upsert. Shape per entity (1.2.0 documents the mapping; values unchanged):
              *     customer → CustomerDetail (1.50.0: `plans` is the full list without returned invoices; `returnedPlanIds` = ids to delete;
-             *     1.53.0: `returnedPlans` = the returned invoices to store flagged and never count, `returnedInvoiceCount`, `onlyReturned`) · collection → Collection · visit → Visit · note → Note · promise → Promise ·
+             *     1.53.0: `returnedPlans` = the returned invoices to store flagged and never count, `returnedInvoiceCount`, `onlyReturned`; 1.54.0: `promiseCycle`) · collection → Collection · visit → Visit · note → Note · promise → Promise ·
              *     tag → Tag (with customerId) · handover → Handover · assignment → Assignment · area → Area · deposit → Deposit ·
              *     attendance_day → AttendanceDay · notification → Notification · broadcast → Broadcast · setting → { key, value } ·
              *     contact_attempt → ContactAttempt · location_proposal → OwnLocationProposal (1.7.0; sent only to the staff member who proposed, on create and on the manager's decision) ·
@@ -5463,6 +5602,7 @@ export interface components {
                 keptRate?: number | null;
                 brokenRate?: number | null;
                 brokenWithoutFollowUp?: components["schemas"]["DashboardCount"];
+                customersPromiseBroken?: components["schemas"]["DashboardCount"] & unknown;
             };
             overdueCustomers?: components["schemas"]["DashboardAmount"] & unknown;
             /** @description Added in 1.45.0. Customers in scope by pin colour */
@@ -5487,6 +5627,7 @@ export interface components {
                 absent?: components["schemas"]["DashboardCount"];
                 onLeave?: components["schemas"]["DashboardCount"];
                 onDutyNow?: components["schemas"]["DashboardCount"];
+                halfDay?: components["schemas"]["DashboardCount"] & unknown;
             };
             pinApprovals?: components["schemas"]["DashboardCount"] & unknown;
             cashInHand?: components["schemas"]["DashboardAmount"] & unknown;
@@ -5798,6 +5939,8 @@ export interface components {
             promiseFulfilmentRate?: number;
             presentDays?: number;
             lateDays?: number;
+            /** @description Added in 1.55.0. Big late days counted as half duty days (FR-ATT-015) */
+            halfDays?: number;
             lateMin?: number;
             breakMin?: number;
             fieldMin?: number;
@@ -7253,7 +7396,8 @@ export interface operations {
     listCustomers: {
         parameters: {
             query?: {
-                filter?: ("overdue" | "due_today" | "promised_today" | "bad_suggested" | "tagged_bad" | "no_location" | "unassigned" | "paid_up")[];
+                /** @description Status filters, combined with OR. `promise_broken` (added in 1.54.0, FR-PRM-007) = `promiseCycle.state` is `broken` or `partial` (latest promise broken or partly kept and not paid since, any earlier month included); without `sort` those rows come newest break first (`-promiseBrokenDate`) */
+                filter?: ("overdue" | "due_today" | "promised_today" | "bad_suggested" | "tagged_bad" | "no_location" | "unassigned" | "paid_up" | "promise_broken")[];
                 assignedTo?: string;
                 branchId?: components["parameters"]["BranchId"];
                 areaId?: string;
@@ -7261,7 +7405,8 @@ export interface operations {
                 q?: string;
                 near?: string;
                 radiusM?: number;
-                sort?: "distance" | "-daysOverdue" | "name" | "-totalOutstanding" | "nextDueDate";
+                /** @description Default `-daysOverdue`; since 1.54.0 the default is `-promiseBrokenDate` when `filter` includes `promise_broken`. `-promiseBrokenDate` (added in 1.54.0) = newest `promiseCycle.brokenDate` first, customers without one last */
+                sort?: "distance" | "-daysOverdue" | "name" | "-totalOutstanding" | "nextDueDate" | "-promiseBrokenDate";
                 /** @description Rows per page. Maximum 1000 since 1.46.0 (was 200) */
                 limit?: number;
                 /** @description Opaque `nextCursor` of the previous page. Ignored when `offset` is sent */
@@ -7300,6 +7445,7 @@ export interface operations {
                 /** @description minLng,minLat,maxLng,maxLat */
                 bbox: string;
                 zoom?: number;
+                /** @description Same values as GET /customers `filter` (comma separated), `promise_broken` included since 1.54.0 */
                 filter?: string;
                 branchId?: components["parameters"]["BranchId"];
                 /** @description Added in 1.14.0 (FR-CUS-012). Pin colours, combined with OR; other parameters narrow with AND */
@@ -10018,6 +10164,8 @@ export interface operations {
                     };
                 };
             };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     createPromise: {
@@ -10677,6 +10825,41 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    myAttendanceMonth: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        month: string;
+                        days: components["schemas"]["AttendanceDay"][];
+                        summary: components["schemas"]["AttendanceSummaryRow"] | null;
+                        /** @description The late rules in force (settings), so the app can say how many more small lates make an absent day */
+                        rules: {
+                            bigLateAfterMin: number;
+                            smallLatesPerAbsent: number;
+                            bigLateIsHalfDay: boolean;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
     myShift: {

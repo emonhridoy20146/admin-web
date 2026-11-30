@@ -76,7 +76,10 @@
     "returned_count": "ফেরত ×{{n}}",
     "only_returned": "ফেরত পণ্যের customer",
     "only_returned_hint": "ফেরত পণ্যের customer: কোনো খোলা চালান নেই",
-    "returned_payment": "ফেরত চালান"
+    "returned_payment": "ফেরত চালান",
+    "late_small": "ছোট দেরি",
+    "late_big": "বড় দেরি",
+    "half_day": "হাফ ডিউটি"
   },
   "severity": {
     "critical": "জরুরি",

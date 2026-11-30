@@ -111,7 +111,7 @@ test('settings: one branch gets its own duty hours: no weekly day off and a Frid
   await page.getByLabel(settingsBn.scope.label).selectOption({ label: 'ভোলা' });
   await expect(page.getByText(settingsBn.scope.branchNote.replace('{{name}}', 'ভোলা'))).toBeVisible();
   await expect(page.getByLabel(settingsBn.fields['app.minVersion'].label)).toHaveCount(0);
-  await expect(page.getByLabel(settingsBn.fields['attendance.lateDaysPerAbsent'].label)).toHaveCount(0);
+  await expect(page.getByLabel(settingsBn.fields['attendance.smallLatesPerAbsent'].label)).toHaveCount(0);
 
   await off.getByRole('button', { name: friday }).click();
   await expect(off.getByRole('button', { name: friday, pressed: false })).toBeVisible();

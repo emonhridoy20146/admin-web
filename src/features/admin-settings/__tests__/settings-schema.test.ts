@@ -37,7 +37,7 @@ describe('settings schema', () => {
     expect(read(field('duty.shiftStart'), current)).toBe('09:00');
     expect(read(field('location.slowSec'), current)).toBe(45);
     expect(read(field('duty.shiftStart'), {})).toBeUndefined();
-    expect([...KNOWN]).toEqual(expect.arrayContaining(['attendance.defaultShift', 'location.sampling', 'collections.geofenceM', 'tags.requireApproval', 'attendance.overtimeAfterMin', 'attendance.lateDaysPerAbsent']));
+    expect([...KNOWN]).toEqual(expect.arrayContaining(['attendance.defaultShift', 'location.sampling', 'collections.geofenceM', 'tags.requireApproval', 'attendance.overtimeAfterMin', 'attendance.bigLateAfterMin', 'attendance.smallLatesPerAbsent', 'attendance.bigLateIsHalfDay']));
     for (const gone of ['duty.shiftStart', 'cash.warnAtRatio', 'collections.farFromPinM', 'promises.maxHorizonDays', 'tags.staffCanSet', 'tags.approvalMode', 'location.fastSec']) expect(KNOWN.has(gone)).toBe(false);
     expect(new Set(FIELDS.map((f) => f.key)).size).toBe(FIELDS.length);
   });
@@ -57,7 +57,7 @@ describe('settings schema', () => {
   });
 
   it('for one branch, only settings a branch may override are edited', () => {
-    const d = diff(current, { 'duty.shiftStart': '08:00', 'app.minVersion': '2.0.0', 'attendance.lateDaysPerAbsent': '3' }, { branchOnly: true });
+    const d = diff(current, { 'duty.shiftStart': '08:00', 'app.minVersion': '2.0.0', 'attendance.smallLatesPerAbsent': '4' }, { branchOnly: true });
     expect(Object.keys(d.fieldChanges)).toEqual(['duty.shiftStart']);
     expect(Object.keys(d.changes)).toEqual(['attendance.defaultShift']);
   });
@@ -108,6 +108,37 @@ describe('erp.customerScope (contract 1.44.0, FR-ERP-008)', () => {
       expect(m.fields['erp.customerScope']?.label, lng).toBeTruthy();
       expect(m.fields['erp.customerScope']?.help, lng).toBeTruthy();
       for (const o of ['all', 'receivables']) expect(m.enum[(f as { labels: Record<string, string> }).labels[o]!], `${lng} ${o}`).toBeTruthy();
+    }
+  });
+});
+
+describe('late rules (contract 1.55.0, FR-ATT-015, FR-W-076)', () => {
+  it('edits the three new org-wide settings and hides the deprecated one', async () => {
+    const { DEPRECATED } = await import('../model/schema');
+    expect(field('attendance.bigLateAfterMin')).toMatchObject({ type: 'int', unit: 'min' });
+    expect(field('attendance.smallLatesPerAbsent')).toMatchObject({ type: 'int', min: 0 });
+    expect(field('attendance.bigLateIsHalfDay')).toMatchObject({ type: 'bool' });
+    for (const k of ['attendance.bigLateAfterMin', 'attendance.smallLatesPerAbsent', 'attendance.bigLateIsHalfDay']) expect(field(k).branch, k).toBeFalsy();
+    expect(KNOWN.has('attendance.lateDaysPerAbsent')).toBe(false);
+    expect(DEPRECATED.has('attendance.lateDaysPerAbsent')).toBe(true);
+    expect(parse(field('attendance.smallLatesPerAbsent'), '০')).toEqual({ value: 0 });
+    expect(parse(field('attendance.smallLatesPerAbsent'), '11')).toEqual({ error: 'errors.range' });
+    expect(parse(field('attendance.bigLateIsHalfDay'), false)).toEqual({ value: false });
+  });
+
+  it('a big late must start after the grace time', () => {
+    expect(diff(current, { 'attendance.bigLateAfterMin': '15' }).errors).toEqual({ 'attendance.bigLateAfterMin': 'errors.bigLateAfterGrace' });
+    expect(diff(current, { 'attendance.bigLateAfterMin': '120' }).changes).toEqual({ 'attendance.bigLateAfterMin': 120 });
+  });
+
+  it('every new field has a label and help in both languages', async () => {
+    for (const lng of ['en', 'bn']) {
+      const m = (await import(`../i18n/${lng}.json`)).default as { fields: Record<string, { label: string; help: string }> };
+      for (const k of ['attendance.bigLateAfterMin', 'attendance.smallLatesPerAbsent', 'attendance.bigLateIsHalfDay']) {
+        expect(m.fields[k]?.label, `${lng} ${k}`).toBeTruthy();
+        expect(m.fields[k]?.help, `${lng} ${k}`).toBeTruthy();
+      }
+      expect(m.fields['attendance.lateDaysPerAbsent'], lng).toBeUndefined();
     }
   });
 });

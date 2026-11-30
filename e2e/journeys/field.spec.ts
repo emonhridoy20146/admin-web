@@ -229,34 +229,45 @@ test('attendance: day list, correct an entry with a reason, month matrix', async
   await expect(page.getByText(attendanceBn.correction.saved)).toBeVisible();
   await page.getByRole('group', { name: attendanceBn.view.label }).getByRole('button', { name: attendanceBn.view.month }).click();
   await expect(page.getByRole('table')).toContainText(attendanceBn.col.lateMin);
-  // contract 1.25.0: overtime in the month, and how many absent days the late days count as
+  // contract 1.25.0: overtime in the month; 1.55.0 (FR-ATT-015, FR-W-076): small lates, big lates, half days, late deduction
   const head = page.getByRole('table').getByRole('columnheader');
   await expect(head.filter({ hasText: attendanceBn.col.overtime })).toBeVisible();
-  await expect(head.filter({ hasText: attendanceBn.col.lateAbsences })).toBeVisible();
-  // every two late days of a month are one absent day: check it on each row from the numbers shown,
-  // in last month (a whole month, so there are late days whatever today's date is)
+  for (const k of ['smallLates', 'bigLates', 'halfDays', 'lateDeduction'] as const) await expect(head.filter({ hasText: attendanceBn.col[k] })).toBeVisible();
+  // every 3 small lates of a month are one absent day, every big late is half a day: check it on each row from the
+  // numbers shown, in last month (a whole month, so there are late days whatever today's date is)
   await page.getByRole('button', { name: attendanceBn.prevMonth }).click();
-  // wait until the table really is last month: one column per day of it (staff + days + 7 totals), rows loaded
+  // wait until the table really is last month: one column per day of it (staff + days + 10 totals), rows loaded
   const dhaka = new Date(Date.now() + 6 * 3_600_000); // the app's business date, whatever the runner's time zone
   const lastMonthDays = new Date(Date.UTC(dhaka.getUTCFullYear(), dhaka.getUTCMonth(), 0)).getUTCDate();
-  await expect(head).toHaveCount(lastMonthDays + 8);
-  await expect(page.getByRole('table').locator('tbody tr').first().locator('th, td')).toHaveCount(lastMonthDays + 8);
+  await expect(head).toHaveCount(lastMonthDays + 11);
+  await expect(page.getByRole('table').locator('tbody tr').first().locator('th, td')).toHaveCount(lastMonthDays + 11);
   await page.waitForLoadState('networkidle');
-  const bn = (t: string) => Number(t.replace(/[০-৯]/g, (c) => String('০১২৩৪৫৬৭৮৯'.indexOf(c))).replace('—', '0'));
+  // "৪ (১/৩)" → 4, "১.৫ দিন" → 1.5, "—" → 0
+  const bn = (t: string) => Number((t.replace(/[০-৯]/g, (c) => String('০১২৩৪৫৬৭৮৯'.indexOf(c))).replace('—', '0').match(/^\s*[\d.]+/) ?? ['0'])[0]);
   const cols = await head.allTextContents();
-  const lateCol = cols.indexOf(attendanceBn.status.late);
-  const absCol = cols.indexOf(attendanceBn.col.lateAbsences);
+  const at = (label: string) => cols.indexOf(label);
+  const lateCol = at(attendanceBn.status.late);
   expect(lateCol).toBeGreaterThan(0);
   const rows = page.getByRole('table').locator('tbody tr');
   const n = await rows.count();
   expect(n).toBeGreaterThan(3);
   let counted = 0;
+  let halves = 0;
   for (let i = 0; i < n; i++) {
     const cells = await rows.nth(i).locator('th, td').allTextContents();
-    expect(bn(cells[absCol]!)).toBe(Math.floor(bn(cells[lateCol]!) / 2));
-    counted += bn(cells[absCol]!);
+    const small = bn(cells[at(attendanceBn.col.smallLates)]!);
+    const big = bn(cells[at(attendanceBn.col.bigLates)]!);
+    const half = bn(cells[at(attendanceBn.col.halfDays)]!);
+    const ded = bn(cells[at(attendanceBn.col.lateDeduction)]!);
+    expect(small + big).toBe(bn(cells[lateCol]!));
+    expect(half).toBe(big);
+    expect(ded).toBe(Math.floor(small / 3) + half * 0.5);
+    if (small > 0) expect(cells[at(attendanceBn.col.smallLates)]).toContain('/৩');
+    counted += ded;
+    halves += half;
   }
   expect(counted).toBeGreaterThan(0);
+  expect(halves).toBeGreaterThan(0);
   await expect(page.locator('tbody tr').first()).toBeVisible();
 });
 

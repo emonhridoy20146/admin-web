@@ -30,6 +30,20 @@ export function useSummary(month: string) {
   });
 }
 
+/**
+ * FR-ATT-015: the late rules in force (`attendance.bigLateAfterMin`, `.smallLatesPerAbsent`, `.bigLateIsHalfDay`), for
+ * "n of 3" next to the small lates. GET /settings is readable by every signed-in user; on any error the defaults apply.
+ */
+export function useLateRules() {
+  const branchId = useBranchId();
+  return useQuery({
+    queryKey: ['attendance', 'rules', branchId],
+    queryFn: async () => (await unwrap(api.GET('/settings', { params: { query: branchId ? { branchId } : {} } }))) as Record<string, unknown>,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
 /** Field staff of the branch: AttendanceDay carries only userId. */
 export function useStaff() {
   const branchId = useBranchId();

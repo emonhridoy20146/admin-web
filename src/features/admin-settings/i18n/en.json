@@ -88,9 +88,17 @@
       "label": "Overtime counts from",
       "help": "Work past the shift end is overtime only when it reaches this many minutes. Work on a weekly day off or a holiday always counts."
     },
-    "attendance.lateDaysPerAbsent": {
-      "label": "Late days that make one absent day",
-      "help": "Counted per month for pay and shown next to absences. 0 turns the rule off."
+    "attendance.bigLateAfterMin": {
+      "label": "Big late from",
+      "help": "Late this many minutes or more from the shift start is a big late (default 120 = 2 hours). Less than this, but past the grace time, is a small late."
+    },
+    "attendance.smallLatesPerAbsent": {
+      "label": "Small lates that make one absent day",
+      "help": "Every this many small lates in a month count as one absent day for pay (default 3). Leftovers do not carry over to the next month. 0 turns the rule off."
+    },
+    "attendance.bigLateIsHalfDay": {
+      "label": "Big late is a half duty day",
+      "help": "On: a big late day counts as half duty (0.5 day deducted), so 2 big lates make one absent day. Off: every late counts as a small late."
     },
     "cash.limitPoisha": {
       "label": "Default cash limit",
@@ -209,7 +217,8 @@
     "pct": "%",
     "taka": "৳",
     "people": "people",
-    "km": "km"
+    "km": "km",
+    "lates": "lates"
   },
   "enum": {
     "warn": "Warn only",
@@ -239,6 +248,7 @@
     "Sat"
   ],
   "errors": {
+    "bigLateAfterGrace": "Must be more than the grace time of the duty hours.",
     "int": "Whole number only.",
     "range": "Out of the allowed range.",
     "money": "Whole taka only.",

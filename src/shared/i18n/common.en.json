@@ -76,7 +76,10 @@
     "returned_count": "Returned ×{{n}}",
     "only_returned": "Returned product customer",
     "only_returned_hint": "Returned product customer: no open invoices",
-    "returned_payment": "Returned invoice"
+    "returned_payment": "Returned invoice",
+    "late_small": "Small late",
+    "late_big": "Big late",
+    "half_day": "Half duty"
   },
   "severity": {
     "critical": "Critical",

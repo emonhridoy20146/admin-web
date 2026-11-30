@@ -18,7 +18,7 @@ import { useBranches } from '@/features/shell';
 import { useSaveSettings, useSettings } from '../api/settings';
 import { BranchLocations } from '../components/branch-locations';
 import { BreakWindows } from '../components/break-windows';
-import { diff, FIELDS, KNOWN, read, SECTIONS, toDraft, type BreakWindow, type Draft, type FieldDef } from '../model/schema';
+import { DEPRECATED, diff, FIELDS, KNOWN, read, SECTIONS, toDraft, type BreakWindow, type Draft, type FieldDef } from '../model/schema';
 
 export function SettingsPage() {
   const { t } = useTranslation('admin-settings');
@@ -37,7 +37,7 @@ export function SettingsPage() {
   const { changes, errors, fieldChanges } = useMemo(() => diff(current, draft, { branchOnly: !!branchId }), [current, draft, branchId]);
   const nChanges = Object.keys(fieldChanges).length;
   const showBar = nChanges > 0 || Object.keys(errors).some((k) => k in draft);
-  const others = Object.keys(current).filter((k) => !KNOWN.has(k));
+  const others = Object.keys(current).filter((k) => !KNOWN.has(k) && !DEPRECATED.has(k));
   const sections = SECTIONS.map((sec) => ({ ...sec, fields: sec.fields.filter((f) => !branchId || f.branch) })).filter((sec) => sec.fields.length > 0);
   const branchName = pickText(branches.data?.find((b) => b.id === branchId)?.name, locale) || branchId;
 
