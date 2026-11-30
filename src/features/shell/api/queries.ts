@@ -126,7 +126,7 @@ export function useErpSync() {
   const qc = useQueryClient();
   return useMutation({
     mutationKey: ERP_SYNC_KEY,
-    mutationFn: (onProgress?: (customers: number) => void) => runErpSync(() => unwrap(api.POST('/system/erp-sync')), onProgress),
+    mutationFn: (onProgress?: (customers: number) => void) => runErpSync(() => unwrap(api.POST('/system/erp-sync')) as Promise<components['schemas']['ErpSyncResult']>, onProgress),
     onSettled: () => void qc.invalidateQueries(),
   });
 }

@@ -6,6 +6,7 @@ import { ArrowRight, CalendarCheck, Footprints, Handshake, Info, MapPinCheck, Ta
 import { cn } from '@/shared/lib/cn';
 import { useUi } from '@/shared/lib/ui-store';
 import { useGate } from '@/shared/feature/useGate';
+import { DeviceHealthPanel } from '@/features/attendance';
 import { formatDate, formatDuration, formatMoney, formatMonth, formatNumber, formatPercent, pickText } from '@/shared/lib/format';
 import { todayDhaka } from '@/shared/lib/time';
 import { oneOf, useUrlState } from '@/shared/lib/url-state';
@@ -308,6 +309,9 @@ export function StaffPage() {
                 )}
               </section>
             )}
+
+            {/* FR-W-079: the staff member's phone (app version, sync, location permission, GPS) */}
+            <DeviceHealthPanel userId={open.userId ?? null} />
 
             <nav aria-label={t('jump')} className="divide-y divide-line overflow-hidden rounded-md border border-line">
               {links.collections && <Jump href={`/collections/?collectorId=${open.userId}${monthly ? '&from=' + today.slice(0, 8) + '01&to=' + today : ''}`} icon={Wallet} label={t('link.collections')} />}

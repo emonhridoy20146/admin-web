@@ -48,7 +48,7 @@ describe('attendance model', () => {
   });
 
   it('counts photos an admin deleted, and the photos still to delete (FR-MED-004)', () => {
-    const ev = (id: string, extra: Record<string, unknown>) => ({ id, type: 'work_in' as const, at: '2026-11-21T03:00:00Z', flags: [], ...extra });
+    const ev = (id: string, extra: Record<string, unknown>) => ({ id, type: 'work_in' as const, at: '2026-11-21T03:00:00Z', source: 'app' as const, flags: [], ...extra });
     const events = [
       ev('a', { selfieMediaId: null, selfieDeleted: { at: '2026-11-22T06:00:00Z', by: 'u1', byName: 'Owner' } }),
       ev('b', { selfieMediaId: 'm2' }),

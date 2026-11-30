@@ -273,5 +273,134 @@
       "5": "Friday",
       "6": "Saturday"
     }
+  },
+  "diag": {
+    "source": {
+      "app": "App",
+      "system": "Auto-closed by system",
+      "correction": "Corrected by the office",
+      "correctionBy": "Corrected by {{name}}"
+    },
+    "systemWhy": "No work-out was given, so the system closed the day. No photo or location by design.",
+    "correctionWhy": "Entered by the office: no photo or location by design.",
+    "reason": "Reason",
+    "geo": {
+      "permission_denied": "No location: location permission denied on the phone",
+      "location_off": "No location: location (GPS) was off",
+      "no_fix": "No location: GPS not found in time",
+      "not_reported": "No location: not reported (old app)",
+      "unknown": "No location"
+    },
+    "photo": {
+      "pending": "Photo taken, still on the phone (uploading)",
+      "pendingSince": "Photo on phone, uploading since {{time}}",
+      "stuck": "Upload stuck",
+      "missing": "No photo taken"
+    },
+    "slot": {
+      "onPhone": "On phone",
+      "stuck": "Upload stuck",
+      "missing": "No photo taken",
+      "notNeeded": "No photo needed"
+    },
+    "delay": "Done {{done}} · reached server {{received}} (offline {{d}})",
+    "appVersion": "App {{v}}",
+    "oldApp": "Old app (minimum {{min}})"
+  },
+  "health": {
+    "title": "Phone status",
+    "overall": {
+      "ok": "All good",
+      "warn": "Check",
+      "danger": "Problem",
+      "unknown": "Not reported"
+    },
+    "notFound": "No phone status for this staff member: the phone has not synced yet, or the staff member is outside your branches.",
+    "unavailable": "Phone status is not available (phone sync is turned off, or you do not have access).",
+    "lastError": "Last rejected item",
+    "reportedAt": "Phone reported at {{time}}",
+    "neverReported": "This app version does not report its state",
+    "fromHeartbeat": "location permission and GPS from the location heartbeat",
+    "devices": "{{n}} phones synced for this account",
+    "label": {
+      "appVersion": "App version",
+      "lastSync": "Last sync",
+      "lastSeen": "Last seen",
+      "outbox": "Waiting to send",
+      "mediaPending": "Photos uploading",
+      "mediaFailed": "Photos failed",
+      "locationPermission": "Location permission",
+      "gps": "GPS",
+      "battery": "Battery optimisation"
+    },
+    "value": {
+      "unknown": "Not reported",
+      "never": "Never",
+      "none": "None",
+      "outbox": "{{n}} items",
+      "mediaPending": "{{n}} photos",
+      "mediaFailed": "{{n}} failed",
+      "appVersion": {
+        "old": "old app"
+      },
+      "locationPermission": {
+        "always": "Always",
+        "while_in_use": "While in use",
+        "denied": "Denied"
+      },
+      "gps": {
+        "on": "On",
+        "off": "Off"
+      },
+      "battery": {
+        "on": "On",
+        "off": "Off"
+      }
+    },
+    "hint": {
+      "unknown": "This app version does not report it.",
+      "appVersion": {
+        "unknown": "The phone has not sent its app version.",
+        "current": "Up to date (minimum {{min}}).",
+        "old": "Below the minimum {{min}}: ask them to update the app."
+      },
+      "lastSync": {
+        "fresh": "The phone is sending its records.",
+        "late": "No sync for over an hour: the phone may be offline.",
+        "stale": "No sync for a day or more: records may be waiting on the phone.",
+        "never": "This phone has never synced."
+      },
+      "lastSeen": {
+        "fresh": "The phone was in touch recently.",
+        "late": "Not seen for over an hour: phone off or offline?",
+        "stale": "Not seen for a day or more.",
+        "never": "The phone has never been in touch."
+      },
+      "outbox": {
+        "none": "Everything has reached the server.",
+        "some": "Records still on the phone; they go up when it is online."
+      },
+      "mediaPending": {
+        "none": "No photo waiting.",
+        "some": "Photos taken and still uploading."
+      },
+      "mediaFailed": {
+        "none": "No failed uploads.",
+        "some": "Uploads failed and wait for a retry: check the phone's internet."
+      },
+      "locationPermission": {
+        "always": "Location can be taken in the background.",
+        "while_in_use": "Location stops when the app is closed: set it to \"Allow all the time\".",
+        "denied": "The app cannot take any location: allow it in the phone's settings."
+      },
+      "gps": {
+        "on": "Location services are on.",
+        "off": "Location is switched off on the phone: records come without a location."
+      },
+      "battery": {
+        "on": "Android may stop the app in the background: turn battery optimisation off for it.",
+        "off": "The app can run in the background."
+      }
+    }
   }
 }

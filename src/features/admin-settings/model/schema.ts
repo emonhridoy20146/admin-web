@@ -8,7 +8,7 @@
  */
 type Kind =
   | { type: 'time' }
-  | { type: 'int'; min: number; max: number; unit?: 'min' | 'sec' | 'days' | 'm' | 'km' | 'people' | 'lates' }
+  | { type: 'int'; min: number; max: number; unit?: 'min' | 'sec' | 'days' | 'm' | 'km' | 'people' | 'lates' | 'hours' }
   | { type: 'money' }
   /** a share shown as whole percent; `min` defaults to 1 % (0 % allowed only where the setting means "nothing") */
   | { type: 'ratio'; min?: number }
@@ -115,6 +115,8 @@ export const SECTIONS: SectionDef[] = [
     fields: [
       { key: 'attendance.selfieRequired', type: 'bool', branch: true },
       { key: 'attendance.selfieEvents', type: 'multi', options: ['work_in', 'break_start', 'break_end', 'work_out'], branch: true },
+      // FR-ATT-016 (contract 1.57.0, FR-W-079): a photo still on the phone after this many hours raises an inbox item; 0 = off; org-wide
+      { key: 'attendance.selfiePendingAlertHours', type: 'int', min: 0, max: 72, unit: 'hours' },
     ],
   },
   {

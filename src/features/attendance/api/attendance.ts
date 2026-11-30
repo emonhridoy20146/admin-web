@@ -98,3 +98,38 @@ export function useDeleteDayPhotos() {
     },
   });
 }
+
+// ---------- FR-W-079 (contract 1.57.0, FR-ATT-016): why a record has no location or photo ----------
+
+export type DeviceHealth = components['schemas']['DeviceHealth'];
+
+/**
+ * The staff member's phone as it last reported (attendance.view or user.manage; outside the caller's branches 404,
+ * module.sync off 403). Not retried: a 403/404 means "not available here", shown as a quiet note.
+ */
+export function useDeviceHealth(userId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ['attendance', 'device-health', userId],
+    queryFn: () => unwrap(api.GET('/users/{id}/device-health', { params: { path: { id: userId! } } })),
+    enabled: !!userId && enabled,
+    staleTime: 30_000,
+    retry: false,
+  });
+}
+
+/** `minAppVersion` of `/meta/app-config` (public); same query as the map's tile config, so it is fetched once. */
+export function useMinAppVersion(): string | null {
+  const q = useQuery({ queryKey: ['meta', 'app-config'], queryFn: () => unwrap(api.GET('/meta/app-config')), staleTime: 10 * 60_000, retry: false });
+  return q.data?.minAppVersion ?? null;
+}
+
+/** Who entered a correction (`correction.by` is a user id). Falls back to "the office" when the user cannot be read. */
+export function useUserName(id: string | null | undefined) {
+  return useQuery({
+    queryKey: ['attendance', 'user-name', id],
+    queryFn: () => unwrap(api.GET('/users/{id}', { params: { path: { id: id! } } })).then((u) => u.name ?? null),
+    enabled: !!id,
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+}

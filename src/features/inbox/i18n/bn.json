@@ -26,7 +26,8 @@
     "fraud.mock_location": "নকল লোকেশন",
     "device.pending_approval": "নতুন ডিভাইস",
     "location.proposal": "পিন সংশোধন",
-    "promise.broken": "প্রতিশ্রুতি ভঙ্গ"
+    "promise.broken": "প্রতিশ্রুতি ভঙ্গ",
+    "attendance.selfie_upload_stuck": "ছবি আপলোড আটকে"
   },
   "action": {
     "collection.conflict": "সমাধান",
@@ -37,6 +38,7 @@
     "device.pending_approval": "অনুমোদন",
     "location.proposal": "পিন দেখুন",
     "promise.broken": "গ্রাহক খুলুন",
+    "attendance.selfie_upload_stuck": "দিন দেখুন",
     "default": "খুলুন"
   },
   "raised": "উঠেছে"

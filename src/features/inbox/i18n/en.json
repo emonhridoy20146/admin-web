@@ -26,7 +26,8 @@
     "fraud.mock_location": "Mock location",
     "device.pending_approval": "New device",
     "location.proposal": "Pin correction",
-    "promise.broken": "Broken promise"
+    "promise.broken": "Broken promise",
+    "attendance.selfie_upload_stuck": "Photo upload stuck"
   },
   "action": {
     "collection.conflict": "Resolve",
@@ -37,6 +38,7 @@
     "device.pending_approval": "Approve",
     "location.proposal": "Review pin",
     "promise.broken": "Open customer",
+    "attendance.selfie_upload_stuck": "Open day",
     "default": "Open"
   },
   "raised": "Raised on"
