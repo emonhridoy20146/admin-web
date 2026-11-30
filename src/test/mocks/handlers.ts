@@ -398,7 +398,13 @@ export const handlers = [
   http.post(`${BASE}/system/erp-sync`, authed(async ({ ctx, request }) => {
     const deny = need(ctx, 'erp.sync');
     if (deny) return deny;
-    const b = ((await request.text()) ? await request.clone().json().catch(() => ({})) : {}) as S['ErpSyncRequest'];
+    const raw = await request.text();
+    let b: Partial<S['ErpSyncRequest']> = {};
+    try {
+      b = raw ? (JSON.parse(raw) as S['ErpSyncRequest']) : {};
+    } catch {
+      return problem(400, 'VALIDATION_FAILED', 'Body is not JSON');
+    }
     if (b.branchId && b.customerId) return problem(400, 'VALIDATION_FAILED', 'branchId and customerId together');
     if (b.wait === false) {
       erpQueued += 1;
