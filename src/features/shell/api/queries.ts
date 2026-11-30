@@ -118,8 +118,12 @@ export function useErpFreshnessWatch() {
     const now = Date.now();
     if (shouldQueueFallbackSync(data, lastQueued.current, now) && qc.isMutating({ mutationKey: ERP_SYNC_KEY }) === 0) {
       lastQueued.current = now;
-      // queued on the server and answered at once (202); a failure is shown by the chip's next status read, not here
-      void api.POST('/system/erp-sync', { body: { wait: false } }).catch(() => undefined);
+      // queued on the server and answered at once (202); then the chip reads the status again so the panel shows the
+      // queued run. A failure is shown by the chip's next status read, not here.
+      void api
+        .POST('/system/erp-sync', { body: { wait: false } })
+        .then(() => qc.invalidateQueries({ queryKey: ERP_SYNC_STATUS_KEY }))
+        .catch(() => undefined);
     }
   }, [data, qc]);
 }

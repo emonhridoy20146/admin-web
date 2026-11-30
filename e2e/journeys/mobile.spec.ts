@@ -79,8 +79,9 @@ test('390 px: the ERP chip and its sync button fit the header, are ≥ 44 px tar
   expect(box.width).toBeGreaterThanOrEqual(44);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
   const btn = (await openErpPanel(page)).getByRole('button', { name: commonBn.erp.syncAria });
+  // the panel opens with a short scale-in (animate-pop): measure once it has settled
+  await expect.poll(async () => (await btn.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   const b = (await btn.boundingBox())!;
-  expect(b.height).toBeGreaterThanOrEqual(44);
   expect(b.x).toBeGreaterThanOrEqual(0);
   expect(b.x + b.width).toBeLessThanOrEqual(390);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

@@ -8,8 +8,33 @@ import { login, nav, openErpPanel, S } from '../fixtures';
 
 // FR-W-077 (contract 1.56.0, ADR-W34): the header ERP freshness chip, scoped force syncs and refetch without reload.
 
-const bodyOf = (r: { postData(): string | null }) => JSON.parse(r.postData() || '{}') as Record<string, unknown>;
-const isSync = (r: { url(): string; method(): string }) => r.method() === 'POST' && /\/system\/erp-sync$/.test(new URL(r.url()).pathname);
+type Body = Record<string, unknown>;
+
+/**
+ * The mock answers in the page (MSW service worker), so Playwright sees no request body. Record the bodies of
+ * `POST /system/erp-sync` in the page instead: the app calls `globalThis.fetch` with a `Request`.
+ */
+async function recordSyncBodies(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __erpSync: unknown[] };
+    w.__erpSync = [];
+    const orig = window.fetch.bind(window);
+    window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const req = input instanceof Request ? input : new Request(input, init);
+      if (req.method === 'POST' && /\/system\/erp-sync$/.test(new URL(req.url).pathname)) {
+        const text = await req.clone().text();
+        w.__erpSync.push(text ? JSON.parse(text) : {});
+      }
+      return orig(input, init);
+    };
+  });
+}
+const syncBodies = (page: Page) => page.evaluate(() => (window as unknown as { __erpSync: Body[] }).__erpSync);
+/** Waits for a recorded sync body that passes `pred` and returns it. */
+async function syncBody(page: Page, pred: (b: Body) => boolean): Promise<Body> {
+  await expect.poll(async () => (await syncBodies(page)).some(pred), { timeout: 15_000 }).toBe(true);
+  return (await syncBodies(page)).find(pred)!;
+}
 
 async function seriousAxe(page: Page, include?: string) {
   const b = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']);
@@ -36,10 +61,11 @@ test('chip: "ERP sync: … আগে" in the fresh colour with the webhook on; t
 
 test('17 hours behind: the chip turns red and the page queues one light fallback run (wait: false)', async ({ page }) => {
   await page.addInitScript(() => ((window as unknown as { __FOS_MOCK_ERP_LAG_MIN: number }).__FOS_MOCK_ERP_LAG_MIN = 17 * 60));
-  const queued = page.waitForRequest((r) => isSync(r) && bodyOf(r).wait === false);
+  await recordSyncBodies(page);
   await login(page);
   await expect(page.getByTestId('erp-chip')).toHaveAttribute('data-level', 'danger');
-  await queued;
+  await syncBody(page, (b) => b.wait === false);
+  expect((await syncBodies(page)).filter((b) => b.wait === false)).toHaveLength(1);
   const panel = await openErpPanel(page);
   await expect(panel.getByTestId('erp-panel-facts')).toContainText(commonBn.erp.pendingRuns.replace('{{n}}', '১'));
 });
@@ -59,14 +85,14 @@ test('sync all from the panel: pulls until done, the chip turns fresh and the cu
 });
 
 test('"এই branch sync" from the branch switcher syncs only that branch and shows progress in the panel', async ({ page }) => {
+  await recordSyncBodies(page);
   await login(page);
   await page.getByRole('button', { name: new RegExp(`^${shellBn.branch}:`) }).click();
   await page.getByRole('menuitem', { name: /বরিশাল সদর/ }).click();
   await expect(page).toHaveURL(/branch=/);
   await page.getByRole('button', { name: new RegExp(`^${shellBn.branch}:`) }).click();
-  const req = page.waitForRequest((r) => isSync(r) && typeof bodyOf(r).branchId === 'string');
   await page.getByRole('menuitem', { name: commonBn.erp.syncBranch }).click();
-  const body = bodyOf(await req);
+  const body = await syncBody(page, (b) => typeof b.branchId === 'string');
   expect(body).toMatchObject({ wait: true });
   expect(body.customerId).toBeUndefined();
   await expect(page.getByRole('dialog', { name: commonBn.erp.panelTitle })).toBeVisible();
@@ -76,6 +102,7 @@ test('"এই branch sync" from the branch switcher syncs only that branch and s
 });
 
 test('customer drawer: "ERP থেকে আবার আনো" fetches that one customer (wait: true) and refetches it', async ({ page }) => {
+  await recordSyncBodies(page);
   await login(page, 'manager');
   await nav(page, custBn.title, S.customers);
   await expect(page.locator('tbody tr a').first()).toBeVisible();
@@ -83,10 +110,9 @@ test('customer drawer: "ERP থেকে আবার আনো" fetches that on
   const drawer = page.getByRole('dialog');
   const btn = drawer.getByRole('button', { name: custBn.refresh });
   await expect(btn).toBeVisible();
-  const req = page.waitForRequest((r) => isSync(r) && typeof bodyOf(r).customerId === 'string');
   const refetch = page.waitForRequest((r) => r.method() === 'GET' && /\/customers\/[0-9a-f]+$/.test(new URL(r.url()).pathname), { timeout: 15_000 });
   await btn.click();
-  const body = bodyOf(await req);
+  const body = await syncBody(page, (b) => typeof b.customerId === 'string');
   expect(body).toMatchObject({ wait: true });
   await refetch;
   await expect(page.getByText(custBn.refreshed)).toBeVisible();
@@ -94,14 +120,15 @@ test('customer drawer: "ERP থেকে আবার আনো" fetches that on
 });
 
 test('customer page: the same button, and a viewer (no erp.sync) gets the read-only ERP dot instead of the chip', async ({ page }) => {
+  await recordSyncBodies(page);
   await login(page, 'manager');
   await nav(page, custBn.title, S.customers);
+  await expect(page.locator('tbody tr a').first()).toBeVisible();
   await page.locator('tbody tr').first().click();
   await page.getByRole('dialog').getByRole('link', { name: custBn.openFull }).click();
   await expect(page).toHaveURL(/\/customers\/[0-9a-f]+\/$/);
-  const req = page.waitForRequest((r) => isSync(r) && typeof bodyOf(r).customerId === 'string');
   await page.getByRole('button', { name: custBn.refresh }).click();
-  await req;
+  await syncBody(page, (b) => typeof b.customerId === 'string');
   await expect(page.getByText(custBn.refreshed)).toBeVisible();
 
   await page.context().clearCookies();
