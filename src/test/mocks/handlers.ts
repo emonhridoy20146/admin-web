@@ -27,6 +27,8 @@ const SESSION_KEY = 'fos.mock.session'; // mock-only stand-in for the HttpOnly r
 declare global {
   interface Window {
     __FOS_MOCK_TTL_SEC?: number;
+    /** e2e: minutes since the last full ERP sync before any sync runs (default 3), for the header chip colours (FR-W-077) */
+    __FOS_MOCK_ERP_LAG_MIN?: number;
     __FOS_MOCK_LATENCY?: number;
   }
 }
@@ -193,6 +195,12 @@ function broadcastView(b: db.MockBroadcast, viewer: db.MockUser): S['Broadcast']
 const idem = new Map<string, S["Collection"]>();
 let lastErpSyncAt: string | null = null;
 let erpSyncCalls = 0;
+/** 1.56.0 (FR-W-077): queued runs (`wait: false`) and the last ERP push, for `GET /system/erp-sync/status` */
+let erpQueued = 0;
+const erpLastWebhookAt = new Date(Date.now() - 60_000).toISOString();
+let erpSeedSyncAt: string | null = null; // fixed on first read, so a status poll does not look like new data
+const erpLastSyncAt = () =>
+  lastErpSyncAt ?? (erpSeedSyncAt ??= new Date(Date.now() - ((typeof window !== 'undefined' && window.__FOS_MOCK_ERP_LAG_MIN) || 3) * 60_000).toISOString());
 
 const custBranchOk = (ctx: Ctx, c: db.MockCustomer) => scope(ctx, new URL('http://x/')).includes(c.branchId);
 
@@ -429,19 +437,63 @@ export const handlers = [
     }),
   ),
   http.get(`${BASE}/system/erp-status`, authed(() => HttpResponse.json({ ...db.erpStatus, lastSuccessAt: lastErpSyncAt ?? new Date(Date.now() - 3 * 60_000).toISOString() }))),
-  // FR-ERP-007 (contract 1.17.0): "Sync from ERP". The first call is cut for time (`partial`) to exercise the repeat loop.
-  http.post(`${BASE}/system/erp-sync`, authed(async ({ ctx }) => {
+  // FR-ERP-007 (contract 1.17.0): "Sync from ERP". The first call of a full sync is cut for time (`partial`) to
+  // exercise the repeat loop. 1.56.0: `{ branchId }` / `{ customerId }` narrow it (out of scope → 404), `wait: false` → 202.
+  http.post(`${BASE}/system/erp-sync`, authed(async ({ ctx, request }) => {
     const deny = need(ctx, 'erp.sync');
     if (deny) return deny;
+    const raw = await request.text();
+    let b: Partial<S['ErpSyncRequest']> = {};
+    try {
+      b = raw ? (JSON.parse(raw) as S['ErpSyncRequest']) : {};
+    } catch {
+      return problem(400, 'VALIDATION_FAILED', 'Body is not JSON');
+    }
+    if (b.branchId && b.customerId) return problem(400, 'VALIDATION_FAILED', 'branchId and customerId together');
+    if (b.wait === false) {
+      erpQueued += 1;
+      return HttpResponse.json({ queued: true, scope: b.customerId ? 'customer' : b.branchId ? 'branch' : 'all', lastSyncAt: erpLastSyncAt() }, { status: 202 });
+    }
     await new Promise((r) => setTimeout(r, 250));
+    const finishedAt = new Date().toISOString();
+    if (b.customerId) {
+      const c = db.customerById(b.customerId);
+      if (!c || !custBranchOk(ctx, c)) return problem(404, 'NOT_FOUND', 'Customer not found');
+      c.item.erpFetchedAt = finishedAt;
+      c.detail.erpFetchedAt = finishedAt;
+      recomputeCustomer(c);
+      return HttpResponse.json({ customers: 1, branches: 1, partial: false, skipped: 0, failedBranches: 0, changes: 0, scope: 'customer', lastSyncAt: erpLastSyncAt(), durationMs: 250, finishedAt });
+    }
+    if (b.branchId) {
+      if (!scope(ctx, new URL('http://x/')).includes(b.branchId)) return problem(404, 'NOT_FOUND', 'Branch not found');
+      const n = db.customers.filter((c) => c.branchId === b.branchId).length;
+      return HttpResponse.json({ customers: n, branches: 1, partial: false, skipped: 0, failedBranches: 0, changes: 0, scope: 'branch', lastSyncAt: erpLastSyncAt(), durationMs: 250, finishedAt });
+    }
     erpSyncCalls += 1;
     const partial = erpSyncCalls % 2 === 1;
-    if (!partial) lastErpSyncAt = new Date().toISOString();
+    if (!partial) lastErpSyncAt = finishedAt;
     // 1.44.0: the cut call also reports one unreadable ERP row and one failed branch, so the header shows them
-    return HttpResponse.json({ customers: partial ? 120 : 37, branches: 3, partial, skipped: partial ? 1 : 0, failedBranches: partial ? 0 : 1, durationMs: 250, finishedAt: new Date().toISOString() });
+    return HttpResponse.json({ customers: partial ? 120 : 37, branches: 3, partial, skipped: partial ? 1 : 0, failedBranches: partial ? 0 : 1, changes: 0, scope: 'all', lastSyncAt: erpLastSyncAt(), durationMs: 250, finishedAt });
+  })),
+  // 1.56.0 (FR-ERP-011): how fresh the ERP data is, for the header chip
+  http.get(`${BASE}/system/erp-sync/status`, authed(({ ctx }) => {
+    const deny = need(ctx, 'erp.sync');
+    if (deny) return deny;
+    const lastSyncAt = erpLastSyncAt();
+    const body: S['ErpSyncStatus'] = {
+      lastSyncAt,
+      lagSec: Math.round((Date.now() - Date.parse(lastSyncAt)) / 1000),
+      lastRunAt: lastSyncAt,
+      lastWebhookAt: erpLastWebhookAt,
+      webhookEnabled: true,
+      changesFeed: 'available',
+      pending: { refreshes: 0, syncRequests: erpQueued, resumingBranches: 0 },
+      errors: [{ scope: 'branch:7', message: 'customers: ERP 500', at: new Date(Date.now() - 40 * 60_000).toISOString(), consecutiveFailures: 2 }],
+    };
+    return HttpResponse.json(body);
   })),
   http.get(`${BASE}/system/erp-employees`, authed(({ ctx }) => need(ctx, 'user.manage') ?? HttpResponse.json({ items: db.erpEmployees }))),
-  http.get(`${BASE}/system/health`, () => HttpResponse.json({ status: 'ok', version: '1.6.0', mongo: 'ok', erp: 'ok', storage: 'db', cloudStorage: 'cloudinary' })),
+  http.get(`${BASE}/system/health`, () => HttpResponse.json({ status: 'ok', version: '1.6.0', mongo: 'ok', erp: 'ok', storage: 'db', cloudStorage: 'cloudinary', erpWebhook: { enabled: true, lastReceivedAt: erpLastWebhookAt } })),
   // FR-MED-003: photos of previous months; the mock keeps counts per month (no files)
   http.get(`${BASE}/media/purge/preview`, authed(({ ctx, url }) => {
     const deny = need(ctx, 'media.delete');
