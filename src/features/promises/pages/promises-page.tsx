@@ -7,8 +7,8 @@ import { ArrowRight, Handshake, Plus } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { useUi } from '@/shared/lib/ui-store';
 import { useCan } from '@/shared/auth/session';
-import { formatDate, formatDateTime, formatMoney, formatPercent, pickText, formatDaySpan } from '@/shared/lib/format';
-import { todayDhaka } from '@/shared/lib/time';
+import { formatDate, formatDateTime, formatMoney, formatNumber, formatPercent, pickText, formatDaySpan } from '@/shared/lib/format';
+import { addDays, todayDhaka } from '@/shared/lib/time';
 import { oneOf, useUrlState } from '@/shared/lib/url-state';
 import { PageHeader, DescList } from '@/shared/ui/page';
 import { DataTable, useCursorPager, type Column } from '@/shared/ui/data-table';
@@ -22,16 +22,78 @@ import { MoneyText } from '@/shared/ui/money';
 import { Button } from '@/shared/ui/button';
 import { Drawer } from '@/shared/ui/overlay';
 import { ReasonDialog } from '@/shared/ui/reason-dialog';
-import { useCancelPromise, useCustomerPromises, usePromises, type PromiseItem } from '../api/promises';
+import { useCancelPromise, useCustomerPromises, usePromiseCount, usePromises, type PromiseItem } from '../api/promises';
 import { AttemptBadge, PromiseChain, PROMISE_TONE } from '../components/promise-chain';
 import type { FollowUpOf } from '../components/create-promise-dialog';
-import { FilterChip } from '@/shared/ui/primitives';
+import { FilterChip, Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/primitives';
+import { useBrokenPromiseCount } from '@/shared/api/promise-broken';
+import { BrokenList } from '../components/broken-list';
+import { PROMISE_TABS, tabOf, type PromiseTab } from '../model/cycle';
 import { canCancel, chainOf, daysTo, isLate, needsFollowUp, paidRatio, STATUSES } from '../model/promise';
 import { CreatePromiseDialog } from '../components/create-promise-dialog';
 
 const TONE = PROMISE_TONE;
 
+/**
+ * FR-W-078 (owner request 2026-11-30): the Promises page has four tabs, each with its count: **Broken** (the
+ * broken-promise list, newest break first; the default) · **Today** (promised for today) · **Upcoming** (open, from
+ * tomorrow) · **All** (every promise with the period, staff, status and "no follow-up" filters). The tab is in the link
+ * (`tab=`); an old link with the All filters (dashboard numbers, bookmarks) opens All.
+ */
 export function PromisesPage() {
+  const { t } = useTranslation('promises');
+  useUi((s) => s.bnDigits);
+  const canManage = useCan('promise.create');
+  const url = useUrlState();
+  const tab = tabOf(url.params);
+  const today = todayDhaka();
+  const tomorrow = addDays(today, 1);
+  const broken = useBrokenPromiseCount();
+  const todayN = usePromiseCount({ date: today });
+  const upcomingN = usePromiseCount({ from: tomorrow, status: 'open' });
+  const [createOpen, setCreateOpen] = useState(false);
+  const count = (c: { n: number; more: boolean } | number | undefined) =>
+    c == null ? null : typeof c === 'number' ? formatNumber(c) : `${formatNumber(c.n)}${c.more ? '+' : ''}`;
+  const counts: Record<PromiseTab, string | null> = { broken: count(broken), today: count(todayN), upcoming: count(upcomingN), all: null };
+  return (
+    <>
+      <PageHeader
+        title={t('title')}
+        print
+        actions={
+          canManage ? (
+            <Button variant="primary" onClick={() => setCreateOpen(true)}>
+              <Plus className="size-4" aria-hidden />
+              {t('create')}
+            </Button>
+          ) : undefined
+        }
+      >
+        <span>{t('subtitle')}</span>
+      </PageHeader>
+      <Tabs value={tab} onValueChange={(v) => url.set({ tab: v, page: null, size: null, cursor: null, drawer: null, customer: null })}>
+        <TabsList className="mb-4" aria-label={t('tabs.label')}>
+          {PROMISE_TABS.map((k) => (
+            <TabsTrigger key={k} value={k} data-testid={`promise-tab-${k}`}>
+              {t(`tabs.${k}`)}
+              {counts[k] != null && (
+                <span className={cn('tabular rounded-full px-1.5 text-xs', k === 'broken' && broken ? 'bg-danger-bg text-danger' : 'bg-surface-hover text-fg-secondary')}>{counts[k]}</span>
+              )}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value="broken"><BrokenList /></TabsContent>
+        <TabsContent value="today"><PromiseList mode="today" /></TabsContent>
+        <TabsContent value="upcoming"><PromiseList mode="upcoming" /></TabsContent>
+        <TabsContent value="all"><PromiseList mode="all" /></TabsContent>
+      </Tabs>
+      <CreatePromiseDialog open={createOpen} onOpenChange={setCreateOpen} />
+    </>
+  );
+}
+
+/** One promise list: `all` with every filter, `today` (promised for today) and `upcoming` (open, from tomorrow). */
+function PromiseList({ mode }: { mode: 'all' | 'today' | 'upcoming' }) {
   const { t } = useTranslation('promises');
   const locale = useUi((s) => s.locale);
   useUi((s) => s.bnDigits);
@@ -46,7 +108,12 @@ export function PromisesPage() {
   const cursor = url.get('cursor');
   const [limit, setLimit] = useState(25);
   const pager = useCursorPager(cursor, (c) => url.set({ cursor: c }));
-  const q = usePromises({ from: range.from || undefined, to: range.to || undefined, createdBy: staff || undefined, brokenWithoutFollowUp: noFollow ? 'true' : undefined, status: status || undefined, cursor: cursor || undefined, limit });
+  const fixed = mode === 'today' ? { date: today } : mode === 'upcoming' ? { from: addDays(today, 1), status: 'open' as const } : null;
+  const q = usePromises(
+    fixed
+      ? { ...fixed, createdBy: staff || undefined, cursor: cursor || undefined, limit }
+      : { from: range.from || undefined, to: range.to || undefined, createdBy: staff || undefined, brokenWithoutFollowUp: noFollow ? 'true' : undefined, status: status || undefined, cursor: cursor || undefined, limit },
+  );
   const openId = url.get('drawer');
   const inList = q.data?.items.find((p) => p.id === openId) ?? null;
   // a chain step can be a promise outside this page of the list: it is found among the customer's promises
@@ -62,7 +129,6 @@ export function PromisesPage() {
     open ? { id: p.id!, customerId: open.customerId, customerName: pickText(open.customer?.name, locale), promisedDate: p.promisedDate, promisedAmountPoisha: p.promisedAmountPoisha, paidTowardsPoisha: p.paidTowardsPoisha, attempt: p.attempt, erpPlanId: p.erpPlanId } : null;
   const [cancelOpen, setCancelOpen] = useState(false);
   const cancel = useCancelPromise();
-  const [createOpen, setCreateOpen] = useState(false);
 
   const when = (p: PromiseItem) => {
     const d = daysTo(p.promisedDate, today);
@@ -124,36 +190,23 @@ export function PromisesPage() {
 
   return (
     <>
-      <PageHeader
-        title={t('title')}
-        print
-        actions={
-          canManage ? (
-            <Button variant="primary" onClick={() => setCreateOpen(true)}>
-              <Plus className="size-4" aria-hidden />
-              {t('create')}
-            </Button>
-          ) : undefined
-        }
-      >
-        <span>{t('subtitle')}</span>
-      </PageHeader>
-
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <DateRangeFilter value={range} onChange={(c, r) => (pager.reset(), range.set(c, r))} label={t('when')} />
+        {mode === 'all' ? <DateRangeFilter value={range} onChange={(c, r) => (pager.reset(), range.set(c, r))} label={t('when')} /> : <p className="text-sm text-fg-secondary">{t(`tabs.${mode}Hint`)}</p>}
         <div className="flex flex-wrap items-center gap-2">
-          <FilterChip selected={noFollow} onClick={() => (pager.reset(), url.set({ nofollow: noFollow ? null : '1', cursor: null }))}>{t('followUp.filter')}</FilterChip>
+          {mode === 'all' && <FilterChip selected={noFollow} onClick={() => (pager.reset(), url.set({ nofollow: noFollow ? null : '1', cursor: null }))}>{t('followUp.filter')}</FilterChip>}
           <StaffSelect value={staff} onChange={(id) => (pager.reset(), url.set({ staff: id, cursor: null }))} label={t('col.madeBy')} />
-          <Select aria-label={t('col.status')} value={status} onChange={(e) => (pager.reset(), url.set({ status: e.target.value || null, cursor: null }))} className="h-9 sm:w-52">
-            <option value="">{t('allStatus')}</option>
-            {STATUSES.map((s) => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
-          </Select>
+          {mode === 'all' && (
+            <Select aria-label={t('col.status')} value={status} onChange={(e) => (pager.reset(), url.set({ status: e.target.value || null, cursor: null }))} className="h-9 sm:w-52">
+              <option value="">{t('allStatus')}</option>
+              {STATUSES.map((s) => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
+            </Select>
+          )}
         </div>
       </div>
 
       <DataTable
-        tableId="promises"
-        caption={t('title')}
+        tableId={`promises-${mode}`}
+        caption={t(`tabs.${mode}`)}
         columns={columns}
         rows={q.data?.items}
         rowKey={(p) => p.id ?? p.clientId}
@@ -228,7 +281,6 @@ export function PromisesPage() {
         )}
       </Drawer>
 
-      <CreatePromiseDialog open={createOpen} onOpenChange={setCreateOpen} />
       <CreatePromiseDialog
         open={!!follow}
         onOpenChange={(o) => !o && setFollow(null)}

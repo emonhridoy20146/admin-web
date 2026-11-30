@@ -98,7 +98,7 @@ export function PopoverContent({ className, align = 'end', ...p }: PopoverP.Popo
   );
 }
 
-export function FilterChip({ selected, onClick, children, count }: { selected: boolean; onClick: () => void; children: React.ReactNode; count?: number }) {
+export function FilterChip({ selected, onClick, children, count }: { selected: boolean; onClick: () => void; children: React.ReactNode; count?: number | string }) {
   return (
     <button
       type="button"

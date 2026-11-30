@@ -304,6 +304,50 @@ function mockActivity(c: db.MockCustomer): Pick<S['CustomerListItem'], 'activity
   };
 }
 
+/**
+ * 1.54.0 (FR-PRM-007, ADR-072): where the customer stands with promises, as field-api works it out. The latest promise
+ * that is not cancelled or superseded (an open one wins: a new promise replaces the open one) gives the state; payments
+ * are ERP payments (not removed, not of a returned invoice) and field collections not in the ERP yet.
+ */
+export function mockPromiseCycle(c: db.MockCustomer): S['CustomerPromiseCycle'] {
+  const today = db.today();
+  const month = today.slice(0, 7);
+  const id = c.item.id;
+  const mine = db.promises.filter((p) => p.row.customerId === id || p.row.customer?.id === id).map((p) => p.row);
+  const live = mine.filter((p) => p.status !== 'cancelled' && p.status !== 'superseded').sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open') || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+  const pays = [
+    ...(c.detail.payments ?? []).filter((p) => !p.reversed && !p.returned).map((p) => ({ date: p.date ?? '', amount: p.amountPoisha ?? 0 })),
+    ...db.collections.filter((x) => x.customer?.id === id && ['received', 'posting', 'posting_failed', 'conflict'].includes(x.status ?? '')).map((x) => ({ date: db.dhakaDate(x.recordedAt ?? ''), amount: x.amountPoisha ?? 0 })),
+  ];
+  const due = mine.filter((p) => (p.promisedDate ?? '').startsWith(month));
+  const monthStats = {
+    month,
+    made: mine.filter((p) => (p.createdDate ?? db.dhakaDate(p.createdAt ?? '')).startsWith(month) && p.status !== 'cancelled').length,
+    kept: due.filter((p) => p.status === 'kept').length,
+    partial: due.filter((p) => p.status === 'partially_kept').length,
+    broken: due.filter((p) => p.status === 'broken').length,
+  };
+  const breakCount = mine.filter((p) => p.status === 'broken' || p.status === 'partially_kept').length;
+  const l = live[0];
+  if (!l) return { state: 'none', resolvedBy: null, brokenDate: null, daysSinceBroken: null, breakCount, paidAfterLatestPromise: false, latest: null, month: monthStats };
+  const made = l.createdDate ?? db.dhakaDate(l.createdAt ?? '');
+  const since = pays.filter((p) => p.date >= made);
+  const after = pays.filter((p) => p.date > l.promisedDate);
+  const paidUp = since.reduce((n, p) => n + p.amount, 0) >= l.promisedAmountPoisha;
+  const [state, resolvedBy]: [S['CustomerPromiseCycle']['state'], 'kept' | 'paid' | null] =
+    l.status === 'kept' ? ['resolved', 'kept']
+      : l.status === 'broken' ? (after.length ? ['resolved', 'paid'] : ['broken', null])
+        : l.status === 'partially_kept' ? (paidUp ? ['resolved', 'paid'] : ['partial', null])
+          : ['open', null];
+  const brokenDate = state === 'broken' || state === 'partial' ? l.promisedDate : null;
+  const daysSinceBroken = brokenDate ? Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${brokenDate}T00:00:00Z`)) / 86_400_000)) : null;
+  return {
+    state, resolvedBy, brokenDate, daysSinceBroken, breakCount, paidAfterLatestPromise: since.length > 0,
+    latest: { id: l.id!, status: l.status!, createdDate: made, promisedDate: l.promisedDate, promisedAmountPoisha: l.promisedAmountPoisha, paidTowardsPoisha: l.paidTowardsPoisha ?? 0, createdBy: l.createdBy, createdByName: l.createdByName ?? l.owner?.name },
+    month: monthStats,
+  };
+}
+
 /** FR-CASH-007/008: one cash collection as the server lists it, with the promise it was collected against (1.30.0). */
 function mockCashLine(c: S['Collection']): S['CashInHandItem'] {
   const day = db.dhakaDate(c.recordedAt ?? '');
@@ -634,7 +678,7 @@ export const handlers = [
     const inBox = db.customers
       .filter((c) => sc.includes(c.branchId) && c.item.location?.status === 'ok')
       .filter((c) => c.item.location!.lat! >= minLat && c.item.location!.lat! <= maxLat && c.item.location!.lng! >= minLng && c.item.location!.lng! <= maxLng)
-      .filter((c) => !filter.length || filter.some((f) => c.item.badges?.includes(f as never)))
+      .filter((c) => !filter.length || filter.some((f) => (f === 'promise_broken' ? ['broken', 'partial'].includes(mockPromiseCycle(c).state) : c.item.badges?.includes(f as never))))
       .filter(payFilter(url));
     if (zoom < 13) {
       const cell = 360 / 2 ** (zoom + 2);
@@ -655,7 +699,7 @@ export const handlers = [
     }
     return HttpResponse.json({
       clusters: [],
-      pins: inBox.slice(0, 2000).map((c) => ({ id: c.item.id, lat: c.item.location!.lat!, lng: c.item.location!.lng!, status: worst(c.item.badges) as S['CustomerStatus'], name: (request.headers.get('Accept-Language') === 'bn' ? c.item.name?.bn : c.item.name?.en) ?? '', outstandingPoisha: c.item.totalOutstandingPoisha, tagged: c.item.tag?.state === 'tagged', tag: tagSummary(c.item.tag), payState: c.item.payState, missedCount: c.item.missedCount, returnedInvoiceCount: c.item.returnedInvoiceCount ?? 0, onlyReturned: !!c.item.onlyReturned })),
+      pins: inBox.slice(0, 2000).map((c) => ({ id: c.item.id, lat: c.item.location!.lat!, lng: c.item.location!.lng!, status: worst(c.item.badges) as S['CustomerStatus'], name: (request.headers.get('Accept-Language') === 'bn' ? c.item.name?.bn : c.item.name?.en) ?? '', outstandingPoisha: c.item.totalOutstandingPoisha, tagged: c.item.tag?.state === 'tagged', tag: tagSummary(c.item.tag), payState: c.item.payState, missedCount: c.item.missedCount, returnedInvoiceCount: c.item.returnedInvoiceCount ?? 0, onlyReturned: !!c.item.onlyReturned, promiseState: mockPromiseCycle(c).state })),
     });
   })),
   http.get(`${BASE}/location-proposals`, authed(({ ctx, url }) => {
@@ -865,6 +909,11 @@ export const handlers = [
     if (deny) return deny;
     const sc = scope(ctx, url);
     const g = (k: string) => url.searchParams.get(k);
+    // 1.54.0: a customer outside the caller's customer scope is 404 (was an empty page)
+    if (g('customerId')) {
+      const c = db.customerById(g('customerId')!);
+      if (!c || !custBranchOk(ctx, c)) return problem(404, 'NOT_FOUND', 'Customer not found');
+    }
     const date = g('date');
     const from = date ?? g('from');
     const to = date ?? g('to');
@@ -878,7 +927,8 @@ export const handlers = [
       .filter((p) => !g('followUpOf') || p.followUpOf === g('followUpOf'))
       .filter((p) => g('brokenWithoutFollowUp') !== 'true' || ((p.status === 'broken' || p.status === 'partially_kept') && !p.followUpId))
       .filter((p) => !g('customerId') || p.customerId === g('customerId'))
-      .sort((a, b) => (a.promisedDate === b.promisedDate ? (a.id! < b.id! ? -1 : 1) : a.promisedDate < b.promisedDate ? -1 : 1));
+      // 1.54.0 (FR-PRM-007): one customer's history is newest first by creation; otherwise by promised date
+      .sort((a, b) => (g('customerId') ? (b.createdAt ?? '').localeCompare(a.createdAt ?? '') || (a.id! < b.id! ? 1 : -1) : a.promisedDate === b.promisedDate ? (a.id! < b.id! ? -1 : 1) : a.promisedDate < b.promisedDate ? -1 : 1));
     const pg = page(all, url);
     return HttpResponse.json({ items: pg.items, nextCursor: pg.nextCursor });
   })),
@@ -903,7 +953,7 @@ export const handlers = [
     const me = { id: ctx.user.id!, name: ctx.user.name?.en ?? '' };
     const row: S['PromiseListItem'] = {
       id, clientId: b.clientId, customerId: b.customerId, erpPlanId: b.erpPlanId, promisedDate: b.promisedDate, promisedAmountPoisha: b.promisedAmountPoisha, note: b.note, status: 'open',
-      ownerId: c.item.assignee?.id, owner: { id: c.item.assignee?.id, name: c.item.assignee?.name }, createdBy: me.id, createdByName: me.name, paidTowardsPoisha: 0, createdAt: new Date().toISOString(),
+      ownerId: c.item.assignee?.id, owner: { id: c.item.assignee?.id, name: c.item.assignee?.name }, createdBy: me.id, createdByName: me.name, paidTowardsPoisha: 0, createdAt: new Date().toISOString(), createdDate: db.today(),
       customer: { id: c.item.id, name: c.item.name, code: c.item.code ?? undefined }, followUpOf: prev?.row.id ?? undefined, followUpId: null, attempt: prev ? (prev.row.attempt ?? 1) + 1 : 1, chainRootId: prev?.row.chainRootId ?? id,
     };
     if (prev) prev.row.followUpId = id;
@@ -935,6 +985,11 @@ export const handlers = [
     if (deny) return deny;
     const sc = scope(ctx, url);
     const g = (k: string) => url.searchParams.get(k);
+    // 1.54.0: a customer outside the caller's customer scope is 404 (was an empty page)
+    if (g('customerId')) {
+      const c = db.customerById(g('customerId')!);
+      if (!c || !custBranchOk(ctx, c)) return problem(404, 'NOT_FOUND', 'Customer not found');
+    }
     const date = g('date');
     const from = date ?? g('from');
     const to = date ?? g('to');
@@ -1405,11 +1460,15 @@ export const handlers = [
         const b = c.item.badges ?? [];
         if (f === 'no_location') return c.item.location?.status !== 'ok';
         if (f === 'unassigned') return !c.item.assignee?.id;
+        // 1.54.0: latest promise broken or partly kept and not paid since
+        if (f === 'promise_broken') return ['broken', 'partial'].includes(mockPromiseCycle(c).state);
         return b.includes(f as S['CustomerStatus']);
       });
     }
-    const sort = url.searchParams.get('sort') ?? '-daysOverdue';
+    // 1.54.0: newest break first is the default of the broken list
+    const sort = url.searchParams.get('sort') ?? (filters.includes('promise_broken') ? '-promiseBrokenDate' : '-daysOverdue');
     const key: Record<string, (c: db.MockCustomer) => number | string> = {
+      '-promiseBrokenDate': (c) => { const d = mockPromiseCycle(c).brokenDate; return d ? -Date.parse(`${d}T00:00:00Z`) : Infinity; },
       '-daysOverdue': (c) => -(c.item.daysOverdue ?? 0), name: (c) => c.item.name?.en ?? '', '-totalOutstanding': (c) => -(c.item.totalOutstandingPoisha ?? 0), nextDueDate: (c) => c.item.nextDueDate ?? '9999',
     };
     const k = key[sort] ?? key['-daysOverdue']!;
@@ -1417,7 +1476,7 @@ export const handlers = [
     // 1.46.0: limit up to 1000 and a 0-based `offset` that wins over the cursor
     const off = url.searchParams.get('offset');
     const lim = Math.min(1000, Math.max(1, Number(url.searchParams.get('limit') ?? 50) || 50));
-    const rows = all.map((c) => ({ ...c.item, ...mockActivity(c) }));
+    const rows = all.map((c) => ({ ...c.item, ...mockActivity(c), promiseCycle: mockPromiseCycle(c) }));
     const p = off != null
       ? { items: rows.slice(Number(off), Number(off) + lim), nextCursor: Number(off) + lim < rows.length ? btoa(`o:${Number(off) + lim}`) : null, total: rows.length }
       : page(rows, url);
@@ -1436,7 +1495,7 @@ export const handlers = [
     if (!c || !custBranchOk(ctx, c)) return problem(404, 'NOT_FOUND', 'Customer not found');
     recomputeCustomer(c);
     const recentPromises = db.promises.filter((p) => p.row.customerId === c.item.id).map((p) => p.row).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')).slice(0, 20);
-    return HttpResponse.json({ ...c.detail, ...mockActivity(c), recentPromises }, { headers: { ETag: `"${c.detail.version}"` } });
+    return HttpResponse.json({ ...c.detail, ...mockActivity(c), promiseCycle: mockPromiseCycle(c), recentPromises }, { headers: { ETag: `"${c.detail.version}"` } });
   })),
   http.post(`${BASE}/customers/:id/refresh`, authed(({ params }) => {
     const c = db.customerById(params.id!)!;
@@ -1985,7 +2044,7 @@ export const handlers = [
     const cs = db.customers
       .filter((c) => sc.includes(c.branchId) && (`${c.item.name?.bn} ${c.item.name?.en} ${c.item.code} ${c.item.phone}`.toLowerCase().includes(q) || byInvoice(c)))
       .slice(0, 6)
-      .map((c) => ({ type: 'customer', id: c.item.id, title: `${c.item.name?.bn} · ${c.item.name?.en}`, subtitle: `${c.item.code} · ${c.item.phone}`, tag: tagSummary(c.item.tag), returnedInvoiceCount: c.item.returnedInvoiceCount ?? 0, onlyReturned: !!c.item.onlyReturned }));
+      .map((c) => ({ type: 'customer', id: c.item.id, title: `${c.item.name?.bn} · ${c.item.name?.en}`, subtitle: `${c.item.code} · ${c.item.phone}`, tag: tagSummary(c.item.tag), returnedInvoiceCount: c.item.returnedInvoiceCount ?? 0, onlyReturned: !!c.item.onlyReturned, promiseState: mockPromiseCycle(c).state }));
     const us = db.users.filter((u) => u.branchIds?.some((b) => sc.includes(b)) && `${u.name?.bn} ${u.name?.en} ${u.employeeCode}`.toLowerCase().includes(q)).slice(0, 4).map((u) => ({ type: 'user', id: u.id, title: `${u.name?.bn} · ${u.name?.en}`, subtitle: `${u.employeeCode} · ${u.role}` }));
     const rs = db.collections.filter((c) => c.receiptNo?.toLowerCase().includes(q)).slice(0, 4).map((c) => ({ type: 'receipt', id: c.id, title: c.receiptNo, subtitle: `${c.customer?.name?.en}` }));
     return HttpResponse.json([...cs, ...us, ...rs]);
@@ -2501,6 +2560,8 @@ function overview145(sc: string[], url: URL, col: S['Collection'][], staffIn: db
       broken: { count: cnt('broken'), link: L('/promises', { from, to, status: 'broken' }) },
       keptRate: decided ? Math.round((cnt('kept') / decided) * 100) / 100 : null, brokenRate: decided ? Math.round((cnt('broken') / decided) * 100) / 100 : null,
       brokenWithoutFollowUp: { count: noFollow.length, link: L('/promises', { from, to, brokenWithoutFollowUp: 'true' }) },
+      // 1.54.0: customers in the broken list now, whatever the range
+      customersPromiseBroken: { count: cust.filter((c) => ['broken', 'partial'].includes(mockPromiseCycle(c).state)).length, link: L('/customers', { filter: 'promise_broken' }) },
     },
     overdueCustomers: { amountPoisha: overdue.reduce((s, c) => s + (c.item.overduePoisha ?? 0), 0), count: overdue.length, link: L('/customers', { filter: 'overdue' }) },
     payStates: (['bad', 'missed_many', 'missed_one', 'due_today', 'on_track', 'paid_off'] as const).map((ps) => ({ payState: ps, count: cust.filter((c) => (c.item.payState ?? 'on_track') === ps).length, link: L('/customers', { payState: ps }) })),

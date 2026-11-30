@@ -11,26 +11,45 @@ export type Activity = components['schemas']['CustomerActivity'];
  *  - promise: `broken` (one broke this month, none open) | `open` (a promise is waiting) | `kept` | null
  *  - pin:     true when the customer has a usable map pin
  * `known` is false on a server before 1.24.0 (no `activity`): the marks are then left out instead of saying "not done".
+ *
+ * FR-W-078 (contract 1.54.0): with `promiseCycle` the promise mark follows the customer's latest promise, carried over
+ * months: `open`, `broken`, `partial` (partly kept, rest unpaid), `kept` / `resolved` (paid after it broke). Money paid
+ * earlier this month while a NEW promise is open (`paidBeforePromise`) must not look done: the paid mark is muted and
+ * the open promise leads.
  */
 export interface WorkMarks {
   known: boolean;
   visit: 'today' | 'month' | null;
   paid: 'paid' | 'pending' | null;
-  promise: 'open' | 'broken' | 'kept' | null;
+  /** paid this month, but before the open promise was made (the promise is still open) */
+  paidBeforePromise: boolean;
+  promise: 'open' | 'broken' | 'partial' | 'kept' | 'resolved' | null;
   pin: boolean;
 }
 
 export const hasPin = (c: Pick<Item, 'location'>): boolean => (c.location?.status === 'ok' || c.location?.status === 'overridden') && c.location.lat != null;
 
-export function workMarks(c: Pick<Item, 'activity' | 'openPromise' | 'location'>): WorkMarks {
+function promiseOf(c: Pick<Item, 'activity' | 'openPromise' | 'promiseCycle'>): WorkMarks['promise'] {
+  const cy = c.promiseCycle;
+  if (cy && cy.state !== 'none') return cy.state === 'resolved' ? (cy.resolvedBy === 'paid' ? 'resolved' : 'kept') : cy.state;
+  const a = c.activity;
+  if (c.openPromise) return 'open';
+  if (!a) return null;
+  return a.promisesBroken > 0 ? 'broken' : a.promisesKept > 0 ? 'kept' : null;
+}
+
+export function workMarks(c: Pick<Item, 'activity' | 'openPromise' | 'location' | 'promiseCycle'>): WorkMarks {
   const a = c.activity;
   const pin = hasPin(c);
-  if (!a) return { known: false, visit: null, paid: null, promise: c.openPromise ? 'open' : null, pin };
+  const promise = promiseOf(c);
+  if (!a) return { known: false, visit: null, paid: null, paidBeforePromise: false, promise, pin };
+  const paid = a.paidPoisha > 0 ? 'paid' : a.pendingPoisha > 0 ? 'pending' : null;
   return {
     known: true,
     visit: a.visitedToday ? 'today' : a.visitCount > 0 ? 'month' : null,
-    paid: a.paidPoisha > 0 ? 'paid' : a.pendingPoisha > 0 ? 'pending' : null,
-    promise: c.openPromise ? 'open' : a.promisesBroken > 0 ? 'broken' : a.promisesKept > 0 ? 'kept' : null,
+    paid,
+    paidBeforePromise: !!paid && c.promiseCycle?.state === 'open' && !c.promiseCycle.paidAfterLatestPromise,
+    promise,
     pin,
   };
 }

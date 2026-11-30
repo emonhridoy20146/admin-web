@@ -6,7 +6,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, CircleCheck, Footprints, Handshake, ShieldCheck, Siren, Trophy, UserRoundCheck, UserRoundSearch, Users, Wallet } from 'lucide-react';
+import { ArrowRight, CircleCheck, Footprints, Handshake, HeartCrack, ShieldCheck, Siren, Trophy, UserRoundCheck, UserRoundSearch, Users, Wallet } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { formatMoneyCompact, formatNumber, formatPercent } from '@/shared/lib/format';
 import type { components } from '@/shared/api/schema';
@@ -164,6 +164,15 @@ export function PromiseOutcomeCard({ d, loading, className }: { d?: Overview; lo
                 </li>
               ))}
             </ul>
+            {/* FR-W-078 (contract 1.54.0): customers in the broken-promise list now, whatever the period; opens that list */}
+            {p?.customersPromiseBroken && (
+              <Link href="/promises/?tab=broken" data-testid="dash-promise-broken" className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 py-2 text-sm hover:bg-surface-hover">
+                <HeartCrack className="size-4 shrink-0 text-danger" aria-hidden />
+                <span className="flex-1 font-medium text-fg">{t('period.customersBroken')}</span>
+                <span className="tabular text-lg font-semibold text-danger">{formatNumber(p.customersPromiseBroken.count)}</span>
+                <ArrowRight className="size-4 text-fg-tertiary rtl:rotate-180" aria-hidden />
+              </Link>
+            )}
             {(p?.brokenWithoutFollowUp?.count ?? 0) > 0 && (
               <Link href={pageHref(p!.brokenWithoutFollowUp!.link, '/promises/?nofollow=1')} className="flex items-center gap-2 rounded-md border border-danger/30 bg-danger-bg px-3 py-2 text-sm font-medium text-danger hover:opacity-90">
                 <Handshake className="size-4 shrink-0" aria-hidden />
