@@ -7,7 +7,7 @@
 - **Override** (attendance.override; `PUT /attendance/days/{userId}/{date}/override`): from the day list row, the day drawer and the month matrix cell menu ("Open the day" / "Override"). `ReasonDialog` with "New status" (absent, present, half day, leave, holiday, weekly off; "Auto (override তুলে দিন)" while an override is in force), required reason ≥ 5, and a sentence naming the staff member, the date and the result; not optimistic; days, month summary, events and history reload.
 - **Admin override** badge (`att_overridden`, colour + icon + label, reason as title) on the day list; matrix cell ring + person-cog corner mark + screen-reader text, reason in the tooltip, legend entry.
 - **Day drawer panel** above the punches: counted as, reason, by and when, ERP state (`erpSync`: `erp_sync_pending` / `_synced` / `_refused` with the ERP code in words and its message; "not linked to an ERP employee yet"), every change (`GET …/override` for holders of the permission, else the day's `overrideHistory`).
-- Counts: the day KPI "worked" uses `countedPresent`; the matrix's half days add `manualHalfDays` as "(n by admin)", outside the late deduction.
+- Counts: the day KPI "worked" uses `countedPresent`; the matrix shows `manualHalfDays` beside the late half days as "(+n by admin)", outside the late deduction.
 - Errors: 422 `FUTURE_DATE`, 422 `CANNOT_OVERRIDE_OWN_ATTENDANCE`, 409 `INVALID_STATE` `LOCKED` → `common:errors.ATT_OVERRIDE_*` in bn / en, requestId kept.
 - ERP HR data (`/admin/hr`): problems of kind `override` ("Admin override").
 - Shared: `ReasonDialog` optional `codeLabel`; `STATUS` gains `att_overridden`, `erp_sync_pending`, `erp_sync_synced`, `erp_sync_refused`.

@@ -448,6 +448,6 @@
     "tip": "Admin override: {{reason}}",
     "openDay": "Open the day",
     "cell": "{{name}}, {{date}}: {{status}}",
-    "manualHalf": "{{n}} by admin"
+    "manualHalf": "+{{n}} by admin"
   }
 }

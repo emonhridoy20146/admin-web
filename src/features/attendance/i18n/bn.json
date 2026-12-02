@@ -448,6 +448,6 @@
     "tip": "অ্যাডমিন পরিবর্তন: {{reason}}",
     "openDay": "দিনটি দেখুন",
     "cell": "{{name}}, {{date}}: {{status}}",
-    "manualHalf": "অ্যাডমিন {{n}}"
+    "manualHalf": "+{{n}} অ্যাডমিন"
   }
 }

@@ -143,9 +143,9 @@ export function MonthMatrix({ staff, days, byUser, summary, rules, today, onPick
                     )}
                   </td>
                   <td className={cn('tabular border-b border-line px-2.5 py-1.5 text-end group-last:border-0', lt.big > 0 && 'font-medium text-st-overdue')} data-testid="big-lates">{lt.big > 0 ? formatNumber(lt.big) : '—'}</td>
-                  <td className={cn('tabular border-b border-line px-2.5 py-1.5 text-end whitespace-nowrap group-last:border-0', lt.halfDays + lt.manualHalfDays > 0 && 'font-medium text-danger')} data-testid="half-days">
-                    {lt.halfDays + lt.manualHalfDays > 0 ? formatNumber(lt.halfDays + lt.manualHalfDays) : '—'}
-                    {/* FR-W-082 (1.60.0): half days an admin set are counted here too, said apart (not a late, not in the late deduction) */}
+                  <td className={cn('tabular border-b border-line px-2.5 py-1.5 text-end whitespace-nowrap group-last:border-0', lt.halfDays > 0 && 'font-medium text-danger')} data-testid="half-days">
+                    {lt.halfDays > 0 ? formatNumber(lt.halfDays) : '—'}
+                    {/* FR-W-082 (1.60.0): half days an admin set are said beside the late half days (not a late, not in the late deduction) */}
                     {lt.manualHalfDays > 0 && <>{' '}<span className="text-xs font-normal text-fg-tertiary" data-testid="manual-half-days">({t('override.manualHalf', { n: formatNumber(lt.manualHalfDays) })})</span></>}
                   </td>
                   <td className={cn('tabular border-b border-line px-2.5 py-1.5 text-end whitespace-nowrap group-last:border-0', lt.deductionDays > 0 && 'font-medium text-danger')} data-testid="late-deduction">
