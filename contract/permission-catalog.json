@@ -642,6 +642,20 @@
     }
   },
   {
+    "key": "payroll.view",
+    "module": "hr",
+    "description": "View staff payslips and salary advances from the ERP (in scope; own payslip is self-service; owner 2026-11-30: may also be granted to area managers)",
+    "added": false,
+    "reserved": false,
+    "defaults": {
+      "super_admin": true,
+      "area_manager": false,
+      "branch_manager": false,
+      "field_staff": false,
+      "viewer": false
+    }
+  },
+  {
     "key": "report.export",
     "module": "reports",
     "description": "Export reports (CSV/XLSX/PDF)",

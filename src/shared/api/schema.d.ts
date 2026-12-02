@@ -3395,10 +3395,506 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/hr/me/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.59.0 (FR-HR-002, ADR-077). attendance.record. The caller's own days and month summary as the ERP
+         *     HR attendance v2 decided them (late kind, half day, off-day duty, overtime, deduction days). `source: erp` when
+         *     setting `erp.hrSync` is on and the caller is linked to an ERP employee; otherwise, or when the ERP cannot be
+         *     reached and nothing is cached, `source: local` with FOS's own derivation (the same numbers as
+         *     GET /attendance/me/month) and `reason`. `erpFetchedAt` = when the ERP answered; `stale: true` = the ERP could
+         *     not be reached now and this is its last answer. Bad `month` → 400.
+         */
+        get: operations["hrMyAttendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hr/users/{id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Added in 1.59.0 (FR-HR-002). attendance.view. One staff member's month as GET /hr/me/attendance. Out of scope → 404. */
+        get: operations["hrUserAttendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hr/me/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.59.0 (FR-HR-002). attendance.record. The caller's shift, weekly off days (0 = Sunday … 6 = Saturday)
+         *     and the holidays of the month. From the ERP (`source: erp`, shift id `erp:<id>`) when `erp.hrSync` is on and the
+         *     caller is linked; else FOS's own shift and holidays (`source: local`, as GET /attendance/me/shift). The sync
+         *     entity `hr_schedule` (id = user id) tells the phone to reload it.
+         */
+        get: operations["hrMySchedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hr/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Added in 1.59.0 (FR-HR-002). attendance.manage. The ERP's shift and weekly-off rules (per branch or per employee, with the FOS branch id where known), the ERP default shift and the holidays of `year` (default this year). 403 FEATURE_DISABLED while `erp.hrSync` is off; 503 ERP_UNAVAILABLE when the ERP cannot be reached and nothing is cached. */
+        get: operations["hrSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hr/users/{id}/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Added in 1.59.0 (FR-HR-002). attendance.manage. The shift and weekly off days that apply to a person in the ERP (own rule, else branch rule, else ERP default) and their off-day duty rate, read from the ERP now. 403 FEATURE_DISABLED while `erp.hrSync` is off; 409 INVALID_STATE `details.reason: NOT_LINKED_TO_ERP` without an ERP employee; out of scope → 404; 503 ERP_UNAVAILABLE. */
+        get: operations["hrUserRules"];
+        /**
+         * @description Added in 1.59.0 (FR-HR-002). attendance.manage. Sets the person's own ERP rules (proxied; the ERP stores them):
+         *     `shift` { start, end "HH:MM", graceMin? } or null (removes the person's own shift: the branch rule or the ERP
+         *     default applies again), `weeklyOffs` (0 = Sunday … 6 = Saturday) or null (removes the override),
+         *     `offDayDutyRate` (decimal string) or null (ERP default). Send at least one. Audited (`hr.rules_set`). The ERP
+         *     refusing it → 422 BUSINESS_RULE `ERP_REJECTED` (`details.erpCode`, `details.message`). Other errors as GET.
+         */
+        put: operations["hrSetUserRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hr/me/off-day-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Added in 1.59.0 (FR-HR-003). attendance.record. The caller's off-day plans of a month from the ERP, each with whether it can still be changed (`editable`, window `opensAt`..`closesAt`). 403 FEATURE_DISABLED while `erp.hrSync` is off; 409 NOT_LINKED_TO_ERP; 503 ERP_UNAVAILABLE. */
+        get: operations["hrMyOffDayPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hr/me/off-day-plans/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description Added in 1.59.0 (FR-HR-003). attendance.record. The caller says whether they will work (`work`) or stay off
+         *     (`off`) on an off day. Allowed from 00:00 Asia/Dhaka two days before the date until 12:00 Asia/Dhaka on the
+         *     date; outside → 422 BUSINESS_RULE `OFF_DAY_PLAN_WINDOW` (`details.opensAt`, `details.closesAt`). Sent to the
+         *     ERP now; the ERP's own refusals → 422 `OFF_DAY_PLAN_WINDOW` (ERP `PLAN_WINDOW_CLOSED`) or `ERP_REJECTED` (`details.erpCode`, e.g. `NOT_OFF_DAY`); ERP down → 503. Audited (`hr.off_day_plan_set`).
+         */
+        put: operations["hrSetMyOffDayPlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.59.0 (FR-HR-004). Self-service (any signed-in user). The caller's payslip(s) of a month from the ERP
+         *     payroll v2 (components, attendance, deductions, additions, advance, net, paid, unpaid; empty until the ERP has
+         *     payroll for the month) and their salary advances with the balance still owed. The ERP computes every amount; FOS only converts
+         *     taka to poisha (CLAUDE.md §2.1). `linked: false` (no ERP employee) → no items. 403 FEATURE_DISABLED while
+         *     `erp.hrSync` is off; 503 ERP_UNAVAILABLE when the ERP cannot be reached and nothing is cached (else `stale`).
+         *     The sync entity `payslip` (id `<userId>:<YYYY-MM>`) tells the phone to reload it.
+         */
+        get: operations["myPayslips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/{id}/payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Added in 1.59.0 (FR-HR-004). payroll.view. A staff member's payslips and advances as GET /me/payslips. Out of scope → 404. */
+        get: operations["userPayslips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hr/me/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.59.0 (FR-HR-005). Self-service. The caller's monthly ERP sales and collection targets (totals) and
+         *     the sales and collections the ERP attributes to them, in total and per branch, with the ERP's achievement
+         *     percentages. Not the FOS daily targets (GET /targets/me, FR-COL-015), which stay as they are. 403 FEATURE_DISABLED while `erp.hrSync` is off; 503 ERP_UNAVAILABLE. Sync entity `hr_performance`.
+         */
+        get: operations["hrMyPerformance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hr/users/{id}/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Added in 1.59.0 (FR-HR-005). target.view. A staff member's ERP monthly target and achievement as GET /hr/me/performance. Out of scope → 404. */
+        get: operations["hrUserPerformance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hr/users/{id}/target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description Added in 1.59.0 (FR-HR-005). target.manage. Sets a person's monthly sales and collection targets in the ERP
+         *     (employee-targets; totals only, the ERP has no branch split; both null removes the target). Audited
+         *     (`hr.target_set`). Returns the performance after the change. 409 NOT_LINKED_TO_ERP; 422 `ERP_REJECTED`;
+         *     403 FEATURE_DISABLED while `erp.hrSync` is off; out of scope → 404; 503 ERP_UNAVAILABLE.
+         */
+        put: operations["hrSetUserTarget"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hr/data-quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.59.0 (FR-HR-001). report.view. For the admin data-quality page: field staff in scope with no ERP
+         *     employee (`unlinked`; their attendance waits and is sent once they are linked, with `waitingEvents` and the
+         *     oldest day), and attendance the ERP refused or that could not be sent for 24 h (`problems`, newest first, at
+         *     most 200). `hrSync` = whether setting `erp.hrSync` is on.
+         */
+        get: operations["hrDataQuality"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description 1.59.0 (FR-HR-002). One day as the ERP HR attendance v2 decided it (or FOS's own derivation when `source: local`). */
+        HrDay: {
+            /** Format: date */
+            businessDate: string;
+            /** @description ERP: present | half_day | absent | holiday | weekly_off | off_day_duty | pending | not_employed. With `source: local` (the HrAttendanceMonth) the FOS AttendanceDay status */
+            status: string;
+            /** @description ERP day kind (working, weekly_off, holiday …) */
+            dayKind: string | null;
+            holidayName: string | null;
+            /** @example 10:00 */
+            shiftStart: string | null;
+            /** @example 19:00 */
+            shiftEnd: string | null;
+            firstIn: string | null;
+            lastOut: string | null;
+            lateMin: number;
+            /** @enum {string} */
+            lateKind: "none" | "small" | "big";
+            halfDay: boolean;
+            /** @description Worked on a weekly off day or holiday */
+            offDayDuty: boolean;
+            overtimeMin: number;
+            /**
+             * @description The off-day plan for this day
+             * @enum {string|null}
+             */
+            planChoice: "work" | "off" | null;
+            /** @description ERP: app | manual | system | mixed | correction | none */
+            source: string | null;
+            corrected: boolean;
+            correction: {
+                reason: string | null;
+                byName: string | null;
+                at: string | null;
+            } | null;
+            /** @description The ERP payroll month is finalized; corrections are refused (LOCKED) */
+            locked: boolean;
+        };
+        /** @description 1.59.0 (FR-HR-002). The month as the ERP counts it. With `source: local` the pay fields (`payableDays`, `offDayDutyRate`, `offDayDutyPayPoisha`) are null. */
+        HrSummary: {
+            presentDays: number;
+            absentDays: number;
+            halfDays: number;
+            manualHalfDays: number;
+            holidays: number;
+            weeklyOffs: number;
+            offDayDuties: number;
+            pendingDays: number;
+            smallLates: number;
+            bigLates: number;
+            lateDeductionDays: number;
+            overtimeNormalMin: number;
+            overtimeOffDayMin: number;
+            overtimeDays: number;
+            payableDays: number | null;
+            /** @description As the ERP sends it, display only */
+            offDayDutyRate: string | null;
+            offDayDutyPayPoisha: number | null;
+            locked: boolean;
+        };
+        HrAttendanceMonth: {
+            /** @example 2026-11 */
+            month: string;
+            /** @enum {string} */
+            source: "erp" | "local";
+            /**
+             * @description Why `source` is local (null when erp)
+             * @enum {string|null}
+             */
+            reason: "hr_sync_off" | "not_linked" | "erp_hr_off" | "erp_unavailable" | null;
+            /** Format: date-time */
+            erpFetchedAt: string | null;
+            stale: boolean;
+            days: components["schemas"]["HrDay"][];
+            summary: components["schemas"]["HrSummary"] | null;
+        };
+        /** @description The shift that applies: the person's own ERP rule (`employee`), their branch's (`branch`), the ERP default (`default`), or FOS's own (`local`). */
+        HrShift: {
+            /** @enum {string} */
+            scope: "employee" | "branch" | "default" | "local";
+            /** @example 10:00 */
+            start: string;
+            /** @example 19:00 */
+            end: string;
+            graceMin: number | null;
+        };
+        HrSchedule: {
+            month: string;
+            /** @enum {string} */
+            source: "erp" | "local";
+            reason: string | null;
+            /** Format: date-time */
+            erpFetchedAt: string | null;
+            stale: boolean;
+            shift: components["schemas"]["HrShift"] | null;
+            weeklyOffs: number[];
+            /** @enum {string} */
+            weeklyOffsScope: "employee" | "branch" | "none" | "local";
+            holidays: {
+                /** Format: date */
+                date: string;
+                name: string;
+            }[];
+        };
+        HrRules: {
+            userId: string;
+            /** Format: date-time */
+            erpFetchedAt: string | null;
+            stale: boolean;
+            shift: components["schemas"]["HrShift"] | null;
+            weeklyOffs: number[];
+            /** @enum {string} */
+            weeklyOffsScope: "employee" | "branch" | "none";
+            /** @description ERP off-day duty rate as sent (display only) */
+            offDayDutyRate: string | null;
+            offDayDutyRateIsDefault: boolean;
+        };
+        HrOffDayPlan: {
+            /** Format: date */
+            date: string;
+            /** @enum {string} */
+            plan: "work" | "off";
+            chosenAt: string | null;
+            source: string | null;
+            editable: boolean;
+            /** Format: date-time */
+            opensAt: string;
+            /** Format: date-time */
+            closesAt: string;
+        };
+        /** @description 1.59.0 (FR-HR-004). One ERP payroll line. Every amount is the ERP's (poisha); FOS never recomputes it. */
+        HrPayslip: {
+            month: string;
+            /** @enum {string} */
+            status: "draft" | "finalized";
+            finalizedAt: string | null;
+            /** @description basic_salary, house_rent_allowance, medical_allowance, transport_allowance, mobile_allowance, other_allowance … */
+            components: {
+                key: string;
+                amountPoisha: number;
+            }[];
+            grossPoisha: number;
+            perDayRatePoisha: number;
+            attendance: {
+                daysInMonth: number;
+                notEmployedDays: number;
+                absentDays: number;
+                halfDays: number;
+                smallLates: number;
+                smallLateDeductionDays: number;
+                holidays: number;
+                weeklyOffs: number;
+                offDayDuties: number;
+                pendingDays: number;
+            };
+            deductions: {
+                absentPoisha: number;
+                halfDayPoisha: number;
+                latePoisha: number;
+                notEmployedPoisha: number;
+                totalPoisha: number;
+                appliedPoisha: number;
+                capped: boolean;
+            };
+            additions: {
+                offDayPayPoisha: number;
+                performanceBonusPoisha: number;
+                overtimeBonusPoisha: number;
+                totalPoisha: number;
+            };
+            advance: {
+                outstandingPoisha: number;
+                plannedPoisha: number;
+                deductionPoisha: number;
+                carriedForwardPoisha: number;
+            };
+            netPoisha: number;
+            paidPoisha: number;
+            unpaidPoisha: number;
+            updatedAt: string | null;
+        };
+        HrPayslips: {
+            month: string;
+            linked: boolean;
+            /** Format: date-time */
+            erpFetchedAt: string | null;
+            stale: boolean;
+            /** @description Empty when the ERP has no payroll for the month yet */
+            items: components["schemas"]["HrPayslip"][];
+            advances: {
+                outstandingPoisha: number;
+                advancedPoisha: number;
+                recoveredPoisha: number;
+                plannedNextDeductionPoisha: number;
+                items: {
+                    id: string;
+                    /** Format: date */
+                    date: string;
+                    amountPoisha: number;
+                    plannedMonthlyDeductionPoisha: number;
+                    notes: string | null;
+                }[];
+            };
+        };
+        /** @description 1.59.0 (FR-HR-005). ERP monthly sales and collection targets (totals only) and what the ERP attributes to the person, per branch. Percentages are the ERP's. */
+        HrPerformance: {
+            userId: string;
+            month: string;
+            linked: boolean;
+            /** Format: date-time */
+            erpFetchedAt: string | null;
+            stale: boolean;
+            salesTargetPoisha: number | null;
+            collectionTargetPoisha: number | null;
+            notes: string | null;
+            salesPoisha: number;
+            collectionsPoisha: number;
+            salesAchievementPct: number | null;
+            collectionAchievementPct: number | null;
+            branches: {
+                /** @description FOS branch id; null when FOS does not know the ERP branch */
+                branchId: string | null;
+                erpBranchId: string;
+                name: components["schemas"]["I18nText"] | null;
+                erpBranchName: string | null;
+                salesPoisha: number;
+                salesCount: number;
+                collectionsPoisha: number;
+            }[];
+        };
         /** @description 1.49.0 (ADR-067). Opaque; store it where the native service can read it; never log it. */
         TrackingToken: {
             /** @description Opaque, starts with `trk_`. Send as `Authorization: Tracking <token>` */
@@ -5914,8 +6410,11 @@ export interface components {
         };
         SyncChange: {
             seq?: number;
-            /** @enum {string} */
-            entity?: "customer" | "collection" | "visit" | "note" | "promise" | "tag" | "handover" | "assignment" | "area" | "deposit" | "attendance_day" | "notification" | "broadcast" | "setting" | "contact_attempt" | "location_proposal" | "cowork_session" | "task" | "place" | "prospect" | "request";
+            /**
+             * @description 1.59.0: hr_month (id `<userId>:<YYYY-MM>`, data = GET /hr/me/attendance), hr_schedule (id = user id, data = GET /hr/me/schedule of the current month), payslip (id `<userId>:<YYYY-MM>`, data = GET /me/payslips), hr_performance (id `<userId>:<YYYY-MM>`, data = GET /hr/me/performance)
+             * @enum {string}
+             */
+            entity?: "customer" | "collection" | "visit" | "note" | "promise" | "tag" | "handover" | "assignment" | "area" | "deposit" | "attendance_day" | "notification" | "broadcast" | "setting" | "contact_attempt" | "location_proposal" | "cowork_session" | "task" | "place" | "prospect" | "request" | "hr_month" | "hr_schedule" | "payslip" | "hr_performance";
             /** @enum {string} */
             op?: "upsert" | "delete";
             id?: string;
@@ -6882,6 +7381,8 @@ export interface components {
         PaidThisMonth: "yes" | "no";
         Limit: number;
         Cursor: string;
+        /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+        Month: string;
         IdempotencyKey: string;
         IfMatch: string;
     };
@@ -7149,6 +7650,11 @@ export interface operations {
                          * @enum {string}
                          */
                         cloudStorage?: "cloudinary" | "none";
+                        /**
+                         * @description Added in 1.59.1 (ADR-078). fcm = FCM_PROJECT_ID and FCM_SERVICE_ACCOUNT_JSON are set and usable, pushes go to phones; log = pushes are only logged.
+                         * @enum {string}
+                         */
+                        push?: "fcm" | "log";
                         erpWebhook?: components["schemas"]["ErpWebhookInfo"];
                     };
                 };
@@ -12864,6 +13370,489 @@ export interface operations {
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    hrMyAttendance: {
+        parameters: {
+            query: {
+                /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+                month: components["parameters"]["Month"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrAttendanceMonth"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    hrUserAttendance: {
+        parameters: {
+            query: {
+                /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+                month: components["parameters"]["Month"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrAttendanceMonth"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    hrMySchedule: {
+        parameters: {
+            query: {
+                /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+                month: components["parameters"]["Month"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrSchedule"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    hrSettings: {
+        parameters: {
+            query?: {
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        erpFetchedAt: string | null;
+                        stale: boolean;
+                        defaults: {
+                            start: string;
+                            end: string;
+                            graceMin: number | null;
+                        } | null;
+                        shifts: {
+                            id: string;
+                            /** @enum {string} */
+                            scope: "branch" | "employee";
+                            erpBranchId: string | null;
+                            branchId: string | null;
+                            erpEmployeeId: string | null;
+                            start: string;
+                            end: string;
+                            graceMin: number | null;
+                        }[];
+                        weeklyOffs: {
+                            id: string;
+                            /** @enum {string} */
+                            scope: "branch" | "employee";
+                            erpBranchId: string | null;
+                            branchId: string | null;
+                            erpEmployeeId: string | null;
+                            weekdays: number[];
+                        }[];
+                        holidays: {
+                            /** Format: date */
+                            date: string;
+                            name: string;
+                            /** @description Empty = every branch */
+                            erpBranchIds: string[];
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    hrUserRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrRules"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    hrSetUserRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    shift?: {
+                        start: string;
+                        end: string;
+                        graceMin?: number;
+                    } | null;
+                    weeklyOffs?: number[] | null;
+                    /** @example 1.50 */
+                    offDayDutyRate?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrRules"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    hrMyOffDayPlans: {
+        parameters: {
+            query: {
+                /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+                month: components["parameters"]["Month"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        month: string;
+                        erpFetchedAt: string | null;
+                        stale: boolean;
+                        items: components["schemas"]["HrOffDayPlan"][];
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    hrSetMyOffDayPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    plan: "work" | "off";
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrOffDayPlan"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    myPayslips: {
+        parameters: {
+            query: {
+                /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+                month: components["parameters"]["Month"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrPayslips"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    userPayslips: {
+        parameters: {
+            query: {
+                /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+                month: components["parameters"]["Month"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrPayslips"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    hrMyPerformance: {
+        parameters: {
+            query: {
+                /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+                month: components["parameters"]["Month"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrPerformance"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    hrUserPerformance: {
+        parameters: {
+            query: {
+                /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+                month: components["parameters"]["Month"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrPerformance"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    hrSetUserTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example 2026-12 */
+                    month: string;
+                    salesTargetPoisha: number | null;
+                    collectionTargetPoisha: number | null;
+                    notes?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrPerformance"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    hrDataQuality: {
+        parameters: {
+            query?: {
+                branchId?: components["parameters"]["BranchId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        hrSync: boolean;
+                        unlinked: {
+                            userId: string;
+                            name: components["schemas"]["I18nText"];
+                            employeeCode: string;
+                            branchId: string | null;
+                            waitingEvents: number;
+                            /** Format: date */
+                            oldestDate: string | null;
+                        }[];
+                        problems: {
+                            id: string;
+                            /** @enum {string} */
+                            kind: "event" | "correction";
+                            userId: string;
+                            branchId: string | null;
+                            /** Format: date */
+                            businessDate: string;
+                            /** @enum {string} */
+                            status: "rejected" | "failed";
+                            code: string | null;
+                            message: string | null;
+                            /** Format: date-time */
+                            at: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
 }

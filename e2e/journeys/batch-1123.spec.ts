@@ -140,6 +140,8 @@ test('possible customers: filter, open, mark contacted, convert to a customer, r
 });
 
 test('dashboard: period section with links to the lists, modules-off card', async ({ page }) => {
+  // the mock seed is relative to "now": pin the day the journey was written for (CLAUDE.md §6)
+  await page.clock.setFixedTime(new Date('2026-11-24T12:00:00+06:00'));
   await login(page);
   await expect(page.getByTestId('kpi-strip')).toBeVisible();
   await expect(page.getByTestId('modules-off')).toContainText(dashBn.modulesOff.action);

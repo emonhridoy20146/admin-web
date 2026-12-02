@@ -7,6 +7,7 @@ import { http, HttpResponse, delay } from 'msw';
 import { DateTime } from 'luxon';
 import type { components } from '@/shared/api/schema';
 import * as db from './db';
+import * as hr from './hr';
 
 type S = components['schemas'];
 const BASE = '/api/v1';
@@ -379,6 +380,21 @@ function mockMobile(v: string): string | null {
 function tagSummary(tag: S['Tag'] | undefined): S['TagSummary'] {
   const state = tag?.state ?? 'none';
   return state === 'tagged' ? { state, severity: tag?.severity, reasonCode: tag?.reasonCode } : { state };
+}
+
+// ---------- ERP HR helpers (contract 1.59.0) ----------
+const hrOff = () => problem(403, 'FEATURE_DISABLED', 'ERP HR is off', undefined, { feature: 'erp.hrSync' });
+const notLinked = () => problem(409, 'INVALID_STATE', 'Not linked to an ERP employee', undefined, { reason: 'NOT_LINKED_TO_ERP' });
+/** Permission, `erp.hrSync`, the person in the caller's scope (else 404) and, with `month`, a valid YYYY-MM (else 400). */
+function hrPerson(ctx: Ctx, url: URL, id: string | undefined, key: string, fn: (u: db.MockUser, month?: string) => Response, month = false): Response {
+  const deny = need(ctx, key);
+  if (deny) return deny;
+  if (!db.settings['erp.hrSync']) return hrOff();
+  const u = db.userById(id);
+  if (!u || !scope(ctx, new URL(url.origin)).includes(u.branchIds?.[0] ?? '')) return problem(404, 'NOT_FOUND', 'User not found');
+  const m = url.searchParams.get('month') ?? '';
+  if (month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return problem(400, 'VALIDATION_FAILED', 'month must be YYYY-MM');
+  return fn(u, month ? m : undefined);
 }
 
 export const handlers = [
@@ -2530,6 +2546,62 @@ export const handlers = [
     return HttpResponse.json(p);
   })),
   http.get(`${BASE}/notifications`, authed(() => HttpResponse.json({ items: [], nextCursor: null }))),
+
+  // ---------- ERP HR (contract 1.59.0, field-api FR-HR-001..006; admin FR-W-081) ----------
+  http.get(`${BASE}/hr/users/:id/attendance`, authed(({ ctx, url, params }) => hrPerson(ctx, url, params.id, 'attendance.view', (u, m) => HttpResponse.json(hr.hrMonth(u, m!)), true))),
+  http.get(`${BASE}/users/:id/payslips`, authed(({ ctx, url, params }) => hrPerson(ctx, url, params.id, 'payroll.view', (u, m) => HttpResponse.json(hr.payslips(u, m!)), true))),
+  http.get(`${BASE}/hr/users/:id/performance`, authed(({ ctx, url, params }) => hrPerson(ctx, url, params.id, 'target.view', (u, m) => HttpResponse.json(hr.performance(u, m!)), true))),
+  http.get(`${BASE}/hr/users/:id/rules`, authed(({ ctx, url, params }) =>
+    hrPerson(ctx, url, params.id, 'attendance.manage', (u) => (hr.linked(u) ? HttpResponse.json(hr.rulesOf(u)) : notLinked())),
+  )),
+  http.put(`${BASE}/hr/users/:id/rules`, authed(async ({ ctx, url, params, request }) => {
+    const b = (await request.json().catch(() => null)) as { shift?: { start: string; end: string; graceMin?: number } | null; weeklyOffs?: number[] | null; offDayDutyRate?: string | null } | null;
+    return hrPerson(ctx, url, params.id, 'attendance.manage', (u) => {
+      if (!hr.linked(u)) return notLinked();
+      if (!b || typeof b !== 'object' || Object.keys(b).some((k) => !['shift', 'weeklyOffs', 'offDayDutyRate'].includes(k))) return problem(400, 'VALIDATION_FAILED', 'Invalid body');
+      const hm = /^([01]\d|2[0-3]):[0-5]\d$/;
+      if (b.shift && (!hm.test(b.shift.start) || !hm.test(b.shift.end))) return problem(400, 'VALIDATION_FAILED', 'shift times must be HH:MM');
+      if (b.weeklyOffs && (b.weeklyOffs.length > 7 || b.weeklyOffs.some((d) => !Number.isInteger(d) || d < 0 || d > 6))) return problem(400, 'VALIDATION_FAILED', 'weeklyOffs must be 0..6');
+      // the ERP refuses a person with every day off
+      if (b.weeklyOffs && b.weeklyOffs.length === 7) return problem(422, 'BUSINESS_RULE', 'The ERP refused the rule', undefined, { rule: 'ERP_REJECTED', erpCode: 'INVALID_WEEKLY_OFF', message: 'At least one working day is required' });
+      const before = hr.rulesOf(u);
+      const cur = hr.empRules.get(u.id!) ?? {};
+      if ('shift' in b) cur.shift = b.shift ? { start: b.shift.start, end: b.shift.end, graceMin: b.shift.graceMin ?? null } : undefined;
+      if ('weeklyOffs' in b) cur.weeklyOffs = b.weeklyOffs ?? undefined;
+      if ('offDayDutyRate' in b) cur.rate = b.offDayDutyRate ?? undefined;
+      hr.empRules.set(u.id!, cur);
+      const after = hr.rulesOf(u);
+      db.addAudit({ actor: actor(ctx.user), action: 'hr.rules_set', entity: 'user', entityId: u.id, branchId: u.branchIds?.[0], before: { shift: before.shift, weeklyOffs: before.weeklyOffs, offDayDutyRate: before.offDayDutyRate }, after: b, reason: '' });
+      return HttpResponse.json(after);
+    });
+  })),
+  http.put(`${BASE}/hr/users/:id/target`, authed(async ({ ctx, url, params, request }) => {
+    const b = (await request.json().catch(() => null)) as { month?: string; salesTargetPoisha?: number | null; collectionTargetPoisha?: number | null; notes?: string } | null;
+    return hrPerson(ctx, url, params.id, 'target.manage', (u) => {
+      if (!b || !/^\d{4}-(0[1-9]|1[0-2])$/.test(b.month ?? '') || !('salesTargetPoisha' in b) || !('collectionTargetPoisha' in b)) return problem(400, 'VALIDATION_FAILED', 'month, salesTargetPoisha and collectionTargetPoisha are required');
+      const bad = (v: unknown) => v !== null && (typeof v !== 'number' || !Number.isInteger(v) || v < 0);
+      if (bad(b.salesTargetPoisha) || bad(b.collectionTargetPoisha)) return problem(400, 'VALIDATION_FAILED', 'Targets are whole poisha or null');
+      if (!hr.linked(u)) return notLinked();
+      if (b.month! < db.today().slice(0, 7)) return problem(422, 'BUSINESS_RULE', 'The ERP refused the target', undefined, { rule: 'ERP_REJECTED', erpCode: 'MONTH_CLOSED', message: 'Targets of past months cannot change' });
+      const k = `${u.id}:${b.month}`;
+      const before = hr.performance(u, b.month!);
+      hr.targets.set(k, { sales: b.salesTargetPoisha ?? null, collection: b.collectionTargetPoisha ?? null, notes: b.notes ?? null });
+      db.addAudit({ actor: actor(ctx.user), action: 'hr.target_set', entity: 'user', entityId: u.id, branchId: u.branchIds?.[0], before: { salesTargetPoisha: before.salesTargetPoisha, collectionTargetPoisha: before.collectionTargetPoisha }, after: b, reason: '' });
+      return HttpResponse.json(hr.performance(u, b.month!));
+    });
+  })),
+  http.get(`${BASE}/hr/settings`, authed(({ ctx }) => {
+    const deny = need(ctx, 'attendance.manage');
+    if (deny) return deny;
+    if (!db.settings['erp.hrSync']) return hrOff();
+    return HttpResponse.json(hr.hrSettings());
+  })),
+  http.get(`${BASE}/hr/data-quality`, authed(({ ctx, url }) => {
+    const deny = need(ctx, 'report.view');
+    if (deny) return deny;
+    if (!db.settings['erp.hrSync']) return HttpResponse.json({ hrSync: false, unlinked: [], problems: [] });
+    return HttpResponse.json(hr.dataQuality(scope(ctx, url)));
+  })),
 ];
 
 /** 1.45.0 (FR-DSH-002) dashboard statistics with list links, worked out from the mock data like the server does. */

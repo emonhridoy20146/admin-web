@@ -98,7 +98,19 @@
     "tracking_permission_denied": "লোকেশনের অনুমতি নেই",
     "tracking_tracking_lost": "লোকেশন আসছে না (অ্যাপ/ফোন বন্ধ?)",
     "tracking_battery_optimized": "ব্যাটারি সেভার অ্যাপ থামাতে পারে",
-    "tracking_old_app": "পুরনো অ্যাপ"
+    "tracking_old_app": "পুরনো অ্যাপ",
+    "hr_present": "উপস্থিত",
+    "hr_absent": "অনুপস্থিত",
+    "hr_holiday": "ছুটির দিন",
+    "hr_weekly_off": "সাপ্তাহিক ছুটি",
+    "hr_off_day_duty": "ছুটির দিনে ডিউটি",
+    "hr_pending": "অপেক্ষমাণ",
+    "hr_not_employed": "চাকরিতে ছিলেন না",
+    "payslip_draft": "খসড়া",
+    "payslip_finalized": "চূড়ান্ত",
+    "pay_paid": "পরিশোধিত",
+    "pay_unpaid": "অপরিশোধিত",
+    "pay_partly": "আংশিক পরিশোধিত"
   },
   "severity": {
     "critical": "জরুরি",

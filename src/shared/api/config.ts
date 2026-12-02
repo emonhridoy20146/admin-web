@@ -20,3 +20,12 @@ export function viaApiProxy(url: string | undefined): string | undefined {
     return url; // already relative
   }
 }
+
+/**
+ * FR-W-081: the ERP's own web address, for "edit in the ERP" links on read-only ERP screens (payroll). A link only:
+ * the panel never calls the ERP (CLAUDE.md §2.1). Unset → the screens say "edited in the ERP" without a link.
+ */
+export function erpWebUrl(): string | null {
+  const u = process.env.NEXT_PUBLIC_ERP_WEB_URL;
+  return u && /^https:\/\//.test(u) ? u.replace(/\/+$/, '') : null;
+}

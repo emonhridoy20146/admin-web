@@ -280,7 +280,7 @@ Tracking state (FR-W-080, contract 1.58.0): `tracking_ok` OK (success, map-pin-c
 Label (13 px secondary) · value (30 px semibold tabular) · delta vs yesterday/last month (▲ success / ▼ danger with text "+12%") · sparkline (7 days) · click → filtered list. "as of" timestamp in footer.
 
 ### 5.6 Drawer
-480 px (desktop), full-screen (mobile). Header: title, status, close (Esc). Body: padded by the drawer itself, `space.20` on both sides like the header and footer (FR-W-067) — never add your own outer padding; `flush` only for edge-to-edge content. Footer: actions. Tabs inside if > 1 section. URL reflects open drawer (`?drawer=customer:6740…`) so it can be shared.
+480 px (desktop), full-screen (mobile). Header: title, status, close (Esc). Body: padded by the drawer itself, `space.20` on both sides like the header and footer (FR-W-067) — never add your own outer padding; `flush` only for edge-to-edge content. Footer: actions. Tabs inside if > 1 section. URL reflects open drawer (`?drawer=customer:6740…`) so it can be shared. The staff drawer's tabs come from features (`widgets.staffTabs`, FR-W-081): "Overview" first, the active tab in the link (`stab=`); a tab hides itself when the server turns its module off. ERP-derived tabs open with a source line ("As the ERP counts it" badge, as-of, "Last ERP data", "Payroll finalized") and explain ERP money as "৳ per day × days" next to the ERP's own amount.
 
 ### 5.7 Maps (react-leaflet)
 - Tile layer from `TileProvider` config (`/meta/app-config`); attribution always visible bottom-right.

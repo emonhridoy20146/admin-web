@@ -1,5 +1,7 @@
 'use client';
 import { useMemo } from 'react';
+import type { StaffTabDef } from '@/shared/feature/types';
+import { staffTabs } from '@/shared/feature/registry';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, CalendarCheck, Footprints, Handshake, Info, MapPinCheck, Target, Trophy, Users, UsersRound, Wallet } from 'lucide-react';
@@ -13,7 +15,7 @@ import { oneOf, useUrlState } from '@/shared/lib/url-state';
 import { PageHeader } from '@/shared/ui/page';
 import { DataTable, type Column } from '@/shared/ui/data-table';
 import { EmptyState, Skeleton } from '@/shared/ui/feedback';
-import { Avatar, Segmented } from '@/shared/ui/primitives';
+import { Avatar, Segmented, Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/primitives';
 import { Select } from '@/shared/ui/form';
 import { MoneyText } from '@/shared/ui/money';
 import { Badge } from '@/shared/ui/badge';
@@ -175,6 +177,9 @@ export function StaffPage() {
     { icon: Handshake, label: t('kpi.promises'), value: sum.promisesDue ? formatPercent(sum.promisesKept / sum.promisesDue) : '—', sub: sum.promisesDue ? t('keptOf', { kept: formatNumber(sum.promisesKept), due: formatNumber(sum.promisesDue) }) : undefined },
     { icon: UsersRound, label: t('kpi.staff'), value: formatNumber(rows.length), sub: periodLabel },
   ];
+  // FR-W-081 (ADR-W38): tabs other features add to the drawer (ERP HR); the overview stays the first tab
+  const extraTabs = staffTabs(gate);
+  const stab = extraTabs.some((x) => x.id === url.get('stab')) ? url.get('stab') : 'overview';
   const methods = open ? byMethod(open) : [];
   const held = open ? (areas.data ?? []).filter((a) => a.assignees?.includes(open.userId ?? '')) : [];
 
@@ -223,111 +228,135 @@ export function StaffPage() {
 
       <Drawer
         open={!!open}
-        onOpenChange={(o) => !o && url.set({ drawer: null })}
+        onOpenChange={(o) => !o && url.set({ drawer: null, stab: null })}
         title={open ? <span lang={locale}>{open.name}</span> : ''}
         subtitle={periodLabel}
         headerExtra={open && targetRatio(open) != null && targetRatio(open)! >= 1 ? <Badge tone="success">{t('targetMet')}</Badge> : undefined}
       >
         {open && (
-          <div className="space-y-5">
-            <div className="rounded-md border border-line px-4 py-3.5">
-              <p className="text-xs font-medium text-fg-tertiary">{t('col.collected')}</p>
-              <MoneyText poisha={collected(open)} className="text-xl font-semibold" />
-              {targetRatio(open) != null && (
-                <>
-                  <div className="mt-3"><Progress ratio={targetRatio(open)!} label={t('ofTarget', { pct: formatPercent(targetRatio(open)!) })} /></div>
-                  <p className="mt-1.5 text-sm text-fg-secondary">{t('targetLine', { pct: formatPercent(targetRatio(open)!), target: formatMoney(targetToDate(open)) })}</p>
-                  {monthly && (open.targetPoisha ?? 0) > targetToDate(open) && (
-                    <p className="text-xs text-fg-tertiary">{t('targetPeriod', { target: formatMoney(open.targetPoisha ?? 0), days: formatNumber(open.targetDays ?? 0) })}</p>
+          <Tabs value={stab} onValueChange={(v) => url.set({ stab: v === 'overview' ? null : v })}>
+            {extraTabs.length > 0 && (
+              <TabsList aria-label={t('tabs.label')} className="-mx-1 mb-4">
+                <TabsTrigger value="overview">{t('tabs.overview')}</TabsTrigger>
+                {extraTabs.map((d) => <ExtraTabTrigger key={d.id} def={d} userId={open.userId ?? ''} />)}
+              </TabsList>
+            )}
+            {extraTabs.map((d) => (
+              <TabsContent key={d.id} value={d.id}>
+                {stab === d.id && <d.component userId={open.userId ?? ''} name={open.name ?? ''} branchId={null} />}
+              </TabsContent>
+            ))}
+            <TabsContent value="overview">
+              <div className="space-y-5">
+                <div className="rounded-md border border-line px-4 py-3.5">
+                  <p className="text-xs font-medium text-fg-tertiary">{t('col.collected')}</p>
+                  <MoneyText poisha={collected(open)} className="text-xl font-semibold" />
+                  {targetRatio(open) != null && (
+                    <>
+                      <div className="mt-3"><Progress ratio={targetRatio(open)!} label={t('ofTarget', { pct: formatPercent(targetRatio(open)!) })} /></div>
+                      <p className="mt-1.5 text-sm text-fg-secondary">{t('targetLine', { pct: formatPercent(targetRatio(open)!), target: formatMoney(targetToDate(open)) })}</p>
+                      {monthly && (open.targetPoisha ?? 0) > targetToDate(open) && (
+                        <p className="text-xs text-fg-tertiary">{t('targetPeriod', { target: formatMoney(open.targetPoisha ?? 0), days: formatNumber(open.targetDays ?? 0) })}</p>
+                      )}
+                    </>
                   )}
-                </>
-              )}
-              {visitRatio(open) != null && (
-                <div className="mt-3 border-t border-line pt-3">
-                  <Progress ratio={visitRatio(open)!} label={t('visitOfTarget', { pct: formatPercent(visitRatio(open)!) })} />
-                  <p className="mt-1.5 text-sm text-fg-secondary">{t('visitLine', { credit: credit(open), target: num(open.visitTargetToDate ?? open.visitTarget ?? 0), pct: formatPercent(visitRatio(open)!) })}</p>
+                  {visitRatio(open) != null && (
+                    <div className="mt-3 border-t border-line pt-3">
+                      <Progress ratio={visitRatio(open)!} label={t('visitOfTarget', { pct: formatPercent(visitRatio(open)!) })} />
+                      <p className="mt-1.5 text-sm text-fg-secondary">{t('visitLine', { credit: credit(open), target: num(open.visitTargetToDate ?? open.visitTarget ?? 0), pct: formatPercent(visitRatio(open)!) })}</p>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
 
-            <section>
-              <h3 className="mb-2 text-sm font-semibold text-fg-secondary">{t('byMethod')}</h3>
-              {methods.length ? (
-                <ul className="space-y-2">
-                  {methods.map((m) => (
-                    <li key={m.method} className="flex items-center justify-between gap-3 text-sm">
-                      <span className="text-fg-secondary">{tc(`method.${m.method}`, { defaultValue: m.method })}</span>
-                      <span className="flex items-center gap-2">
-                        <span className="tabular text-xs text-fg-tertiary">{formatPercent(m.poisha / (collected(open) || 1))}</span>
-                        <MoneyText poisha={m.poisha} className="font-medium" />
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-fg-tertiary">{t('noCollections')}</p>
-              )}
-            </section>
+                <section>
+                  <h3 className="mb-2 text-sm font-semibold text-fg-secondary">{t('byMethod')}</h3>
+                  {methods.length ? (
+                    <ul className="space-y-2">
+                      {methods.map((m) => (
+                        <li key={m.method} className="flex items-center justify-between gap-3 text-sm">
+                          <span className="text-fg-secondary">{tc(`method.${m.method}`, { defaultValue: m.method })}</span>
+                          <span className="flex items-center gap-2">
+                            <span className="tabular text-xs text-fg-tertiary">{formatPercent(m.poisha / (collected(open) || 1))}</span>
+                            <MoneyText poisha={m.poisha} className="font-medium" />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-fg-tertiary">{t('noCollections')}</p>
+                  )}
+                </section>
 
-            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line [&>*]:bg-surface">
-              <Stat label={t('col.visits')} value={formatNumber(coworkOn ? visitsTakenPart(open) : (open.visits ?? 0))} sub={t('unique', { n: formatNumber(open.uniqueCustomers ?? 0) })} />
-              <Stat label={t('col.count')} value={formatNumber(open.collectionsCount ?? 0)} />
-              <Stat label={t('col.promises')} value={(open.promisesDue ?? 0) > 0 ? t('keptOf', { kept: formatNumber(open.promisesKept ?? 0), due: formatNumber(open.promisesDue ?? 0) }) : '—'} sub={open.promiseFulfilmentRate != null && (open.promisesDue ?? 0) > 0 ? formatPercent(open.promiseFulfilmentRate) : undefined} />
-              <Stat label={t('col.field')} value={(open.fieldMin ?? 0) > 0 ? formatDuration(open.fieldMin ?? 0) : '—'} sub={(open.distanceKm ?? 0) > 0 ? t('km', { n: formatNumber(open.distanceKm ?? 0, { decimals: 1 }) }) : undefined} />
-              <Stat label={monthly ? t('col.days') : t('col.late')} value={monthly ? formatNumber(open.presentDays ?? 0) : (open.lateMin ?? 0) > 0 ? formatDuration(open.lateMin ?? 0) : '—'} sub={[monthly && (open.lateDays ?? 0) > 0 ? t('lateDays', { n: formatNumber(open.lateDays ?? 0) }) : '', (open.halfDays ?? 0) > 0 ? (monthly ? t('halfDays', { n: formatNumber(open.halfDays ?? 0) }) : t('halfDayToday')) : ''].filter(Boolean).join(' · ') || undefined} warn={monthly ? (open.lateDays ?? 0) > 0 : (open.lateMin ?? 0) > 0} />
-              <Stat label={t('break')} value={(open.breakMin ?? 0) > 0 ? formatDuration(open.breakMin ?? 0) : '—'} />
-            </dl>
-
-            {coworkOn && (
-              <section aria-labelledby="staff-cowork">
-                <h3 id="staff-cowork" className="mb-2 text-sm font-semibold text-fg-secondary">{t('cowork.title')}</h3>
-                <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-line bg-line [&>*]:bg-surface">
-                  <Stat label={t('cowork.single')} value={formatNumber(open.soloVisits ?? 0)} />
-                  <Stat label={t('cowork.joint')} value={formatNumber(open.coWorkVisits ?? 0)} />
-                  <Stat label={t('col.credit')} value={credit(open)} sub={jointWeight(open) != null ? t('cowork.weight', { pct: formatPercent(jointWeight(open)!) }) : undefined} />
+                <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line [&>*]:bg-surface">
+                  <Stat label={t('col.visits')} value={formatNumber(coworkOn ? visitsTakenPart(open) : (open.visits ?? 0))} sub={t('unique', { n: formatNumber(open.uniqueCustomers ?? 0) })} />
+                  <Stat label={t('col.count')} value={formatNumber(open.collectionsCount ?? 0)} />
+                  <Stat label={t('col.promises')} value={(open.promisesDue ?? 0) > 0 ? t('keptOf', { kept: formatNumber(open.promisesKept ?? 0), due: formatNumber(open.promisesDue ?? 0) }) : '—'} sub={open.promiseFulfilmentRate != null && (open.promisesDue ?? 0) > 0 ? formatPercent(open.promiseFulfilmentRate) : undefined} />
+                  <Stat label={t('col.field')} value={(open.fieldMin ?? 0) > 0 ? formatDuration(open.fieldMin ?? 0) : '—'} sub={(open.distanceKm ?? 0) > 0 ? t('km', { n: formatNumber(open.distanceKm ?? 0, { decimals: 1 }) }) : undefined} />
+                  <Stat label={monthly ? t('col.days') : t('col.late')} value={monthly ? formatNumber(open.presentDays ?? 0) : (open.lateMin ?? 0) > 0 ? formatDuration(open.lateMin ?? 0) : '—'} sub={[monthly && (open.lateDays ?? 0) > 0 ? t('lateDays', { n: formatNumber(open.lateDays ?? 0) }) : '', (open.halfDays ?? 0) > 0 ? (monthly ? t('halfDays', { n: formatNumber(open.halfDays ?? 0) }) : t('halfDayToday')) : ''].filter(Boolean).join(' · ') || undefined} warn={monthly ? (open.lateDays ?? 0) > 0 : (open.lateMin ?? 0) > 0} />
+                  <Stat label={t('break')} value={(open.breakMin ?? 0) > 0 ? formatDuration(open.breakMin ?? 0) : '—'} />
                 </dl>
-                <p className="mt-2 flex items-start gap-2 text-sm text-fg-secondary">
-                  <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
-                  {t('cowork.note')}
-                </p>
-              </section>
-            )}
 
-            {canAreas && (
-              <section>
-                <h3 className="mb-2 text-sm font-semibold text-fg-secondary">{t('areas')}</h3>
-                {areas.isLoading ? (
-                  <Skeleton className="h-6 w-48" />
-                ) : held.length ? (
-                  <ul className="flex flex-wrap gap-1.5">
-                    {held.map((a) => (
-                      <li key={a.id}><Badge tone="neutral" icon={false}><span lang={locale}>{pickText(a.name, locale)}</span> · {formatNumber(a.customerCount ?? 0)}</Badge></li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-fg-tertiary">{t('noAreas')}</p>
+                {coworkOn && (
+                  <section aria-labelledby="staff-cowork">
+                    <h3 id="staff-cowork" className="mb-2 text-sm font-semibold text-fg-secondary">{t('cowork.title')}</h3>
+                    <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-line bg-line [&>*]:bg-surface">
+                      <Stat label={t('cowork.single')} value={formatNumber(open.soloVisits ?? 0)} />
+                      <Stat label={t('cowork.joint')} value={formatNumber(open.coWorkVisits ?? 0)} />
+                      <Stat label={t('col.credit')} value={credit(open)} sub={jointWeight(open) != null ? t('cowork.weight', { pct: formatPercent(jointWeight(open)!) }) : undefined} />
+                    </dl>
+                    <p className="mt-2 flex items-start gap-2 text-sm text-fg-secondary">
+                      <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
+                      {t('cowork.note')}
+                    </p>
+                  </section>
                 )}
-              </section>
-            )}
 
-            {/* FR-W-079: the staff member's phone (app version, sync, location permission, GPS) */}
-            <DeviceHealthPanel userId={open.userId ?? null} />
+                {canAreas && (
+                  <section>
+                    <h3 className="mb-2 text-sm font-semibold text-fg-secondary">{t('areas')}</h3>
+                    {areas.isLoading ? (
+                      <Skeleton className="h-6 w-48" />
+                    ) : held.length ? (
+                      <ul className="flex flex-wrap gap-1.5">
+                        {held.map((a) => (
+                          <li key={a.id}><Badge tone="neutral" icon={false}><span lang={locale}>{pickText(a.name, locale)}</span> · {formatNumber(a.customerCount ?? 0)}</Badge></li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-fg-tertiary">{t('noAreas')}</p>
+                    )}
+                  </section>
+                )}
 
-            <nav aria-label={t('jump')} className="divide-y divide-line overflow-hidden rounded-md border border-line">
-              {links.collections && <Jump href={`/collections/?collectorId=${open.userId}${monthly ? '&from=' + today.slice(0, 8) + '01&to=' + today : ''}`} icon={Wallet} label={t('link.collections')} />}
-              {links.visits && <Jump href={`/visits/?userId=${open.userId}${monthly ? '&range=30d' : ''}`} icon={Footprints} label={t('link.visits')} />}
-              {links.visits && coworkOn && (open.coWorkVisits ?? 0) > 0 && <Jump href={`/visits/?userId=${open.userId}&kind=joint${monthly ? '&range=30d' : ''}`} icon={Users} label={t('link.jointVisits')} />}
-              {links.sessions && <Jump href={`/cowork/?userId=${open.userId}${monthly ? '&range=30d' : '&range=today'}`} icon={UsersRound} label={t('link.sessions')} />}
-              {links.attendance && <Jump href={`/attendance/?view=month`} icon={CalendarCheck} label={t('link.attendance')} />}
-              {links.targets && <Jump href={`/targets/?drawer=${open.userId}`} icon={Target} label={t('link.targets')} />}
-              {links.leaderboard && <Jump href={`/leaderboard/${monthly ? '' : '?period=day'}`} icon={Trophy} label={t('link.leaderboard')} />}
-            </nav>
-          </div>
+                {/* FR-W-079: the staff member's phone (app version, sync, location permission, GPS) */}
+                <DeviceHealthPanel userId={open.userId ?? null} />
+
+                <nav aria-label={t('jump')} className="divide-y divide-line overflow-hidden rounded-md border border-line">
+                  {links.collections && <Jump href={`/collections/?collectorId=${open.userId}${monthly ? '&from=' + today.slice(0, 8) + '01&to=' + today : ''}`} icon={Wallet} label={t('link.collections')} />}
+                  {links.visits && <Jump href={`/visits/?userId=${open.userId}${monthly ? '&range=30d' : ''}`} icon={Footprints} label={t('link.visits')} />}
+                  {links.visits && coworkOn && (open.coWorkVisits ?? 0) > 0 && <Jump href={`/visits/?userId=${open.userId}&kind=joint${monthly ? '&range=30d' : ''}`} icon={Users} label={t('link.jointVisits')} />}
+                  {links.sessions && <Jump href={`/cowork/?userId=${open.userId}${monthly ? '&range=30d' : '&range=today'}`} icon={UsersRound} label={t('link.sessions')} />}
+                  {links.attendance && <Jump href={`/attendance/?view=month`} icon={CalendarCheck} label={t('link.attendance')} />}
+                  {links.targets && <Jump href={`/targets/?drawer=${open.userId}`} icon={Target} label={t('link.targets')} />}
+                  {links.leaderboard && <Jump href={`/leaderboard/${monthly ? '' : '?period=day'}`} icon={Trophy} label={t('link.leaderboard')} />}
+                </nav>
+              </div>
+            </TabsContent>
+          </Tabs>
         )}
       </Drawer>
     </>
   );
 }
+
+/** A tab another feature adds; it may hide itself (e.g. ERP HR switched off on the server). */
+function ExtraTabTrigger({ def, userId }: { def: StaffTabDef; userId: string }) {
+  const { t } = useTranslation();
+  const hidden = (def.useHidden ?? noHide)(userId);
+  if (hidden) return null;
+  return <TabsTrigger value={def.id} data-testid={`staff-tab-${def.id}`}>{t(def.title)}</TabsTrigger>;
+}
+const noHide = () => false;
 
 function Stat({ label, value, sub, warn }: { label: string; value: React.ReactNode; sub?: string; warn?: boolean }) {
   return (

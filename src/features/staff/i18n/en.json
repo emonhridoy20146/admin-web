@@ -68,5 +68,9 @@
   "targetPeriod": "Target for the whole month: {{target}} over {{days}} working days",
   "visitLine": "Visit credit {{credit}} of the {{target}} target ({{pct}})",
   "visitOfTarget": "{{pct}} of visit target",
-  "kpiVisitTarget": "Visit credit {{credit}} of {{target}}"
+  "kpiVisitTarget": "Visit credit {{credit}} of {{target}}",
+  "tabs": {
+    "label": "Staff member",
+    "overview": "Overview"
+  }
 }
