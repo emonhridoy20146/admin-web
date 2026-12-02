@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed (production 2026-12-02: the tab showed raw RSC text at `/login/index.txt?next=…`)
+- Cause: when the session ended (refresh failed, idle timeout, forced logout, sign-out) the shell redirected with the client router, which fetches `/login/index.txt`. After a new deploy that payload belongs to another build, Next falls back to a hard navigation to the `.txt` URL itself, and the host serves it as `text/plain`.
+- Auth redirects (shell boot / anonymous, forced logout, idle timeout, sign-out, change-password page) are full page loads to the HTML route (`shared/lib/hard-nav.ts`: `hardNavigate`, `loginUrl`).
+- Hosting: a request for `…/index.txt` without the `RSC` header (a browser, not the client router) gets 308 to the page, query kept — Vercel route in `scripts/lib/vercel-config.mjs` (`missing: rsc` header, before the filesystem) and the same in `scripts/serve-static.mjs`.
+- A new deploy that removed the running build's chunks (ChunkLoadError, failed dynamic import) reloads the page once (at most once a minute; the marker in sessionStorage is only a time).
+- Tests: unit `hard-nav.test.ts`, `vercel-config.test.mjs` (route order and targets); e2e `rsc-payload-redirect.spec.ts` (payload URL lands on the login page with `next`, the router still gets the payload with `RSC: 1`, expired session goes to the login page).
+
 ### Added (contract 1.60.0, owner request 2026-12-02: a super admin overrides a staff member's attendance day — FR-W-082, ADR-W39)
 - Contract: field-api **1.60.0** (field-api branch `feat/attendance-override-1.60.0`, commit 92845b4, PR #60; FR-ATT-017, field-api ADR-079). `node scripts/sync-contract.mjs <field-api docs>` and `pnpm gen:api`: `contract/openapi.yaml` and `schema.d.ts` reproduce from that commit; the permission catalog gains **`attendance.override`** (74 keys). Wording from field-api 05-api-contract §3.9u.
 - **Override** (attendance.override; `PUT /attendance/days/{userId}/{date}/override`): from the day list row, the day drawer and the month matrix cell menu ("Open the day" / "Override"). `ReasonDialog` with "New status" (absent, present, half day, leave, holiday, weekly off; "Auto (override তুলে দিন)" while an override is in force), required reason ≥ 5, and a sentence naming the staff member, the date and the result; not optimistic; days, month summary, events and history reload.

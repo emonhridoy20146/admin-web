@@ -17,6 +17,7 @@ import { logout } from '@/features/auth';
 import { BranchSwitcher } from './branch-switcher';
 import { ErpFreshnessChip } from './erp-freshness-chip';
 import { useErpStatus } from '../api/queries';
+import { hardNavigate, loginUrl } from '@/shared/lib/hard-nav';
 
 export function Header({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void }) {
   const { t } = useTranslation();
@@ -173,7 +174,7 @@ function UserMenu() {
           <KeyRound className="size-4 text-fg-tertiary" aria-hidden />
           {t('user.changePassword')}
         </DropdownItem>
-        <DropdownItem onSelect={() => void logout().then(() => router.replace('/login/'))} className="text-danger">
+        <DropdownItem onSelect={() => void logout().then(() => hardNavigate(loginUrl()))} className="text-danger">
           <LogOut className="size-4" aria-hidden />
           {t('user.logout')}
         </DropdownItem>

@@ -12,6 +12,7 @@ import { useSession } from '@/shared/auth/session';
 import { refreshSession } from '@/shared/auth/refresh';
 import { BrandMark } from '../components/brand';
 import { changePassword } from '../api/auth';
+import { hardNavigate, loginUrl } from '@/shared/lib/hard-nav';
 
 export function ChangePasswordPage() {
   const { t } = useTranslation('auth');
@@ -28,8 +29,8 @@ export function ChangePasswordPage() {
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
-    if (status === 'booting') void refreshSession().then((ok) => !ok && router.replace('/login/'));
-    if (status === 'anonymous') router.replace('/login/');
+    if (status === 'booting') void refreshSession().then((ok) => !ok && hardNavigate(loginUrl()));
+    if (status === 'anonymous') hardNavigate(loginUrl());
   }, [status, router]);
 
   const weak = pw.length < 8 || !/\d/.test(pw);

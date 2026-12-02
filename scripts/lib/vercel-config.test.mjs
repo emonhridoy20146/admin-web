@@ -141,3 +141,20 @@ describe('same-origin API proxy (ADR-W19)', () => {
     expect(routes.some((r) => r.dest?.includes('/api/v1'))).toBe(false);
   });
 });
+
+describe('an RSC payload opened as a page (2026-12-02: /login/index.txt?next=… showed raw flight text)', () => {
+  it('redirects a browser request (no RSC header) for …/index.txt to the page, before anything else answers it', () => {
+    const { routes } = vercelRoutes(out, cspEnv({}));
+    const i = routes.findIndex((r) => r.missing?.some((m) => m.type === 'header' && m.key === 'rsc'));
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(i).toBeLessThan(routes.findIndex((r) => r.handle === 'filesystem'));
+    const r = routes[i];
+    expect(r).toMatchObject({ status: 308, headers: { Location: '/$1' } });
+    const re = new RegExp(r.src);
+    expect('/login/index.txt'.replace(re, r.headers.Location)).toBe('/login/');
+    expect('/admin/devices/index.txt'.replace(re, r.headers.Location)).toBe('/admin/devices/');
+    expect('/index.txt'.replace(re, r.headers.Location)).toBe('/');
+    expect(re.test('/login/index.txt.map')).toBe(false);
+    expect(re.test('/_next/static/x.txt')).toBe(false);
+  });
+});

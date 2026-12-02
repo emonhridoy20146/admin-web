@@ -60,6 +60,10 @@ export function vercelRoutes(outDir, env) {
     // /api/v1/auth/refresh must not be redirected). The browser only talks to this origin, so the SameSite=Strict
     // refresh cookie is first-party. No `continue`: a forwarded request is answered by the API alone.
     ...(proxy ? [{ src: '^/api/v1/(.*)$', dest: `${proxy.target}/$1` }] : []),
+    // 2026-12-02: an RSC payload opened as a page (`/login/index.txt?next=…` after a deploy changed the build) showed
+    // raw flight text. The client router always sends `RSC: 1`; a request without it is a browser navigation, so it
+    // goes to the page itself (query kept by Vercel).
+    { src: '^/((?:[^/]+/)*)index\\.txt$', missing: [{ type: 'header', key: 'rsc' }], status: 308, headers: { Location: '/$1' } },
     // trailingSlash: true — paths without an extension get the slash (as `next dev` and serve-static do)
     { src: '^/((?:[^/]+/)*[^/.]+)$', status: 308, headers: { Location: '/$1/' } },
     { src: '^/.*$', headers: BASE_HEADERS, continue: true },

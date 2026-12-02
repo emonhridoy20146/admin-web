@@ -6,6 +6,7 @@ import { Dialog } from '@/shared/ui/overlay';
 import { Button } from '@/shared/ui/button';
 import { formatNumber } from '@/shared/lib/format';
 import { logout } from '@/features/auth';
+import { hardNavigate, loginUrl } from '@/shared/lib/hard-nav';
 
 const IDLE_MS = 30 * 60_000; // OD-W05
 const WARN_MS = 28 * 60_000;
@@ -28,7 +29,7 @@ export function IdleWatcher() {
       const idle = Date.now() - last.current;
       if (idle >= IDLE_MS) {
         clearInterval(timer);
-        void logout().then(() => router.replace('/login/?reason=expired'));
+        void logout().then(() => hardNavigate(loginUrl({ reason: 'expired' })));
       } else if (idle >= WARN_MS) {
         setWarn(true);
         setLeft(Math.ceil((IDLE_MS - idle) / 1000));

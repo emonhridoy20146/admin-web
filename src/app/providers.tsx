@@ -8,6 +8,7 @@ import { initI18n, i18n } from '@/shared/i18n';
 import { applyTheme, useUi } from '@/shared/lib/ui-store';
 import { isMockApi } from '@/shared/api/config';
 import { isApiError } from '@/shared/api/problem';
+import { watchDeployChange } from '@/shared/lib/hard-nav';
 import { messages } from './features';
 import './navigation';
 
@@ -38,6 +39,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     applyTheme(ui.theme);
     const boot = isMockApi() ? import('@/test/mocks/browser').then((m) => m.startMockApi()) : Promise.resolve();
     boot.finally(() => setReady(true));
+    // a new deploy removed the old build's chunks: reload into the new build instead of breaking (2026-12-02)
+    return watchDeployChange();
   }, []);
 
   useEffect(() => {

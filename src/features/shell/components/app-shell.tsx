@@ -25,6 +25,7 @@ import { PrintMasthead } from './print-masthead';
 import { useBranchSync } from './branch-switcher';
 import { isFolded, lastTabHref, toggleFold, useBadgeSum, useRememberFilters } from './nav-state';
 import { useBranchFlags, useErpFreshnessWatch, useMe } from '../api/queries';
+import { hardNavigate, loginUrl } from '@/shared/lib/hard-nav';
 
 const GROUPS: NavGroup[] = ['top', 'field', 'people', 'insights', 'admin'];
 
@@ -37,23 +38,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (status === 'booting')
       void refreshSession().then((ok) => {
-        if (!ok) router.replace(`/login/?next=${encodeURIComponent(pathname)}`);
+        if (!ok) hardNavigate(loginUrl({ next: pathname }));
       });
-    else if (status === 'anonymous') router.replace(`/login/?next=${encodeURIComponent(pathname)}`);
-  }, [status, router, pathname]);
+    else if (status === 'anonymous') hardNavigate(loginUrl({ next: pathname }));
+  }, [status, pathname]);
 
   useEffect(() => {
     if (status === 'authenticated' && mustChange) router.replace(`/change-password/?next=${encodeURIComponent(pathname)}`);
   }, [status, mustChange, router, pathname]);
 
   useEffect(() => {
-    const off = onForcedLogout((reason) => router.replace(`/login/?reason=${reason}`));
+    const off = onForcedLogout((reason) => hardNavigate(loginUrl({ reason })));
     const stop = scheduleProactiveRefresh();
     return () => {
       off();
       stop();
     };
-  }, [router]);
+  }, []);
 
   if (status !== 'authenticated' || mustChange) return <ShellSkeleton />;
   return (
