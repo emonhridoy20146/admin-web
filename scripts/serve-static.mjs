@@ -2,6 +2,7 @@
 // Serves the static export in ./out the way production hosting must (README "Hosting"):
 //  - trailing-slash URLs → <dir>/index.html
 //  - /customers/<id>/ (and its RSC payload /customers/<id>/index.txt) → /customers/view/… (ADR-W02)
+//  - a browser request (no `RSC` header) for <dir>/index.txt → 308 to <dir>/ (query kept)
 //  - unknown paths → 404.html
 //  - security headers incl. a CSP whose script-src lists sha256 hashes of the inline bootstrap scripts Next.js emits,
 //    so no 'unsafe-inline' is needed (NFR-W-002). Hashes are computed per HTML file.
@@ -31,6 +32,12 @@ function resolve(urlPath) {
 
 http
   .createServer((req, res) => {
+    // as on Vercel (scripts/lib/vercel-config.mjs): a browser request for an RSC payload goes to the page itself
+    const txt = /^((?:\/[^/?]+)*\/)index\.txt(\?.*)?$/.exec(req.url ?? '');
+    if (txt && !req.headers['rsc']) {
+      res.writeHead(308, { Location: `${txt[1]}${txt[2] ?? ''}` });
+      return res.end();
+    }
     const r = resolve(req.url ?? '/');
     if (r && typeof r === 'object') {
       res.writeHead(308, { Location: r.redirect });
