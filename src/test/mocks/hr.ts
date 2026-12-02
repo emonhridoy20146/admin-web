@@ -219,5 +219,12 @@ export function dataQuality(scope: string[]) {
     businessDate: `${prev}-${i ? '18' : '13'}`, status: (i ? 'failed' : 'rejected') as 'failed' | 'rejected', code: i ? null : 'LOCKED',
     message: i ? 'ERP did not answer for 24 hours' : 'Payroll month is locked', at: new Date(Date.now() - (i + 1) * 3_600_000).toISOString(),
   }));
-  return { hrSync: true, unlinked, problems };
+  // 1.60.0 (FR-ATT-017): day overrides the ERP refused
+  const overrides = [...db.attendanceOverrides.entries()].flatMap(([key, o]) => {
+    const [userId, businessDate] = key.split(':') as [string, string];
+    const u = db.userById(userId);
+    if (o.erpSync?.state !== 'refused' || !u || !scope.includes(u.branchIds?.[0] ?? '')) return [];
+    return [{ id: `override:${key}`, kind: 'override' as const, userId, branchId: u.branchIds?.[0] ?? null, businessDate, status: 'rejected' as const, code: o.erpSync.code, message: o.erpSync.message, at: o.erpSync.at ?? new Date().toISOString() }];
+  });
+  return { hrSync: true, unlinked, problems: [...problems, ...overrides] };
 }

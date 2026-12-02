@@ -61,7 +61,8 @@ export function countDay(days: AttendanceDay[] | undefined): DayCounts {
   for (const d of days ?? []) {
     const s = d.status;
     if (!s) continue;
-    if (WORKED.includes(s)) c.worked++;
+    // 1.60.0 (FR-ATT-017): `countedPresent` follows an admin override (absent over a check-in is not worked)
+    if (typeof d.countedPresent === 'boolean' ? d.countedPresent : WORKED.includes(s)) c.worked++;
     if (s === 'late' || (d.lateMin ?? 0) > 0) c.late++;
     const k = lateKind(d);
     if (k === 'small') c.smallLate++;
@@ -138,6 +139,8 @@ export interface LateTiers {
   deductionDays: number;
   /** small lates since the last whole absent day (n of `smallLatesPerAbsent`); null when the rule is off */
   towardNext: number | null;
+  /** 1.60.0 (FR-ATT-017): days an admin set to half day; not a late, so not in `halfDays` nor `deductionDays` */
+  manualHalfDays: number;
 }
 
 /**
@@ -153,7 +156,7 @@ export function lateTiers(row: SummaryRow | undefined, rules: LateRules = DEFAUL
   const bigAbsentDays = row?.bigLateAbsentDays ?? halfDays * 0.5;
   const deductionDays = row?.lateDeductionDays ?? smallAbsences + bigAbsentDays;
   const per = rules.smallLatesPerAbsent;
-  return { small, big, halfDays, smallAbsences, bigAbsentDays, deductionDays, towardNext: per > 0 ? small % per : null };
+  return { small, big, halfDays, smallAbsences, bigAbsentDays, deductionDays, towardNext: per > 0 ? small % per : null, manualHalfDays: row?.manualHalfDays ?? 0 };
 }
 
 /** Sort for the day list: problems first (absent, not started, late), then on duty, then the rest. */

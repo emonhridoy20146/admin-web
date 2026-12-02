@@ -205,7 +205,7 @@
     "noProblems": "Nothing refused",
     "date": "Day",
     "kind": "What",
-    "kinds": { "event": "Attendance", "correction": "Correction" },
+    "kinds": { "event": "Attendance", "correction": "Correction", "override": "Admin override" },
     "status": { "rejected": "Refused", "failed": "Given up" },
     "why": "Why",
     "at": "When",

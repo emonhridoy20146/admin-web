@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, CameraOff, ChevronLeft, ChevronRight, ClockAlert, PencilLine, UserCheck, UserX } from 'lucide-react';
+import { CalendarDays, CameraOff, ChevronLeft, ChevronRight, ClockAlert, PencilLine, UserCheck, UserCog, UserX } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { useUi } from '@/shared/lib/ui-store';
 import { useCan, useFlag } from '@/shared/auth/session';
@@ -22,6 +22,9 @@ import { DAY_FILTERS, countDay, index, isHalfDay, lastDay, lateKind, lateRulesOf
 import { MonthMatrix } from '../components/month-matrix';
 import { CorrectionDialog } from '../components/correction-dialog';
 import { DayDrawer } from '../components/day-drawer';
+import { OverrideDialog, type OverrideTarget } from '../components/override-dialog';
+import { OverrideBadge } from '../components/override-panel';
+import { isOverridden } from '../model/override';
 
 const TONE: Record<Status, Tone> = {
   on_duty: 'success', on_break: 'info', off_duty: 'neutral', present: 'success', late: 'warning', absent: 'danger',
@@ -38,6 +41,8 @@ export function AttendancePage() {
   const locale = useUi((s) => s.locale);
   useUi((s) => s.bnDigits);
   const canManage = useCan('attendance.manage');
+  // FR-W-082 (contract 1.60.0): super admin by default
+  const canOverride = useCan('attendance.override');
   // FR-W-080 (contract 1.58.0): tracking gap minutes come from the location module
   const tracking = useFlag('module.location');
   const url = useUrlState();
@@ -54,6 +59,7 @@ export function AttendancePage() {
   const filterRaw = oneOf(url.get('filter'), ['', ...DAY_FILTERS], '');
   const filter = view === 'day' && filterRaw ? filterRaw : null;
   const [target, setTarget] = useState<{ userId: string; name: string; date: string } | null>(null);
+  const [overrideTarget, setOverrideTarget] = useState<OverrideTarget | null>(null);
 
   const people = useMemo(() => (staff.data ?? []).map((u) => ({ id: u.id!, name: pickText(u.name, locale), code: u.employeeCode ?? '' })), [staff.data, locale]);
   const byUser = useMemo(() => index(dayQ.data), [dayQ.data]);
@@ -90,6 +96,7 @@ export function AttendancePage() {
           <span className="inline-flex flex-wrap items-center gap-1.5">
             <Badge tone={TONE[s]}>{t(`status.${s}`)}</Badge>
             {isHalfDay(r.day) && <StatusBadge status="half_day" testId="half-day" />}
+            {isOverridden(r.day) && <OverrideBadge reason={r.day?.override?.reason} />}
             {r.day?.corrected && <Badge tone="neutral" icon={PencilLine}>{t('corrected')}</Badge>}
             {r.day?.autoClosed && <Badge tone="warning" icon={false}>{t('autoClosed')}</Badge>}
             {offDayWorked(r.day) && <Badge tone="info" icon={false}>{t('offDayWorked')}</Badge>}
@@ -128,7 +135,7 @@ export function AttendancePage() {
         ]
       : []),
     { id: 'overtime', header: t('col.overtime'), align: 'end', priority: 3, cell: (r) => ((r.day?.overtimeMin ?? 0) > 0 ? <span className="tabular font-medium text-info">{formatDuration(r.day!.overtimeMin!)}</span> : <span className="text-fg-tertiary">—</span>) },
-    ...(canManage
+    ...(canManage || canOverride
       ? [{
           id: 'act',
           header: t('col.action'),
@@ -136,10 +143,20 @@ export function AttendancePage() {
           priority: 2 as const,
           hideable: false,
           cell: (r: Row) => (
-            <Button size="sm" variant="ghost" className="print:hidden" onClick={(e) => (e.stopPropagation(), setTarget({ userId: r.id, name: r.name, date }))} aria-label={t('correctFor', { name: r.name })}>
-              <PencilLine className="size-3.5" aria-hidden />
-              {t('correct')}
-            </Button>
+            <span className="inline-flex flex-wrap justify-end gap-1 print:hidden">
+              {canManage && (
+                <Button size="sm" variant="ghost" onClick={(e) => (e.stopPropagation(), setTarget({ userId: r.id, name: r.name, date }))} aria-label={t('correctFor', { name: r.name })}>
+                  <PencilLine className="size-3.5" aria-hidden />
+                  {t('correct')}
+                </Button>
+              )}
+              {canOverride && (
+                <Button size="sm" variant="ghost" onClick={(e) => (e.stopPropagation(), setOverrideTarget({ userId: r.id, name: r.name, date, current: r.day?.override?.status ?? null }))} aria-label={t('override.actionFor', { name: r.name })} data-testid="override-row">
+                  <UserCog className="size-3.5" aria-hidden />
+                  {t('override.action')}
+                </Button>
+              )}
+            </span>
           ),
         }]
       : []),
@@ -216,11 +233,22 @@ export function AttendancePage() {
       ) : !people.length ? (
         <EmptyState icon={UserCheck} title={t('empty')} />
       ) : (
-        <MonthMatrix staff={people} days={monthDays(month, today)} byUser={byUser} summary={summary} rules={rules} today={today} onPick={(d) => url.set({ view: null, date: d === today ? null : d }, { push: true })} />
+        <MonthMatrix
+          staff={people}
+          days={monthDays(month, today)}
+          byUser={byUser}
+          summary={summary}
+          rules={rules}
+          today={today}
+          onPick={(d) => url.set({ view: null, date: d === today ? null : d }, { push: true })}
+          onOpenDay={(userId, d) => url.set({ view: null, date: d === today ? null : d, drawer: userId }, { push: true })}
+          onOverride={canOverride ? (u, d) => setOverrideTarget({ userId: u.id, name: u.name, date: d, current: byUser.get(u.id)?.get(d)?.override?.status ?? null }) : undefined}
+        />
       )}
 
-      <DayDrawer target={openRow ? { userId: openRow.id, name: openRow.name, date } : null} onClose={() => url.set({ drawer: null, userId: null })} />
+      <DayDrawer target={openRow ? { userId: openRow.id, name: openRow.name, date, day: openRow.day } : null} onClose={() => url.set({ drawer: null, userId: null })} />
       <CorrectionDialog target={target} onClose={() => setTarget(null)} />
+      <OverrideDialog target={overrideTarget} onClose={() => setOverrideTarget(null)} />
     </>
   );
 }

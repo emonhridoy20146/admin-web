@@ -205,7 +205,7 @@
     "noProblems": "কিছুই ফেরত আসেনি",
     "date": "দিন",
     "kind": "কী",
-    "kinds": { "event": "হাজিরা", "correction": "সংশোধন" },
+    "kinds": { "event": "হাজিরা", "correction": "সংশোধন", "override": "অ্যাডমিন পরিবর্তন" },
     "status": { "rejected": "নেয়নি", "failed": "বাদ" },
     "why": "কারণ",
     "at": "কখন",

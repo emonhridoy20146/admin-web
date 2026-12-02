@@ -133,3 +133,29 @@ export function useUserName(id: string | null | undefined) {
     retry: false,
   });
 }
+
+// ---------- FR-W-082 (contract 1.60.0, FR-ATT-017): a super admin overrides a staff member's day ----------
+
+export type OverrideHistory = components['schemas']['AttendanceOverrideHistory'];
+export type OverrideBody = components['schemas']['AttendanceOverrideRequest'];
+
+/** The override in force, its ERP state and every change (attendance.override). Not retried: 403/404 = not here. */
+export function useOverrideHistory(userId: string | null, date: string, enabled = true) {
+  return useQuery({
+    queryKey: ['attendance', 'override', userId, date],
+    queryFn: () => unwrap(api.GET('/attendance/days/{userId}/{date}/override', { params: { path: { userId: userId!, date } } })),
+    enabled: !!userId && !!date && enabled,
+    staleTime: 30_000,
+    retry: false,
+  });
+}
+
+/** PUT …/override. Not optimistic: the lists reload from the server's answer (days, month summary, events, history). */
+export function useOverrideDay() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { userId: string; date: string; body: OverrideBody }) =>
+      unwrap(api.PUT('/attendance/days/{userId}/{date}/override', { params: { path: { userId: v.userId, date: v.date } }, body: v.body })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['attendance'] }),
+  });
+}

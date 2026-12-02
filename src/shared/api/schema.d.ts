@@ -2622,6 +2622,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/attendance/days/{userId}/{date}/override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+                /** @description Dhaka business date (YYYY-MM-DD) */
+                date: string;
+            };
+            cookie?: never;
+        };
+        /** @description Added in 1.60.0 (FR-ATT-017). `attendance.override`. The override of the day in force, its ERP state and every change (oldest first). 404 out of scope; 400 bad date. */
+        get: operations["attendanceOverrideHistory"];
+        /**
+         * @description Added in 1.60.0 (FR-ATT-017, ADR-079). `attendance.override` (super admin by default). Sets the status of one
+         *     staff member's day, today or any past day, with a required reason (≥ 5 characters); `status: auto` removes the
+         *     override (the day is derived from its events again). The events (punches, photos, places) are kept untouched as
+         *     evidence. The override wins over the derived status for every count: an absent / half-day / leave / holiday /
+         *     weekly-off / present override clears the day's late (`lateMin` 0, `lateKind` none); absent → not counted present,
+         *     no overtime; present → counted present even without a work-in; half_day → present with `halfDay: true` (0.5 day,
+         *     `manualHalfDays` in the month); leave / holiday / weekly_off → that status, derived as such a day. Month summary,
+         *     late counters, `lateDeductionDays`, the dashboard and staff performance follow.
+         *     Audited (`attendance.override`, before / after, reason). The staff member gets a notification
+         *     (`attendance.overridden`, in-app + push: "আপনার <date> এর হাজিরা অ্যাডমিন <status> করেছেন: <reason>") and the
+         *     day in the change feed (`attendance_day`). With `erp.hrSync` on the change is forwarded to the ERP (outbox, with
+         *     retries) and the day shows `erpSync` (pending → synced | refused); refusals are also listed on /hr/data-quality.
+         *     Sending the same status and reason again, or `auto` without an override, changes nothing (200, the day).
+         *     Errors: 400 bad body or date; 403 without the permission; 404 not a staff member in the caller's scope (or exempt
+         *     from attendance); 422 BUSINESS_RULE `FUTURE_DATE` (a date after today in Dhaka) or `CANNOT_OVERRIDE_OWN_ATTENDANCE`;
+         *     409 INVALID_STATE `details.reason: LOCKED` when the ERP has finalized the payroll of that day (erp.hrSync on).
+         */
+        put: operations["overrideAttendanceDay"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/attendance/summary": {
         parameters: {
             query?: never;
@@ -5910,6 +5949,69 @@ export interface components {
             lateDeductionDays?: number;
             /** @description 1.25.0 (FR-ATT-012). Since 1.55.0 (ADR-073) = floor(lateDeductionDays), kept for older clients that show whole days; read `lateDeductionDays` for the exact value. Not included in `absent` */
             lateAbsences?: number;
+            /** @description Added in 1.60.0 (FR-ATT-017). Days an admin set to half day (override): each is 0.5 day deducted for pay; not a late, so not in `lateDeductionDays` nor in `bigLateHalfDays`. `present` counts them. */
+            manualHalfDays?: number;
+        };
+        /**
+         * @description Added in 1.60.0 (FR-ATT-017). A status an admin set for a day.
+         * @enum {string}
+         */
+        AttendanceOverrideStatus: "absent" | "present" | "half_day" | "leave" | "holiday" | "weekly_off";
+        /** @description Added in 1.60.0 (FR-ATT-017). `auto` removes the override. */
+        AttendanceOverrideRequest: {
+            /** @enum {string} */
+            status: "absent" | "present" | "half_day" | "leave" | "holiday" | "weekly_off" | "auto";
+            reason: string;
+        };
+        /** @description Added in 1.60.0 (FR-ATT-017). The admin override of the day in force. */
+        AttendanceOverride: {
+            status: components["schemas"]["AttendanceOverrideStatus"];
+            reason: string;
+            /** @description Who set it (name at the time) */
+            byName: string;
+            /** Format: date-time */
+            at: string;
+        };
+        /** @description Added in 1.60.0 (FR-ATT-017). One change of a day override. */
+        AttendanceOverrideChange: {
+            /** Format: date-time */
+            at: string;
+            byName: string;
+            /**
+             * @description The override before (null = none)
+             * @enum {string|null}
+             */
+            from: "absent" | "present" | "half_day" | "leave" | "holiday" | "weekly_off" | null;
+            /**
+             * @description auto = the override was removed
+             * @enum {string}
+             */
+            to: "absent" | "present" | "half_day" | "leave" | "holiday" | "weekly_off" | "auto";
+            reason: string;
+        };
+        /**
+         * @description Added in 1.60.0 (FR-ATT-017). Where the last override change of the day stands in the ERP while `erp.hrSync` is on;
+         *     null when it was not forwarded. pending = queued or being retried (`code: NOT_LINKED` = the person has no ERP
+         *     employee yet; sent once linked); synced = the ERP accepted it; refused = the ERP refused it (`code` e.g. LOCKED,
+         *     VALIDATION_FAILED, with its `message`) or it could not be sent for 24 h (`code: GAVE_UP`).
+         */
+        AttendanceErpSync: {
+            /** @enum {string} */
+            state: "pending" | "synced" | "refused";
+            code: string | null;
+            message: string | null;
+            /** Format: date-time */
+            at: string | null;
+        } | null;
+        /** @description Added in 1.60.0 (FR-ATT-017). */
+        AttendanceOverrideHistory: {
+            userId: string;
+            /** Format: date */
+            businessDate: string;
+            override: components["schemas"]["AttendanceOverride"] | null;
+            erpSync: components["schemas"]["AttendanceErpSync"];
+            /** @description Oldest first */
+            items: components["schemas"]["AttendanceOverrideChange"][];
         };
         /** @description 1.12.0 adds `branchId`, `days`, `decisionReason`, `cancelledAt` and status `cancelled`. */
         LeaveRequest: {
@@ -6151,6 +6253,13 @@ export interface components {
             gpsOffMin?: number | null;
             /** @description Added in 1.58.0 (FR-LOC-016). On-duty minutes in stretches longer than `tracking.silentAlertMin` without any point, heartbeat or state event. null as for gpsOffMin. */
             silentMin?: number | null;
+            /** @description Added in 1.60.0 (FR-ATT-017). Counts as a present day in summaries, the dashboard and performance: there is a work-in, unless an admin override says absent; a present or half-day override counts even without a work-in. Use it instead of `firstIn != null` to count present days. */
+            countedPresent?: boolean;
+            /** @description Added in 1.60.0 (FR-ATT-017). The admin override in force; it wins over the derived status (status, late, half day, counts). firstIn / lastOut / breaks stay the recorded ones (evidence). Flag `overridden`. */
+            override?: components["schemas"]["AttendanceOverride"] | null;
+            /** @description Added in 1.60.0 (FR-ATT-017). Every override change of the day, oldest first; empty when never overridden. */
+            overrideHistory?: components["schemas"]["AttendanceOverrideChange"][];
+            erpSync?: components["schemas"]["AttendanceErpSync"];
         };
         /** @description A stored attendance event as managers see it (1.8.0). 1.57.0 (FR-ATT-016) adds why a location or photo is missing. */
         AttendanceEvent: {
@@ -6226,6 +6335,8 @@ export interface components {
             source: "app" | "correction" | "system";
             /** @description true when a correction replaced this event; it no longer counts in the day */
             replaced?: boolean;
+            /** @description Added in 1.60.0 (FR-ATT-017). The admin override of the day this event belongs to (the same on every event of the day); the event itself is unchanged evidence. History: GET /attendance/days/{userId}/{date}/override. */
+            override?: components["schemas"]["AttendanceOverride"] | null;
         };
         /** @description 1.37.0 (FR-MED-003) */
         MediaPurgePreview: {
@@ -12123,6 +12234,74 @@ export interface operations {
             };
         };
     };
+    attendanceOverrideHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+                /** @description Dhaka business date (YYYY-MM-DD) */
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceOverrideHistory"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    overrideAttendanceDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+                /** @description Dhaka business date (YYYY-MM-DD) */
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "status": "absent",
+                 *       "reason": "অফিসে ছিল না, ফোন থেকে হাজিরা দিয়েছে"
+                 *     }
+                 */
+                "application/json": components["schemas"]["AttendanceOverrideRequest"];
+            };
+        };
+        responses: {
+            /** @description The day after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceDay"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
     attendanceSummary: {
         parameters: {
             query: {
@@ -13834,8 +14013,11 @@ export interface operations {
                         }[];
                         problems: {
                             id: string;
-                            /** @enum {string} */
-                            kind: "event" | "correction";
+                            /**
+                             * @description 1.60.0 adds `override` (an admin day override, FR-ATT-017; id `override:<changeId>`)
+                             * @enum {string}
+                             */
+                            kind: "event" | "correction" | "override";
                             userId: string;
                             branchId: string | null;
                             /** Format: date */

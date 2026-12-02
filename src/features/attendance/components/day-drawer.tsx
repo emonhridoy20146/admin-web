@@ -11,10 +11,11 @@ import { Dialog, Drawer } from '@/shared/ui/overlay';
 import { Button } from '@/shared/ui/button';
 import { Can } from '@/shared/ui/can';
 import { ConfirmTypeDialog } from '@/shared/ui/confirm-type-dialog';
-import { useDeleteDayPhotos, useEvents, useMinAppVersion, useSelfieUrl, useUserName, type AttendanceEvent } from '../api/attendance';
+import { useDeleteDayPhotos, useEvents, useMinAppVersion, useSelfieUrl, useUserName, type AttendanceDay, type AttendanceEvent } from '../api/attendance';
 import { deletablePhotos, eventFlags, summariseEvents, type EventFlag } from '../model/attendance';
 import { arrivalDelayMin, geoReasonOf, isOldApp, selfieStateOf, sourceOf, uploadStuck } from '../model/diagnostics';
 import { DeviceHealthPanel } from './device-health-panel';
+import { OverridePanel } from './override-panel';
 import { TrackingGapsPanel } from '@/features/location';
 
 const FLAG_ICON: Record<EventFlag, LucideIcon> = { no_selfie: CameraOff, no_location: MapPinOff, mock_location: ShieldAlert, clock_skew: TimerReset, late_sync: UploadCloud };
@@ -23,7 +24,7 @@ const FLAG_TONE: Record<EventFlag, 'danger' | 'warning' | 'neutral'> = { no_self
 const SAID_IN_WORDS: ReadonlySet<EventFlag> = new Set(['no_selfie', 'no_location']);
 
 /** FR-ATT-001: every attendance event of one staff member on one day, each with the photo taken at that moment. */
-export function DayDrawer({ target, onClose }: { target: { userId: string; name: string; date: string } | null; onClose: () => void }) {
+export function DayDrawer({ target, onClose }: { target: { userId: string; name: string; date: string; day?: AttendanceDay } | null; onClose: () => void }) {
   const { t } = useTranslation('attendance');
   useUi((s) => s.locale);
   useUi((s) => s.bnDigits);
@@ -37,6 +38,8 @@ export function DayDrawer({ target, onClose }: { target: { userId: string; name:
   return (
     <>
       <Drawer open={!!target} onOpenChange={(o) => !o && onClose()} title={target?.name ?? ''} subtitle={target ? formatDate(target.date, { withYear: true }) : undefined}>
+        {/* FR-W-082: an admin override is shown over the recorded punches, which stay as evidence */}
+        {target ? <OverridePanel userId={target.userId} name={target.name} date={target.date} day={target.day ?? (q.data?.[0]?.override ? ({ override: q.data[0].override } as AttendanceDay) : undefined)} className="mb-4" /> : null}
         {q.error ? <ErrorBanner error={q.error} onRetry={() => q.refetch()} /> : null}
         {q.isLoading ? (
           <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-md" />)}</div>

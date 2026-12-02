@@ -893,12 +893,14 @@ export const handlers = [
       // contract 1.55.0 (FR-ATT-015): small lates, every `smallLatesPerAbsent` = 1 absent day; big lates as half days
       const small = days.filter((d) => d.lateKind === 'small').length;
       const big = days.filter((d) => d.lateKind === 'big').length;
-      const halfDays = days.filter((d) => d.halfDay).length;
+      // 1.60.0 (FR-ATT-017): an admin half-day override is not a late: counted in `manualHalfDays`, not in `bigLateHalfDays`
+      const manualHalfDays = days.filter((d) => d.halfDay && d.override?.status === 'half_day').length;
+      const halfDays = days.filter((d) => d.halfDay).length - manualHalfDays;
       const perAbsent = Number(db.settings['attendance.smallLatesPerAbsent'] ?? 3);
       const smallLateAbsences = perAbsent > 0 ? Math.floor(small / perAbsent) : 0;
       const lateDeductionDays = smallLateAbsences + halfDays * 0.5;
       return {
-        userId: s.id, userName: s.name?.en, present: count('present', 'on_duty', 'on_break', 'off_duty', 'late'), late: days.filter((d) => (d.lateMin ?? 0) > 0).length, absent: count('absent'),
+        userId: s.id, userName: s.name?.en, present: days.filter((d) => d.countedPresent).length, manualHalfDays, late: days.filter((d) => (d.lateMin ?? 0) > 0).length, absent: count('absent'),
         leave: count('leave'), holiday: count('holiday'), weeklyOff: count('weekly_off'), lateMin: sum('lateMin'), breakMin: sum('breakMin'), dutyMin: sum('dutyMin'), overBreakDays: days.filter((d) => (d.breakMin ?? 0) > 60).length,
         overBreakMin: sum('overBreakMin'), overtimeMin: sum('overtimeMin'), overtimeDays: days.filter((d) => (d.overtimeMin ?? 0) > 0).length, offDaysWorked: 0,
         smallLateCount: small, bigLateCount: big, bigLateHalfDays: halfDays, smallLateAbsences, bigLateAbsentDays: halfDays * 0.5, lateDeductionDays, lateAbsences: Math.floor(lateDeductionDays),
@@ -913,7 +915,53 @@ export const handlers = [
     const date = url.searchParams.get('date') ?? '';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return problem(400, 'VALIDATION_FAILED', 'date is required');
     if (!u || !scope(ctx, url).includes(u.branchIds?.[0] ?? '')) return problem(404, 'NOT_FOUND', 'User not found');
-    return HttpResponse.json(db.attendanceEvents(u, date));
+    const o = db.attendanceOverrides.get(`${u.id}:${date}`)?.override ?? null;
+    return HttpResponse.json(db.attendanceEvents(u, date).map((e) => ({ ...e, override: o })));
+  })),
+  // 1.60.0 (FR-ATT-017, ADR-079): admin day override
+  http.get(`${BASE}/attendance/days/:userId/:date/override`, authed(({ ctx, url, params }) => {
+    const deny = need(ctx, 'attendance.override');
+    if (deny) return deny;
+    const date = String(params.date);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return problem(400, 'VALIDATION_FAILED', 'date must be YYYY-MM-DD');
+    const u = db.userById(String(params.userId));
+    if (!u || u.role !== 'field_staff' || !scope(ctx, url).includes(u.branchIds?.[0] ?? '')) return problem(404, 'NOT_FOUND', 'User not found');
+    const o = db.attendanceOverrides.get(`${u.id}:${date}`);
+    return HttpResponse.json({ userId: u.id!, businessDate: date, override: o?.override ?? null, erpSync: o?.erpSync ?? null, items: o?.history ?? [] } satisfies S['AttendanceOverrideHistory']);
+  })),
+  http.put(`${BASE}/attendance/days/:userId/:date/override`, authed(async ({ request, ctx, url, params }) => {
+    const deny = need(ctx, 'attendance.override');
+    if (deny) return deny;
+    const date = String(params.date);
+    const b = (await request.json()) as { status?: string; reason?: string };
+    const STATUSES = ['absent', 'present', 'half_day', 'leave', 'holiday', 'weekly_off', 'auto'];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !STATUSES.includes(b.status ?? '') || (b.reason ?? '').trim().length < 5 || (b.reason ?? '').length > 500)
+      return problem(400, 'VALIDATION_FAILED', 'status and a reason of at least 5 characters are required');
+    const u = db.userById(String(params.userId));
+    if (!u || u.role !== 'field_staff' || !scope(ctx, url).includes(u.branchIds?.[0] ?? '')) return problem(404, 'NOT_FOUND', 'User not found');
+    if (date > db.today()) return problem(422, 'BUSINESS_RULE', 'The day is in the future', undefined, { rule: 'FUTURE_DATE' });
+    if (u.id === ctx.user.id) return problem(422, 'BUSINESS_RULE', 'You cannot override your own attendance', undefined, { rule: 'CANNOT_OVERRIDE_OWN_ATTENDANCE' });
+    // the mock ERP has finalized every payroll month before last month
+    const hrSync = !!db.settings['erp.hrSync'];
+    const prevMonth = (() => { const d = new Date(`${db.today().slice(0, 7)}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 10); })();
+    if (hrSync && date < prevMonth) return problem(409, 'INVALID_STATE', 'The ERP has finalized the payroll of that day', undefined, { reason: 'LOCKED' });
+    const key = `${u.id}:${date}`;
+    const cur = db.attendanceOverrides.get(key) ?? { override: null, history: [], erpSync: null };
+    const reason = b.reason!.trim();
+    const same = b.status === 'auto' ? !cur.override : cur.override?.status === b.status && cur.override?.reason === reason;
+    if (!same) {
+      const before = db.attendanceDay(u, date);
+      const at = new Date().toISOString();
+      const byName = ctx.user.name?.en ?? '';
+      const next: db.DayOverride = {
+        override: b.status === 'auto' ? null : { status: b.status as S['AttendanceOverrideStatus'], reason, byName, at },
+        history: [...cur.history, { at, byName, from: cur.override?.status ?? null, to: b.status as S['AttendanceOverrideChange']['to'], reason }],
+        erpSync: hrSync ? { state: 'pending', code: u.erpEmployeeId ? null : 'NOT_LINKED', message: null, at } : null,
+      };
+      db.attendanceOverrides.set(key, next);
+      db.addAudit({ actor: actor(ctx.user), action: 'attendance.override', entity: 'attendance_day', entityId: key, branchId: u.branchIds?.[0], before: { status: before.status, override: cur.override }, after: { override: next.override }, reason });
+    }
+    return HttpResponse.json(db.attendanceDay(u, date));
   })),
   http.post(`${BASE}/attendance/photos/delete`, authed(async ({ request, ctx, url }) => {
     const deny = need(ctx, 'media.delete');

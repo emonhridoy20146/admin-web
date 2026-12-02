@@ -42,6 +42,11 @@ Broadcasts, leave approvals, day-sheet planner, print views, SMS logs.
 
 Status (2026-11-17): ◐ brought forward on owner request: leave approvals (`/attendance/leave`), holidays and shifts (`/attendance/calendar`, shift in the user form) and notices with read tracking (`/notices`) are done on contract 1.12.0 with journeys and axe. Left: day-sheet planner, SMS logs.
 
+## Status notes (2026-12-02, contract 1.60.0: admin overrides an attendance day)
+- ☑ Contract **1.60.0** pinned (field-api branch `feat/attendance-override-1.60.0` 92845b4, PR #60; FR-ATT-017, ADR-079). Permission catalog 74 keys (`attendance.override`).
+- ☑ Override from the day list, the day drawer and the month matrix cell menu; Admin override badge, reason, by, when, ERP state and history; `countedPresent` / `manualHalfDays`; FUTURE_DATE, own attendance and LOCKED in words; refused overrides on ERP HR data (FR-W-082, ADR-W39). Unit, component and e2e (390 / 1440 px, axe) green.
+- ☐ Re-pin to field-api `main` once PR #60 is merged (contract unchanged expected).
+
 ## Status notes (2026-12-02, contract 1.59.1: ERP HR attendance, payroll and targets)
 - ☑ Contract **1.59.1** pinned (field-api `main` bab3ffd; FR-HR-001..006 from 1.59.0, ADR-077; 1.59.1 adds only the FCM push sender). Permission catalog 73 keys (`payroll.view`).
 - ☑ Staff drawer tabs ERP attendance, Salary, Advance, Target (set with review), Shift & weekly off (edit); ERP targets and Payroll pages under Staff; ERP HR data under Admin; hidden with a super-admin note when `erp.hrSync` is off; Settings `erp.hrSync`, `erp.hrCacheMin` (FR-W-081, ADR-W38). Unit, component and e2e (390 / 1440 px, axe) green.

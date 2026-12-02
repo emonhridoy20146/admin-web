@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/cn';
 import { useUi } from '@/shared/lib/ui-store';
 import { formatDate, formatDuration, formatNumber, formatWeekday } from '@/shared/lib/format';
-import { Tooltip } from '@/shared/ui/primitives';
+import { UserCog } from 'lucide-react';
+import { DropdownContent, DropdownItem, DropdownLabel, DropdownMenu, DropdownTrigger, Tooltip } from '@/shared/ui/primitives';
+import { isOverridden } from '../model/override';
 import type { AttendanceDay, SummaryRow } from '../api/attendance';
 import { halfSteps, isHalfDay, lateKind, lateTiers, type LateRules, type Status } from '../model/attendance';
 
@@ -22,7 +24,7 @@ export const CELL: Record<Status, string> = {
 };
 export const LEGEND: Status[] = ['present', 'late', 'absent', 'leave', 'weekly_off', 'holiday'];
 
-export function MonthMatrix({ staff, days, byUser, summary, rules, today, onPick }: {
+export function MonthMatrix({ staff, days, byUser, summary, rules, today, onPick, onOpenDay, onOverride }: {
   staff: { id: string; name: string }[];
   days: string[];
   byUser: Map<string, Map<string, AttendanceDay>>;
@@ -30,6 +32,9 @@ export function MonthMatrix({ staff, days, byUser, summary, rules, today, onPick
   rules: LateRules;
   today: string;
   onPick: (date: string) => void;
+  /** FR-W-082: with these a day cell is a menu: open the day, override it (attendance.override) */
+  onOpenDay?: (userId: string, date: string) => void;
+  onOverride?: (user: { id: string; name: string }, date: string) => void;
 }) {
   const { t } = useTranslation('attendance');
   const locale = useUi((s) => s.locale);
@@ -78,14 +83,49 @@ export function MonthMatrix({ staff, days, byUser, summary, rules, today, onPick
                     return (
                       <td key={d} className="border-b border-line px-0.5 py-1 text-center group-last:border-0">
                         {st ? (
-                          <Tooltip content={`${formatDate(d, { withYear: false })} · ${t(`status.${st}`)}${(day.lateMin ?? 0) > 0 ? ` · ${t('lateBy', { d: formatDuration(day.lateMin ?? 0) })}` : ''}${lateKind(day) !== 'none' ? ` · ${t(`common:status.${lateKind(day) === 'big' ? 'late_big' : 'late_small'}`)}` : ''}${isHalfDay(day) ? ` · ${t('common:status.half_day')}` : ''}${(day.overBreakMin ?? 0) > 0 ? ` · ${t('overBreak', { d: formatDuration(day.overBreakMin ?? 0) })}` : ''}${(day.overtimeMin ?? 0) > 0 ? ` · ${t('overtimeBy', { d: formatDuration(day.overtimeMin ?? 0) })}` : ''}${day.corrected ? ` · ${t('corrected')}` : ''}`}>
-                            <span tabIndex={0} className={cn('relative mx-auto grid size-7 place-items-center rounded-xs text-[11px] font-semibold', CELL[st], day.corrected && 'ring-1 ring-line-strong', isHalfDay(day) && 'ring-1 ring-danger')} data-half-day={isHalfDay(day) || undefined}>
-                              <span aria-hidden>{t(`short.${st}`)}</span>
-                              {/* FR-W-076: a half duty day carries a ½ corner mark (and the ring), never colour alone */}
-                              {isHalfDay(day) && <span aria-hidden className="absolute -end-1 -top-1 grid size-3.5 place-items-center rounded-full bg-danger-bg text-[9px] leading-none font-bold text-danger ring-1 ring-danger">½</span>}
-                              <span className="sr-only">{t(`status.${st}`)}{isHalfDay(day) ? `, ${t('common:status.half_day')}` : ''}</span>
-                            </span>
-                          </Tooltip>
+                          (() => {
+                            const over = isOverridden(day);
+                            const tip = `${formatDate(d, { withYear: false })} · ${t(`status.${st}`)}${(day.lateMin ?? 0) > 0 ? ` · ${t('lateBy', { d: formatDuration(day.lateMin ?? 0) })}` : ''}${lateKind(day) !== 'none' ? ` · ${t(`common:status.${lateKind(day) === 'big' ? 'late_big' : 'late_small'}`)}` : ''}${isHalfDay(day) ? ` · ${t('common:status.half_day')}` : ''}${(day.overBreakMin ?? 0) > 0 ? ` · ${t('overBreak', { d: formatDuration(day.overBreakMin ?? 0) })}` : ''}${(day.overtimeMin ?? 0) > 0 ? ` · ${t('overtimeBy', { d: formatDuration(day.overtimeMin ?? 0) })}` : ''}${day.corrected ? ` · ${t('corrected')}` : ''}${over ? ` · ${t('override.tip', { reason: day.override?.reason ?? '' })}` : ''}`;
+                            const look = cn('relative mx-auto grid size-7 place-items-center rounded-xs text-[11px] font-semibold', CELL[st], day.corrected && 'ring-1 ring-line-strong', isHalfDay(day) && 'ring-1 ring-danger', over && 'ring-2 ring-primary');
+                            const inner = (
+                              <>
+                                <span aria-hidden>{t(`short.${st}`)}</span>
+                                {/* FR-W-076: a half duty day carries a ½ corner mark (and the ring), never colour alone */}
+                                {isHalfDay(day) && <span aria-hidden className="absolute -end-1 -top-1 grid size-3.5 place-items-center rounded-full bg-danger-bg text-[9px] leading-none font-bold text-danger ring-1 ring-danger">½</span>}
+                                {/* FR-W-082: an admin override carries the person-cog mark (and a ring) */}
+                                {over && <span aria-hidden className="absolute -start-1 -bottom-1 grid size-3.5 place-items-center rounded-full bg-primary-subtle text-primary ring-1 ring-primary"><UserCog className="size-2.5" strokeWidth={2.5} /></span>}
+                                <span className="sr-only">{t(`status.${st}`)}{isHalfDay(day) ? `, ${t('common:status.half_day')}` : ''}{over ? `, ${t('common:status.att_overridden')}` : ''}</span>
+                              </>
+                            );
+                            if (!onOpenDay) {
+                              return (
+                                <Tooltip content={tip}>
+                                  <span tabIndex={0} className={look} data-half-day={isHalfDay(day) || undefined} data-overridden={over || undefined}>{inner}</span>
+                                </Tooltip>
+                              );
+                            }
+                            return (
+                              <DropdownMenu>
+                                <Tooltip content={tip}>
+                                  <DropdownTrigger asChild>
+                                    <button type="button" className={cn(look, 'hover:brightness-95 focus-visible:outline-2 focus-visible:outline-primary')} data-half-day={isHalfDay(day) || undefined} data-overridden={over || undefined} data-testid="matrix-cell" data-date={d} aria-label={t('override.cell', { name: u.name, date: formatDate(d), status: t(`status.${st}`) }) + (over ? `, ${t('common:status.att_overridden')}` : '')}>
+                                      {inner}
+                                    </button>
+                                  </DropdownTrigger>
+                                </Tooltip>
+                                <DropdownContent align="center">
+                                  <DropdownLabel>{u.name} · {formatDate(d)}</DropdownLabel>
+                                  <DropdownItem onSelect={() => onOpenDay(u.id, d)}>{t('override.openDay')}</DropdownItem>
+                                  {onOverride && (
+                                    <DropdownItem onSelect={() => onOverride(u, d)} data-testid="matrix-override">
+                                      <UserCog className="size-4" aria-hidden />
+                                      {t('override.action')}
+                                    </DropdownItem>
+                                  )}
+                                </DropdownContent>
+                              </DropdownMenu>
+                            );
+                          })()
                         ) : (
                           <span className="text-fg-tertiary" aria-hidden>·</span>
                         )}
@@ -103,7 +143,11 @@ export function MonthMatrix({ staff, days, byUser, summary, rules, today, onPick
                     )}
                   </td>
                   <td className={cn('tabular border-b border-line px-2.5 py-1.5 text-end group-last:border-0', lt.big > 0 && 'font-medium text-st-overdue')} data-testid="big-lates">{lt.big > 0 ? formatNumber(lt.big) : '—'}</td>
-                  <td className={cn('tabular border-b border-line px-2.5 py-1.5 text-end group-last:border-0', lt.halfDays > 0 && 'font-medium text-danger')} data-testid="half-days">{lt.halfDays > 0 ? formatNumber(lt.halfDays) : '—'}</td>
+                  <td className={cn('tabular border-b border-line px-2.5 py-1.5 text-end whitespace-nowrap group-last:border-0', lt.halfDays + lt.manualHalfDays > 0 && 'font-medium text-danger')} data-testid="half-days">
+                    {lt.halfDays + lt.manualHalfDays > 0 ? formatNumber(lt.halfDays + lt.manualHalfDays) : '—'}
+                    {/* FR-W-082 (1.60.0): half days an admin set are counted here too, said apart (not a late, not in the late deduction) */}
+                    {lt.manualHalfDays > 0 && <>{' '}<span className="text-xs font-normal text-fg-tertiary" data-testid="manual-half-days">({t('override.manualHalf', { n: formatNumber(lt.manualHalfDays) })})</span></>}
+                  </td>
                   <td className={cn('tabular border-b border-line px-2.5 py-1.5 text-end whitespace-nowrap group-last:border-0', lt.deductionDays > 0 && 'font-medium text-danger')} data-testid="late-deduction">
                     {lt.deductionDays > 0 ? t('days', { n: formatNumber(halfSteps(lt.deductionDays).value, { decimals: halfSteps(lt.deductionDays).decimals }), count: halfSteps(lt.deductionDays).value }) : '—'}
                   </td>
@@ -128,6 +172,13 @@ export function MonthMatrix({ staff, days, byUser, summary, rules, today, onPick
             <span className="absolute -end-1 -top-1 grid size-3 place-items-center rounded-full bg-danger-bg text-[8px] leading-none font-bold text-danger ring-1 ring-danger">½</span>
           </span>
           {t('common:status.half_day')}
+        </li>
+        <li className="inline-flex items-center gap-1.5">
+          <span className="relative grid size-5 place-items-center rounded-xs bg-surface-hover text-[10px] font-semibold text-fg-secondary ring-2 ring-primary" aria-hidden>
+            {t('short.absent')}
+            <span className="absolute -start-1 -bottom-1 grid size-3 place-items-center rounded-full bg-primary-subtle text-primary ring-1 ring-primary"><UserCog className="size-2" strokeWidth={2.5} /></span>
+          </span>
+          {t('common:status.att_overridden')}
         </li>
       </ul>
     </div>

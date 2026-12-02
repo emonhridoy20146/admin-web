@@ -79,6 +79,10 @@
     "returned_payment": "Returned invoice",
     "late_small": "Small late",
     "late_big": "Big late",
+    "att_overridden": "Admin override",
+    "erp_sync_pending": "ERP: waiting",
+    "erp_sync_synced": "ERP: updated",
+    "erp_sync_refused": "ERP: refused",
     "half_day": "Half duty",
     "promise_open": "Promise open",
     "promise_paid_open": "Paid, promise open",
@@ -205,6 +209,9 @@
     "PHONE_TAKEN": "This phone number is already used.",
     "RATE_LIMITED": "Too many requests, or a sync is already running. Wait a moment and try again.",
     "ERP_UNAVAILABLE": "The ERP cannot be reached right now. Try again in a moment.",
+    "ATT_OVERRIDE_FUTURE_DATE": "A future day cannot be overridden. Pick today or an earlier day.",
+    "ATT_OVERRIDE_OWN": "You cannot override your own attendance. Ask another super admin.",
+    "ATT_OVERRIDE_LOCKED": "The ERP has finalized the payroll of that month, so this day cannot be changed any more.",
     "copyDetails": "Copy details"
   },
   "time": {
