@@ -27,7 +27,6 @@ async function seriousAxe(page: Page, include?: string) {
   return r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')}`);
 }
 const rowsOf = (page: Page, width: number): Locator => (width < 640 ? page.locator('main ul.sm\\:hidden > li') : page.locator('main table tbody tr'));
-const before = (s: string) => s.split('{{')[0]!.trim();
 /** "n / m" of the first KPI → n */
 async function worked(page: Page): Promise<number> {
   const text = (await page.locator('main dl dd').first().textContent()) ?? '';
