@@ -600,6 +600,20 @@
     }
   },
   {
+    "key": "attendance.override",
+    "module": "attendance",
+    "description": "Override a staff member's day status (absent, present, half day, leave, holiday, weekly off) with a reason, today or past (1.60.0, FR-ATT-017)",
+    "added": false,
+    "reserved": false,
+    "defaults": {
+      "super_admin": true,
+      "area_manager": false,
+      "branch_manager": false,
+      "field_staff": false,
+      "viewer": false
+    }
+  },
+  {
     "key": "location.view",
     "module": "location",
     "description": "Latest location map",

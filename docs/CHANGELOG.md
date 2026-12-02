@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Added (contract 1.60.0, owner request 2026-12-02: a super admin overrides a staff member's attendance day — FR-W-082, ADR-W39)
+- Contract: field-api **1.60.0** (field-api branch `feat/attendance-override-1.60.0`, commit 92845b4, PR #60; FR-ATT-017, field-api ADR-079). `node scripts/sync-contract.mjs <field-api docs>` and `pnpm gen:api`: `contract/openapi.yaml` and `schema.d.ts` reproduce from that commit; the permission catalog gains **`attendance.override`** (74 keys). Wording from field-api 05-api-contract §3.9u.
+- **Override** (attendance.override; `PUT /attendance/days/{userId}/{date}/override`): from the day list row, the day drawer and the month matrix cell menu ("Open the day" / "Override"). `ReasonDialog` with "New status" (absent, present, half day, leave, holiday, weekly off; "Auto (override তুলে দিন)" while an override is in force), required reason ≥ 5, and a sentence naming the staff member, the date and the result; not optimistic; days, month summary, events and history reload.
+- **Admin override** badge (`att_overridden`, colour + icon + label, reason as title) on the day list; matrix cell ring + person-cog corner mark + screen-reader text, reason in the tooltip, legend entry.
+- **Day drawer panel** above the punches: counted as, reason, by and when, ERP state (`erpSync`: `erp_sync_pending` / `_synced` / `_refused` with the ERP code in words and its message; "not linked to an ERP employee yet"), every change (`GET …/override` for holders of the permission, else the day's `overrideHistory`).
+- Counts: the day KPI "worked" uses `countedPresent`; the matrix shows `manualHalfDays` beside the late half days as "(+n by admin)", outside the late deduction.
+- Errors: 422 `FUTURE_DATE`, 422 `CANNOT_OVERRIDE_OWN_ATTENDANCE`, 409 `INVALID_STATE` `LOCKED` → `common:errors.ATT_OVERRIDE_*` in bn / en, requestId kept.
+- ERP HR data (`/admin/hr`): problems of kind `override` ("Admin override").
+- Shared: `ReasonDialog` optional `codeLabel`; `STATUS` gains `att_overridden`, `erp_sync_pending`, `erp_sync_synced`, `erp_sync_refused`.
+- Mock: `GET`/`PUT …/override` (403 / 400 / 404 / 422 / 409 as the contract; every payroll month before last month is LOCKED while `erp.hrSync` is on; same status and reason again changes nothing; audit `attendance.override`); the day applies the override (`countedPresent`, `override`, `overrideHistory`, `erpSync`, flag `overridden`); summary `present` from `countedPresent` and `manualHalfDays`; events carry `override`; seeded on the last working day: the second field staff member absent (ERP updated), the third half day (ERP refused, listed on data quality).
+- Tests: unit `override-model.test.ts` (choices, view, countedPresent, manual half days, error words); component `override-panel.test.tsx` (badge, reason `lang`, ERP refusal, history, dialog choices / preview / reason length, Bangla); e2e `attendance-override.spec.ts` at 390 and 1440 px with axe (badges, drawer, remove with auto, worked count, matrix menu, data quality, LOCKED). `attendance-model.test.ts` expects the new `manualHalfDays: 0` in `lateTiers`.
+- Docs: 02 FR-W-082, 03 attendance page row, 08 ADR-W39, 09 progress.
+
 ### Added (contract 1.59.1, owner request 2026-11-30: ERP HR attendance v2 + payroll v2 in the panel — FR-W-081, ADR-W38)
 - Contract: field-api **1.59.1** (field-api `main`, commit bab3ffd; FR-HR-001..006 from 1.59.0, field-api ADR-077; 1.59.1 adds only the FCM push sender). `node scripts/sync-contract.mjs <field-api docs>` and `pnpm gen:api`: `contract/openapi.yaml` and `schema.d.ts` reproduce from that commit; the permission catalog gains **`payroll.view`** (73 keys). Wording from field-api 05-api-contract §3.9t.
 - New feature **`hr`** (flag `module.attendance`; the server setting `erp.hrSync` is the real switch). Staff drawer tabs after "Overview" (active tab in the link, `stab=`):

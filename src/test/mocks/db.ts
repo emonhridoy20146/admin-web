@@ -838,7 +838,32 @@ export function attendanceDay(u: MockUser, date: string): S['AttendanceDay'] {
   const k = lateKindOf(day.lateMin ?? 0);
   // 1.58.0 (FR-LOC-016): minutes lost to GPS off / silence, the same numbers GET /tracking/gaps answers; null when not worked
   const g = day.firstIn ? trackingGaps(u, date) : null;
-  return { ...day, ...k, flags: k.halfDay ? [...(day.flags ?? []), 'half_day'] : day.flags, gpsOffMin: g ? g.gpsOffMin : null, silentMin: g ? g.silentMin : null };
+  const derived: S['AttendanceDay'] = { ...day, ...k, flags: k.halfDay ? [...(day.flags ?? []), 'half_day'] : day.flags, gpsOffMin: g ? g.gpsOffMin : null, silentMin: g ? g.silentMin : null };
+  return applyOverride(derived, attendanceOverrides.get(`${u.id}:${date}`));
+}
+
+// ---------- admin day override (contract 1.60.0, FR-ATT-017, ADR-079) ----------
+export interface DayOverride {
+  override: S['AttendanceOverride'] | null;
+  history: S['AttendanceOverrideChange'][];
+  erpSync: S['AttendanceErpSync'];
+}
+/** `${userId}:${date}` → the override in force, every change and where it stands in the ERP. */
+export const attendanceOverrides = new Map<string, DayOverride>();
+/**
+ * As field-api 1.60.0: the punches stay; the override wins for status and counts. absent → not present, no late, no
+ * overtime; present → present, no late; half_day → present + halfDay; leave / holiday / weekly_off → that status.
+ */
+export function applyOverride(day: S['AttendanceDay'], o: DayOverride | undefined): S['AttendanceDay'] {
+  const base = { ...day, countedPresent: !!day.firstIn, override: o?.override ?? null, overrideHistory: o?.history ?? [], erpSync: o?.erpSync ?? null };
+  const ov = o?.override;
+  if (!ov) return base;
+  const flags = [...(day.flags ?? []).filter((f) => f !== 'half_day'), 'overridden'];
+  const noLate = { lateMin: 0, lateKind: 'none' as const, halfDay: false };
+  if (ov.status === 'absent') return { ...base, ...noLate, status: 'absent', overtimeMin: 0, countedPresent: false, flags: flags.filter((f) => f !== 'overtime') };
+  if (ov.status === 'present') return { ...base, ...noLate, status: 'present', countedPresent: true, flags };
+  if (ov.status === 'half_day') return { ...base, ...noLate, status: 'present', halfDay: true, countedPresent: true, flags: [...flags, 'half_day'] };
+  return { ...base, ...noLate, status: ov.status, overtimeMin: 0, countedPresent: false, flags };
 }
 function attendanceDayBase(u: MockUser, date: string): S['AttendanceDay'] {
   const d = DateTime.fromISO(date, { zone: 'Asia/Dhaka' });
@@ -1188,6 +1213,15 @@ export function syncHealth(branchIds: string[]): S['DeviceSyncState'][] {
     status: 'open', createdAt: isoAt(now().minus({ minutes: 30 })), link: `/attendance?userId=${u.id}&date=${DIAG.date}`,
   });
   inbox.sort((a, b) => (a.createdAt! < b.createdAt! ? 1 : -1));
+  // FR-ATT-017 (1.60.0): on the same day the super admin set the next person absent (accepted by the ERP) and the one
+  // after half day (refused by the ERP, so it is also on /hr/data-quality)
+  const at = isoAt(now().minus({ hours: 3 }));
+  const by = 'Super Admin';
+  const [a, b] = [staff[1]!, staff[2]!];
+  const r1 = 'অফিসে ছিল না, ফোন থেকে হাজিরা দিয়েছে';
+  attendanceOverrides.set(`${a.id}:${DIAG.date}`, { override: { status: 'absent', reason: r1, byName: by, at }, history: [{ at, byName: by, from: null, to: 'absent', reason: r1 }], erpSync: { state: 'synced', code: null, message: null, at } });
+  const r2 = 'দুপুরের পর ছুটি নিয়েছিল';
+  attendanceOverrides.set(`${b.id}:${DIAG.date}`, { override: { status: 'half_day', reason: r2, byName: by, at }, history: [{ at, byName: by, from: null, to: 'half_day', reason: r2 }], erpSync: { state: 'refused', code: 'VALIDATION_FAILED', message: 'The employee has no shift on that day', at } });
 }
 
 // ---------- tracking health (contract 1.58.0, FR-LOC-014..018, ADR-076) ----------

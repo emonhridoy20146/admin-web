@@ -1,6 +1,6 @@
 import {
   AlarmClock, BadgeCheck, CalendarClock, CheckCircle2, CircleDot, CircleDashed, Clock3, ClockAlert, CloudUpload, Contrast, Flag, HandCoins, Handshake,
-  HeartCrack, Info, CalendarOff, CalendarHeart, Briefcase, Hourglass, Ban, FilePen, FileCheck2, UserX, UserCheck, PackageX, ShieldAlert, TriangleAlert, OctagonX, Undo2, MapPinCheck, MapPinOff, LocateOff, SignalZero, BatteryWarning, CircleArrowUp,
+  HeartCrack, Info, UserCog, RefreshCcwDot, CloudAlert, CalendarOff, CalendarHeart, Briefcase, Hourglass, Ban, FilePen, FileCheck2, UserX, UserCheck, PackageX, ShieldAlert, TriangleAlert, OctagonX, Undo2, MapPinCheck, MapPinOff, LocateOff, SignalZero, BatteryWarning, CircleArrowUp,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -114,6 +114,11 @@ export const STATUS: Record<string, { tone: Tone; label: string; icon?: LucideIc
   late_small: { tone: 'warning', label: 'status.late_small', icon: Clock3 },
   late_big: { tone: 'overdue', label: 'status.late_big', icon: ClockAlert },
   half_day: { tone: 'danger', label: 'status.half_day', icon: Contrast },
+  // admin day override (contract 1.60.0, FR-ATT-017, FR-W-082): the badge on an overridden day and where it stands in the ERP
+  att_overridden: { tone: 'brand', label: 'status.att_overridden', icon: UserCog },
+  erp_sync_pending: { tone: 'pending', label: 'status.erp_sync_pending', icon: RefreshCcwDot },
+  erp_sync_synced: { tone: 'success', label: 'status.erp_sync_synced', icon: BadgeCheck },
+  erp_sync_refused: { tone: 'danger', label: 'status.erp_sync_refused', icon: CloudAlert },
   // tracking health (contract 1.58.0, FR-LOC-015, FR-W-080): prefixed, `ok` is the cash state
   tracking_ok: { tone: 'success', label: 'status.tracking_ok', icon: MapPinCheck },
   tracking_gps_off: { tone: 'danger', label: 'status.tracking_gps_off', icon: MapPinOff },

@@ -27,7 +27,7 @@ export interface CodeLook {
 }
 
 export function ReasonDialog({
-  open, onOpenChange, title, description, codes, minLength = 10, confirmLabel, destructive, children, onSubmit, codeLook, afterCodes,
+  open, onOpenChange, title, description, codes, minLength = 10, confirmLabel, destructive, children, onSubmit, codeLook, afterCodes, codeLabel,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -47,6 +47,8 @@ export function ReasonDialog({
   codeLook?: (code: string) => CodeLook;
   /** shown under the codes, given the picked code (e.g. a preview of the result) */
   afterCodes?: (code: string) => React.ReactNode;
+  /** label of the code select (default "Reason"), e.g. "New status" when the code is what the action sets */
+  codeLabel?: string;
 }) {
   const { t } = useTranslation();
   const [code, setCode] = useState('');
@@ -139,7 +141,7 @@ export function ReasonDialog({
           </fieldset>
         )}
         {codes && codes.length > 0 && !codeLook && (
-          <Field label={t('reason.code')} required>
+          <Field label={codeLabel ?? t('reason.code')} required>
             {(id) => (
               <Select id={id} value={code} onChange={(e) => setCode(e.target.value)}>
                 {codes.map(([v, l]) => <option key={v} value={v}>{l}</option>)}

@@ -97,7 +97,7 @@ describe('small and big late (contract 1.55.0, FR-ATT-015, FR-W-076)', () => {
   });
   it('month counters: the server example (4 small, 3 big → 2.5 days)', () => {
     const t = lateTiers({ late: 7, smallLateCount: 4, bigLateCount: 3, bigLateHalfDays: 3, smallLateAbsences: 1, bigLateAbsentDays: 1.5, lateDeductionDays: 2.5, lateAbsences: 2 });
-    expect(t).toEqual({ small: 4, big: 3, halfDays: 3, smallAbsences: 1, bigAbsentDays: 1.5, deductionDays: 2.5, towardNext: 1 });
+    expect(t).toEqual({ small: 4, big: 3, halfDays: 3, smallAbsences: 1, bigAbsentDays: 1.5, deductionDays: 2.5, towardNext: 1, manualHalfDays: 0 });
     // 1 big late = 0.5 day; small lates below 3 deduct nothing
     expect(lateTiers({ smallLateCount: 2, bigLateCount: 1, bigLateHalfDays: 1, smallLateAbsences: 0, bigLateAbsentDays: 0.5, lateDeductionDays: 0.5 })).toMatchObject({ deductionDays: 0.5, towardNext: 2 });
     // the rule off: no "n of 3"

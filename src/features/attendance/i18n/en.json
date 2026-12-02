@@ -404,5 +404,50 @@
         "off": "The app can run in the background."
       }
     }
+  },
+  "override": {
+    "action": "Override",
+    "actionFor": "Override the day of {{name}}",
+    "title": "Override attendance",
+    "desc": "{{name}} · {{date}}",
+    "newStatus": "New status",
+    "evidence": "The punches, photos and places stay as evidence. {{name}} gets a notification with your reason (at least {{min}} characters).",
+    "status": {
+      "absent": "Absent",
+      "present": "Present",
+      "half_day": "Half day",
+      "leave": "Leave",
+      "holiday": "Holiday",
+      "weekly_off": "Weekly off",
+      "auto": "Auto (remove the override)"
+    },
+    "preview": {
+      "set": "{{name}} on {{date}} will count as: {{status}}.",
+      "auto": "The override on {{name}}'s {{date}} is removed; the day is worked out from the punches again."
+    },
+    "confirm": "Save override",
+    "saved": "Attendance of {{name}} on {{date}} changed",
+    "removed": "Override removed for {{name}} on {{date}}",
+    "panel": "Admin override",
+    "countedAs": "Counted as",
+    "reason": "Reason",
+    "by": "{{name}} · {{at}}",
+    "punchesKept": "The recorded punches below are kept as they came.",
+    "none": "No override. The day is worked out from the punches.",
+    "history": "Changes",
+    "fromPunches": "From the punches",
+    "to": "to",
+    "erp": {
+      "notLinked": "Waiting: not linked to an ERP employee yet",
+      "codes": {
+        "LOCKED": "Payroll of that month is finalized in the ERP",
+        "GAVE_UP": "Could not be sent for 24 hours",
+        "VALIDATION_FAILED": "The ERP did not accept the data"
+      }
+    },
+    "tip": "Admin override: {{reason}}",
+    "openDay": "Open the day",
+    "cell": "{{name}}, {{date}}: {{status}}",
+    "manualHalf": "+{{n}} by admin"
   }
 }

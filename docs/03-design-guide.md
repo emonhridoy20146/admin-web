@@ -225,7 +225,7 @@ The sidebar has **8 sections**; a multi-page section folds open into a submenu o
 | Visits | `/visits` | Table + photo lightbox; outcome distribution | checkInAt desc | — |
 | Staff | `/staff` | Cards/table: photo, role, branch, today status (on duty, break, off), today collected, cash on hand, device, last sync | status | Add staff |
 | Staff detail | `/staff/[id]` | Tabs: Today, Performance, Attendance, Route history, Customers, Cash, Devices, Permissions | — | Handover |
-| Attendance | `/attendance` | Day grid (staff × time bar with work/break segments), month matrix (P/L/A/H/W), summaries | — | Correct |
+| Attendance | `/attendance` | Day grid (staff × time bar with work/break segments), month matrix (P/L/A/H/W; cell = menu "Open the day" / "Override"; an overridden day has a primary ring and a person-cog corner mark), summaries | — | Correct, Override (`attendance.override`, FR-W-082: ReasonDialog with "New status", Admin override badge `att_overridden`, ERP state `erp_sync_*`) |
 | Live map | `/live` | Latest location markers with freshness rings, battery, mock flags; side list | freshness | — |
 | Route history | `/routes?user=&date=` | Polyline, stops (numbered), visits/collections pins, timeline scrubber, summary | — | Export day |
 | Assignments & areas | `/assignments` | Split view: areas list + map polygons; staff column with load (customers, outstanding) | — | New area |
