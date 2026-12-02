@@ -227,6 +227,14 @@
     "tracking.minAppVersion": {
       "label": "Oldest app version for tracking",
       "help": "Staff on an older app show \"Old app version\" on the tracking board. Format 1.2.0; leave empty to turn off."
+    },
+    "erp.hrSync": {
+      "label": "ERP HR sync",
+      "help": "Sends every attendance event to the ERP and shows the ERP's attendance, salary, advances and targets here and in the staff app. Turn it on only after HR attendance v2 and payroll v2 are on in the ERP. Off: nothing is sent and the HR screens are hidden."
+    },
+    "erp.hrCacheMin": {
+      "label": "Keep ERP HR answers for",
+      "help": "How long an ERP attendance, salary or target answer is reused before the ERP is asked again. 1 to 1440 minutes; default 10."
     }
   },
   "units": {

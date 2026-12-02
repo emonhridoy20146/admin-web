@@ -1,6 +1,6 @@
 import {
   AlarmClock, BadgeCheck, CalendarClock, CheckCircle2, CircleDot, CircleDashed, Clock3, ClockAlert, CloudUpload, Contrast, Flag, HandCoins, Handshake,
-  HeartCrack, Info, PackageX, ShieldAlert, TriangleAlert, OctagonX, Undo2, MapPinCheck, MapPinOff, LocateOff, SignalZero, BatteryWarning, CircleArrowUp,
+  HeartCrack, Info, CalendarOff, CalendarHeart, Briefcase, Hourglass, Ban, FilePen, FileCheck2, UserX, UserCheck, PackageX, ShieldAlert, TriangleAlert, OctagonX, Undo2, MapPinCheck, MapPinOff, LocateOff, SignalZero, BatteryWarning, CircleArrowUp,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -121,6 +121,20 @@ export const STATUS: Record<string, { tone: Tone; label: string; icon?: LucideIc
   tracking_tracking_lost: { tone: 'overdue', label: 'status.tracking_tracking_lost', icon: SignalZero },
   tracking_battery_optimized: { tone: 'warning', label: 'status.tracking_battery_optimized', icon: BatteryWarning },
   tracking_old_app: { tone: 'warning', label: 'status.tracking_old_app', icon: CircleArrowUp },
+  // ERP HR (contract 1.59.0, field-api FR-HR-002/004, FR-W-081): the ERP's day status and payslip state, prefixed `hr_` / `payslip_` / `pay_`
+  hr_present: { tone: 'success', label: 'status.hr_present', icon: UserCheck },
+  hr_half_day: { tone: 'danger', label: 'status.half_day', icon: Contrast },
+  hr_absent: { tone: 'danger', label: 'status.hr_absent', icon: UserX },
+  hr_holiday: { tone: 'info', label: 'status.hr_holiday', icon: CalendarHeart },
+  hr_weekly_off: { tone: 'neutral', label: 'status.hr_weekly_off', icon: CalendarOff },
+  hr_off_day_duty: { tone: 'brand', label: 'status.hr_off_day_duty', icon: Briefcase },
+  hr_pending: { tone: 'pending', label: 'status.hr_pending', icon: Hourglass },
+  hr_not_employed: { tone: 'neutral', label: 'status.hr_not_employed', icon: Ban },
+  payslip_draft: { tone: 'warning', label: 'status.payslip_draft', icon: FilePen },
+  payslip_finalized: { tone: 'success', label: 'status.payslip_finalized', icon: FileCheck2 },
+  pay_paid: { tone: 'paid', label: 'status.pay_paid', icon: BadgeCheck },
+  pay_unpaid: { tone: 'overdue', label: 'status.pay_unpaid', icon: HandCoins },
+  pay_partly: { tone: 'partial', label: 'status.pay_partly', icon: CircleDashed },
   // user
   active: { tone: 'success', label: 'status.active' },
   inactive: { tone: 'neutral', label: 'status.inactive' },

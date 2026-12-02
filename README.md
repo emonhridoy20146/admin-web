@@ -44,6 +44,7 @@ Next.js static export emits small inline bootstrap scripts. Do not use `'unsafe-
 | Name | Purpose |
 |---|---|
 | `NEXT_PUBLIC_API_BASE_URL` | field-api base, e.g. https://api.example.com/api/v1 |
+| `NEXT_PUBLIC_ERP_WEB_URL` | optional, `https://` only: the ERP's web address for "Open the ERP" links on read-only payroll screens (FR-W-081). A link, not a fetch: the CSP is unchanged |
 | `NEXT_PUBLIC_APP_ENV` | development / staging / production |
 | `NEXT_PUBLIC_APP_VERSION` | set by CI |
 | `NEXT_PUBLIC_SENTRY_DSN` | optional error tracking (public DSN) |

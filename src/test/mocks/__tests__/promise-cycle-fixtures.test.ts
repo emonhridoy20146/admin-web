@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 
 /**
  * FR-W-078 fixtures (contract 1.54.0, FR-PRM-007): the e2e journey `promise-history.spec.ts` needs broken and partly
@@ -6,6 +6,12 @@ import { describe, expect, it } from 'vitest';
  * the mock must follow the server's rules for `promiseCycle`. Checked here so a seed change cannot break it unseen.
  */
 describe('mock data: promise cycles', async () => {
+  // the seed is relative to "now": pin the clock to the day the journey uses (CLAUDE.md §6), so the first days of a
+  // month (no payment "earlier this month" yet) cannot fail it
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-30T12:00:00+06:00'));
+  afterAll(() => vi.useRealTimers());
+  vi.resetModules();
   const db = await import('../db');
   const { mockPromiseCycle } = await import('../handlers');
   const month = db.today().slice(0, 7);

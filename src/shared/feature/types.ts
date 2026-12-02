@@ -70,6 +70,25 @@ export interface CustomerTabDef {
 }
 
 /**
+ * A tab another feature adds to the staff drawer (FR-W-081, ADR-W38): the staff page owns the drawer and its overview
+ * tab; other features (ERP HR) add their own tabs without the staff feature importing them. `useHidden` is a stable hook
+ * a tab may use to hide itself once it knows it has nothing to show (e.g. the server turned the module off).
+ */
+export interface StaffTabProps {
+  userId: string;
+  name: string;
+  branchId: string | null;
+}
+export interface StaffTabDef {
+  id: string;
+  title: string; // i18n key
+  order: number;
+  permission?: string | string[];
+  component: ComponentType<StaffTabProps>;
+  useHidden?: (userId: string) => boolean;
+}
+
+/**
  * A layer another feature draws on every map of the panel (e.g. map places, FR-PLC-001), through `useMapLayers`. The
  * layer is a component rendered by the map's page: it loads its own data for the view, hands its markers up (ids
  * prefixed `<layer id>:`) and shows its own drawer when one of its markers is open (`openId`, without the prefix).
@@ -102,7 +121,7 @@ export interface FeatureManifest {
   permissions: string[];
   events?: { emits?: string[]; listens?: string[] };
   commands?: CommandDef[];
-  widgets?: { dashboard?: WidgetDef[]; customerDetailTabs?: CustomerTabDef[]; mapLayers?: MapLayerDef[] };
+  widgets?: { dashboard?: WidgetDef[]; customerDetailTabs?: CustomerTabDef[]; mapLayers?: MapLayerDef[]; staffTabs?: StaffTabDef[] };
   /** i18n namespace = name */
   messages: { bn: Messages; en: Messages };
 }

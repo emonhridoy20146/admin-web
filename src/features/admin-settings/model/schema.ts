@@ -93,6 +93,9 @@ export const SECTIONS: SectionDef[] = [
       // FR-ERP-008 (contract 1.44.0, owner decision 2026-11-23): every ERP customer and invoice (cash sales included),
       // or only customers with an installment or credit invoice. A change makes the next pull start over.
       { key: 'erp.customerScope', type: 'enum', options: ['all', 'receivables'], labels: { all: 'erpScopeAll', receivables: 'erpScopeReceivables' } },
+      // FR-HR-001..006 (contract 1.59.0, FR-W-081): ERP HR attendance and payroll; off = nothing is sent to the ERP and the HR screens are hidden
+      { key: 'erp.hrSync', type: 'bool' },
+      { key: 'erp.hrCacheMin', type: 'int', min: 1, max: 1440, unit: 'min' },
     ],
   },
   { id: 'tags', fields: [{ key: 'tags.requireApproval', type: 'bool', branch: true }] },

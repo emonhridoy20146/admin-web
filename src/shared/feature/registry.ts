@@ -1,4 +1,4 @@
-import type { FeatureManifest, FeatureRoute, CustomerTabDef, WidgetDef, CommandDef, MapLayerDef, NavGroup, SectionDef } from './types';
+import type { FeatureManifest, FeatureRoute, CustomerTabDef, WidgetDef, CommandDef, MapLayerDef, NavGroup, SectionDef, StaffTabDef } from './types';
 
 let manifests: FeatureManifest[] = [];
 let sections: SectionDef[] = [];
@@ -114,6 +114,15 @@ export function customerTabs(g: Gate): CustomerTabDef[] {
   return manifests
     .filter((m) => enabled(m, g))
     .flatMap((m) => m.widgets?.customerDetailTabs ?? [])
+    .filter((t) => g.can(t.permission))
+    .sort((a, b) => a.order - b.order);
+}
+
+/** FR-W-081: tabs other features add to the staff drawer (flag on, permission held), in order. */
+export function staffTabs(g: Gate): StaffTabDef[] {
+  return manifests
+    .filter((m) => enabled(m, g))
+    .flatMap((m) => m.widgets?.staffTabs ?? [])
     .filter((t) => g.can(t.permission))
     .sort((a, b) => a.order - b.order);
 }

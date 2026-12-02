@@ -98,7 +98,19 @@
     "tracking_permission_denied": "Location permission denied",
     "tracking_tracking_lost": "No location (app or phone off?)",
     "tracking_battery_optimized": "Battery optimisation may stop the app",
-    "tracking_old_app": "Old app version"
+    "tracking_old_app": "Old app version",
+    "hr_present": "Present",
+    "hr_absent": "Absent",
+    "hr_holiday": "Holiday",
+    "hr_weekly_off": "Weekly off",
+    "hr_off_day_duty": "Off-day duty",
+    "hr_pending": "Pending",
+    "hr_not_employed": "Not employed",
+    "payslip_draft": "Draft",
+    "payslip_finalized": "Finalized",
+    "pay_paid": "Paid",
+    "pay_unpaid": "Unpaid",
+    "pay_partly": "Partly paid"
   },
   "severity": {
     "critical": "Critical",

@@ -41,6 +41,8 @@ for (const width of [390, 1440]) {
 
     test('Promises opens on Broken: counts on the tabs and the sidebar, red ×N / orange আংশিক markers, follow up from a row', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
+      // the mock seed is relative to "now": pin the day the journey was written for (CLAUDE.md §6)
+      await page.clock.setFixedTime(new Date('2026-11-30T12:00:00+06:00'));
       await login(page);
       await page.goto('/promises/');
       const tabs = page.getByRole('tablist', { name: promBn.tabs.label });
@@ -132,6 +134,8 @@ for (const width of [390, 1440]) {
 
     test('customers and map: "Promise broken" chip with its count; dashboard number opens the list; paid earlier + new promise is not "done"', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
+      // the mock seed is relative to "now": pin the day the journey was written for (CLAUDE.md §6)
+      await page.clock.setFixedTime(new Date('2026-11-30T12:00:00+06:00'));
       await login(page);
       await page.goto('/promises/');
       const n = await countOn(page.getByRole('tab', { name: new RegExp(`^${promBn.tabs.broken}`) }));

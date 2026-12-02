@@ -92,6 +92,8 @@ test('customers: installment / credit invoice filter, colour filter, colour badg
 
 test('invoice viewer: credit invoice terms, installment schedule with paid-on dates and receipts, Back closes it', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // the mock seed is relative to "now": pin the day the journey was written for (CLAUDE.md §6)
+  await page.clock.setFixedTime(new Date('2026-11-24T12:00:00+06:00'));
   await login(page);
   await nav(page, custBn.title);
   await waitForRows(page);

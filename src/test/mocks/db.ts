@@ -558,6 +558,8 @@ export const settings: Record<string, unknown> = {
   'reports.leaderboardVisibleToStaff': false, 'reports.leaderboardScope': 'all', 'reports.leaderboardMinPresentDays': 1, 'reports.dataQualityMaxBranchKm': 30,
   'customers.staffVisibility': 'branch', 'customers.staffPinApproval': 'when_missing',
   'erp.customerScope': 'all',
+  // contract 1.59.0 (FR-HR-001..006): on in the mock so the HR screens have data; field-api's default is off
+  'erp.hrSync': true, 'erp.hrCacheMin': 10,
 };
 /** Values a branch has of its own (branchId → key → value); everything else falls back to `settings`. */
 export const settingOverrides: Record<string, Record<string, unknown>> = {};

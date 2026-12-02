@@ -32,14 +32,14 @@ export const sections: SectionDef[] = [
   },
   {
     id: 'staff', title: 'shell:sections.staff', icon: UsersRound, group: 'field', order: 40,
-    tabs: ['/staff', '/attendance', '/attendance/leave', '/live', '/tracking', '/routes', '/leaderboard', '/targets'],
+    tabs: ['/staff', '/attendance', '/attendance/leave', '/live', '/tracking', '/routes', '/leaderboard', '/targets', '/hr/targets', '/hr/payroll'],
     // FR-W-080: /tracking counts staff with an open tracking alert
     badgeFrom: ['/attendance/leave', '/tracking'],
   },
   { id: 'reports', title: 'shell:sections.reports', icon: ChartColumn, group: 'insights', order: 50, tabs: ['/reports'] },
   {
     id: 'admin', title: 'shell:sections.admin', icon: Settings2, group: 'admin', order: 60,
-    tabs: ['/admin/users', '/admin/devices', '/admin/permissions', '/admin/settings', '/attendance/calendar', '/admin/flags', '/admin/audit', '/admin/photos', '/admin/system'],
+    tabs: ['/admin/users', '/admin/devices', '/admin/permissions', '/admin/settings', '/attendance/calendar', '/admin/flags', '/admin/audit', '/admin/photos', '/admin/system', '/admin/hr'],
     badgeFrom: ['/admin/devices', '/admin/photos'],
   },
 ];

@@ -68,5 +68,9 @@
   "targetPeriod": "পুরো মাসের লক্ষ্য {{target}}, {{days}} কাজের দিনে",
   "visitLine": "ভিজিট ক্রেডিট {{credit}}, লক্ষ্য {{target}} ({{pct}})",
   "visitOfTarget": "ভিজিট লক্ষ্যের {{pct}}",
-  "kpiVisitTarget": "ভিজিট ক্রেডিট {{credit}}, লক্ষ্য {{target}}"
+  "kpiVisitTarget": "ভিজিট ক্রেডিট {{credit}}, লক্ষ্য {{target}}",
+  "tabs": {
+    "label": "কর্মী",
+    "overview": "সারসংক্ষেপ"
+  }
 }
