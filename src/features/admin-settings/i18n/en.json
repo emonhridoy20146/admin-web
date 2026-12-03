@@ -228,6 +228,10 @@
       "label": "Oldest app version for tracking",
       "help": "Staff on an older app show \"Old app version\" on the tracking board. Format 1.2.0; leave empty to turn off."
     },
+    "erp.recordOnly": {
+      "label": "ERP record-only mode",
+      "help": "On: collections are only recorded here and nothing is posted to the ERP (use it while testing or while the ERP is down). Off, with the server in live ERP mode: each deposited collection is posted to the ERP as a payment, including deposits that waited while this was on."
+    },
     "erp.hrSync": {
       "label": "ERP HR sync",
       "help": "Sends every attendance event to the ERP and shows the ERP's attendance, salary, advances and targets here and in the staff app. Turn it on only after HR attendance v2 and payroll v2 are on in the ERP. Off: nothing is sent and the HR screens are hidden."

@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added (owner question 2026-12-03: where is ERP record-only switched?)
+- **Settings → ERP data → "ERP record-only mode"** (`erp.recordOnly`, already in the field-api settings catalog): on = collections stay here and nothing is posted to the ERP; off with the server in live ERP mode = deposited collections are posted, including those that waited. It was only reachable through the API before. bn/en strings.
+
 
 ### Added (contract 1.65.0, owner request 2026-12-03: one secondary address per customer, edit with a reason and approval — FR-W-085, ADR-W41)
 - Contract: field-api **1.65.0** (field-api `main` e13662e, PR #66; FR-CUS-025, field-api ADR-081). `node scripts/sync-contract.mjs <field-api docs>` and `pnpm gen:api`; the permission catalog gains **`customer.address.request`**, **`customer.address.approve`**, **`customer.address.manage`** (77 keys). New: `CustomerListItem.secondaryAddress` / `secondaryAddressPending`, `SecondaryAddressChange`, `SecondaryAddressRequestItem`, `SecondaryAddressResult`, `SecondaryAddressDecisionResult`, `InboxContext.text`, routes `POST|PUT|DELETE /customers/{id}/secondary-address`, `POST …/requests`, `GET …/history`, `GET /customers/address-requests`, `POST /customers/address-requests/{id}/approve|reject`.
