@@ -16,7 +16,7 @@ import { EmptyState } from '@/shared/ui/feedback';
 import { FilterChip, Segmented, Tooltip } from '@/shared/ui/primitives';
 import { SearchInput, Select } from '@/shared/ui/form';
 import { MoneyText } from '@/shared/ui/money';
-import { PromiseMark, ReturnedMark, StatusBadges } from '@/shared/ui/badge';
+import { PromiseMark, ReturnedMark, StatusBadge, StatusBadges } from '@/shared/ui/badge';
 import { useBrokenPromiseCount } from '@/shared/api/promise-broken';
 import { opensCustomer } from '@/shared/ui/status';
 import { Button } from '@/shared/ui/button';
@@ -27,6 +27,7 @@ import { PAY_STATES, PS_CLASS } from '../model/pay-state';
 import { CustomerDrawer } from '../components/customer-drawer';
 import { PayLegend, PayStateBadge } from '../components/pay-state';
 import { WorkMarks, WorkMarksLegend } from '../components/work-marks';
+import { textLangOf } from '../model/secondary-address';
 
 // FR-W-078 (contract 1.54.0): `promise_broken` = latest promise broken or partly kept and not paid since (any month)
 const FILTERS = ['overdue', 'due_today', 'promised_today', 'promise_broken', 'bad_suggested', 'tagged_bad', 'no_location', 'unassigned', 'paid_up'] as const;
@@ -208,11 +209,27 @@ export function CustomersPage() {
     {
       id: 'area',
       header: t('col.area'),
-      priority: 5,
+      // FR-W-085: shown from 1280 px (was 1536) so both addresses are on the row at a normal desktop width
+      priority: 4,
+      // on a card (< 640 px) under the work marks; the meta slot holds only three items
+      mobile: 'badges',
       cell: (r) => (
-        <span className="inline-flex max-w-[220px] items-center gap-1 truncate text-fg-secondary">
-          {!r.hasLocation && <MapPinOff className="size-3.5 shrink-0 text-warning" aria-label={t('locationMissing')} />}
-          <span className="truncate" title={r.address}>{r.areaName ?? r.address}</span>
+        <span className="block max-w-[240px] text-fg-secondary">
+          <span className="flex items-center gap-1">
+            {!r.hasLocation && <MapPinOff className="size-3.5 shrink-0 text-warning" aria-label={t('locationMissing')} />}
+            <span className="truncate" title={r.address ? `${t('addr.erp')}: ${r.address}` : undefined}>{r.areaName ?? r.address}</span>
+          </span>
+          {/* FR-W-085: the secondary address under the ERP one, labelled; "Pending approval" while a request waits */}
+          {(r.secondaryAddress || r.addressPending) && (
+            <span className="flex items-center gap-1 text-xs" data-testid="row-second-address">
+              {r.secondaryAddress && (
+                <span className="truncate text-fg" title={`${t('addr.second')}: ${r.secondaryAddress}`} lang={textLangOf(r.secondaryAddress)}>
+                  {t('addr.rowSecond', { text: r.secondaryAddress })}
+                </span>
+              )}
+              {r.addressPending && <StatusBadge status="addr_pending" className="shrink-0" />}
+            </span>
+          )}
         </span>
       ),
     },

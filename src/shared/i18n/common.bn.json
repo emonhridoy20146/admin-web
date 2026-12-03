@@ -114,7 +114,12 @@
     "payslip_finalized": "চূড়ান্ত",
     "pay_paid": "পরিশোধিত",
     "pay_unpaid": "অপরিশোধিত",
-    "pay_partly": "আংশিক পরিশোধিত"
+    "pay_partly": "আংশিক পরিশোধিত",
+    "addr_pending": "অনুমোদনের অপেক্ষায়",
+    "addr_approved": "অনুমোদিত",
+    "addr_rejected": "প্রত্যাখ্যাত",
+    "addr_superseded": "বাতিল (নতুনটি এসেছে)",
+    "addr_applied": "কার্যকর"
   },
   "severity": {
     "critical": "জরুরি",

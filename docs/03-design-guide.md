@@ -193,7 +193,7 @@ The sidebar has **8 sections**; a multi-page section folds open into a submenu o
 |---|---|
 | Overview | — plain item (`/`) |
 | Inbox | Inbox `/inbox` · Requests `/requests` · Staff activity `/activity` · Notices `/notices` |
-| Customers | Customers `/customers` · Customer map `/map` · Pin approvals `/pin-approvals` · Possible customers `/prospects` · Areas & assignments `/areas` · Data quality `/data-quality` |
+| Customers | Customers `/customers` · Customer map `/map` · Pin approvals `/pin-approvals` · Second address requests `/address-requests` · Possible customers `/prospects` · Areas & assignments `/areas` · Data quality `/data-quality` |
 | Collections | Collections `/collections` · Conflicts `/collections/conflicts` · Cash on hand `/cash` · Handovers `/handovers` |
 | Field work | Visits `/visits` · Co-work `/cowork` · Promises `/promises` · Tasks `/tasks` · Places `/places` |
 | Staff | Staff `/staff` · Attendance `/attendance` · Leave requests `/attendance/leave` · Live map `/live` · Route history `/routes` · Leaderboard `/leaderboard` · Targets `/targets` |

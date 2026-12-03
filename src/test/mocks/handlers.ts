@@ -427,6 +427,44 @@ function mockMobile(v: string): string | null {
   return /^01[3-9]\d{8}$/.test(d) ? d : null;
 }
 
+// ---------- secondary address helpers (contract 1.65.0) ----------
+const addrReplays = new Map<string, S['SecondaryAddressResult']>();
+/** As field-api: trimmed, runs of spaces / line breaks become one space, 1–500 characters; else null. */
+function addrText(v: unknown): string | null {
+  const t = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '';
+  return t && t.length <= 500 ? t : null;
+}
+let addrSeq = 0;
+function addrChange(c: db.MockCustomer, x: Pick<S['SecondaryAddressChange'], 'kind' | 'mode' | 'text' | 'previousText' | 'reason' | 'source' | 'status' | 'requestedBy'> & { offlineConflict?: boolean }): db.MockAddressChange {
+  const row: db.MockAddressChange = { id: `addr-new-${++addrSeq}`, customerId: c.item.id!, offlineConflict: false, requestedAt: new Date().toISOString(), decidedBy: null, decidedAt: null, decisionReason: null, ...x, branchId: c.branchId };
+  db.addressChanges.push(row);
+  return row;
+}
+/** Another user's request is waiting → 409 INVALID_STATE ADDRESS_REQUEST_PENDING (`details.requestId`). */
+function addrBlocked(c: db.MockCustomer, myId: string): Response | null {
+  const p = c.item.secondaryAddressPending;
+  return p && p.requestedBy.id !== myId ? problem(409, 'INVALID_STATE', 'Another request for this address is waiting', undefined, { reason: 'ADDRESS_REQUEST_PENDING', requestId: p.requestId }) : null;
+}
+/** Closes the waiting request (if any) as superseded and its inbox item. */
+function addrSupersede(c: db.MockCustomer, why: string) {
+  const p = c.item.secondaryAddressPending;
+  if (!p) return;
+  const r = db.addressChanges.find((x) => x.id === p.requestId);
+  if (r) Object.assign(r, { status: 'superseded', decidedAt: new Date().toISOString(), decisionReason: why });
+  db.inbox.filter((i) => i.type === 'customer.address_request' && i.entityId === p.requestId && i.status === 'open').forEach((i) => (i.status = 'resolved'));
+  db.setSecondary(c, c.item.secondaryAddress ?? null, null);
+}
+function addrResult(clientId: string | null, c: db.MockCustomer, outcome: S['SecondaryAddressResult']['outcome'], row: db.MockAddressChange | null, status: number, offlineConflict = false) {
+  let request: S['SecondaryAddressChange'] | null = null;
+  if (row) {
+    const { branchId: _b, ...rest } = row;
+    request = rest;
+  }
+  const body: S['SecondaryAddressResult'] = { outcome, replayed: false, offlineConflict, request, secondaryAddress: c.item.secondaryAddress ?? null, secondaryAddressPending: c.item.secondaryAddressPending ?? null };
+  if (clientId) addrReplays.set(clientId, body);
+  return HttpResponse.json(body, { status });
+}
+
 /** Contract 1.52.0 `TagSummary`: severity and reasonCode only when tagged. */
 function tagSummary(tag: S['Tag'] | undefined): S['TagSummary'] {
   const state = tag?.state ?? 'none';
@@ -894,6 +932,150 @@ export const handlers = [
     c.detail.phones = left.map((r) => r.number!);
     if (hit) db.addAudit({ actor: actor(ctx.user), action: 'customer.phone.removed', entity: 'customer', entityId: c.item.id, branchId: c.branchId, before: { numbers: [`…${n.slice(-4)}`] }, after: {}, reason: '' });
     return HttpResponse.json({ removed: !!hit, phones: c.detail.phones, phoneDetails: left });
+  })),
+  // ---------- secondary address (contract 1.65.0, FR-CUS-025, FR-W-085) ----------
+  http.post(`${BASE}/customers/:id/secondary-address`, authed(async ({ request, params, ctx }) => {
+    const deny = need(ctx, 'customer.address.request');
+    if (deny) return deny;
+    const c = db.customerById(params.id!);
+    if (!c || !custBranchOk(ctx, c)) return problem(404, 'NOT_FOUND', 'Customer not found');
+    const b = (await request.json()) as { clientId?: string; text?: string };
+    const text = addrText(b.text);
+    if (!b.clientId || !text) return problem(400, 'VALIDATION_FAILED', 'clientId and text (1–500 characters) are required');
+    const seen = addrReplays.get(b.clientId);
+    if (seen) return HttpResponse.json({ ...seen, replayed: true });
+    const me = db.addressPerson(ctx.user);
+    const cur = c.item.secondaryAddress ?? null;
+    if (!cur) {
+      const row = addrChange(c, { kind: 'set', mode: 'add', text, previousText: null, reason: null, source: 'field', status: 'applied', requestedBy: me });
+      db.setSecondary(c, { text, addedBy: me, addedAt: row.requestedAt, updatedBy: null, updatedAt: null, source: 'field' }, c.item.secondaryAddressPending ?? null);
+      db.addAudit({ actor: actor(ctx.user), action: 'customer.address.added', entity: 'customer', entityId: c.item.id, branchId: c.branchId, before: {}, after: { text }, reason: '' });
+      return addrResult(b.clientId, c, 'added', row, 201);
+    }
+    if (cur.text === text) return addrResult(b.clientId, c, 'unchanged', null, 200);
+    const blocked = addrBlocked(c, me.id);
+    if (blocked) return blocked;
+    addrSupersede(c, 'Replaced by a newer request of the same staff member');
+    const row = addrChange(c, { kind: 'edit', mode: 'request', text, previousText: cur.text, reason: 'Added offline while another address existed', offlineConflict: true, source: 'field', status: 'pending', requestedBy: me });
+    db.setSecondary(c, cur, db.pendingOf(row));
+    db.addAddressInbox(c, row);
+    db.addAudit({ actor: actor(ctx.user), action: 'customer.address.requested', entity: 'customer', entityId: c.item.id, branchId: c.branchId, before: { text: cur.text }, after: { text }, reason: row.reason ?? '' });
+    return addrResult(b.clientId, c, 'requested', row, 201, true);
+  })),
+  http.post(`${BASE}/customers/:id/secondary-address/requests`, authed(async ({ request, params, ctx }) => {
+    const deny = need(ctx, 'customer.address.request');
+    if (deny) return deny;
+    const c = db.customerById(params.id!);
+    if (!c || !custBranchOk(ctx, c)) return problem(404, 'NOT_FOUND', 'Customer not found');
+    const b = (await request.json()) as { clientId?: string; kind?: string; text?: string; reason?: string };
+    const reason = (b.reason ?? '').trim();
+    const text = b.kind === 'edit' ? addrText(b.text) : null;
+    if (!b.clientId || (b.kind !== 'edit' && b.kind !== 'remove') || (b.kind === 'edit' && !text) || reason.length < 5 || reason.length > 500) return problem(400, 'VALIDATION_FAILED', 'clientId, kind, text (edit) and reason (5–500) are required');
+    const seen = addrReplays.get(b.clientId);
+    if (seen) return HttpResponse.json({ ...seen, replayed: true });
+    const me = db.addressPerson(ctx.user);
+    const cur = c.item.secondaryAddress ?? null;
+    if (b.kind === 'remove' ? !cur : cur?.text === text) return addrResult(b.clientId, c, 'unchanged', null, 200);
+    if (perms(ctx.user).has('customer.address.manage')) {
+      addrSupersede(c, 'Changed by the office');
+      const row = addrChange(c, { kind: cur ? (b.kind as 'edit' | 'remove') : 'set', mode: 'direct', text, previousText: cur?.text ?? null, reason, source: 'office', status: 'applied', requestedBy: me });
+      db.setSecondary(c, text ? { text, addedBy: cur?.addedBy ?? me, addedAt: cur?.addedAt ?? row.requestedAt, updatedBy: cur ? me : null, updatedAt: cur ? row.requestedAt : null, source: 'office' } : null, null);
+      return addrResult(b.clientId, c, 'applied', row, 201);
+    }
+    if (!cur) {
+      const row = addrChange(c, { kind: 'set', mode: 'add', text, previousText: null, reason: null, source: 'field', status: 'applied', requestedBy: me });
+      db.setSecondary(c, { text: text!, addedBy: me, addedAt: row.requestedAt, updatedBy: null, updatedAt: null, source: 'field' }, null);
+      return addrResult(b.clientId, c, 'added', row, 201);
+    }
+    const blocked = addrBlocked(c, me.id);
+    if (blocked) return blocked;
+    addrSupersede(c, 'Replaced by a newer request of the same staff member');
+    const row = addrChange(c, { kind: b.kind as 'edit' | 'remove', mode: 'request', text, previousText: cur.text, reason, source: 'field', status: 'pending', requestedBy: me });
+    db.setSecondary(c, cur, db.pendingOf(row));
+    db.addAddressInbox(c, row);
+    db.addAudit({ actor: actor(ctx.user), action: 'customer.address.requested', entity: 'customer', entityId: c.item.id, branchId: c.branchId, before: { text: cur.text }, after: { text }, reason });
+    return addrResult(b.clientId, c, 'requested', row, 201);
+  })),
+  http.put(`${BASE}/customers/:id/secondary-address`, authed(async ({ request, params, ctx }) => {
+    const deny = need(ctx, 'customer.address.manage');
+    if (deny) return deny;
+    const c = db.customerById(params.id!);
+    if (!c || !custBranchOk(ctx, c)) return problem(404, 'NOT_FOUND', 'Customer not found');
+    const b = (await request.json()) as { text?: string; reason?: string };
+    const text = addrText(b.text);
+    const reason = b.reason?.trim();
+    if (!text || (reason != null && (reason.length < 5 || reason.length > 500))) return problem(400, 'VALIDATION_FAILED', 'text (1–500) and reason (5–500) when given');
+    const cur = c.item.secondaryAddress ?? null;
+    if (cur && !reason) return problem(422, 'BUSINESS_RULE', 'A reason is required to change an existing address', undefined, { reason: 'REASON_REQUIRED' });
+    if (cur?.text === text) return addrResult(null, c, 'unchanged', null, 200);
+    const me = db.addressPerson(ctx.user);
+    addrSupersede(c, 'Changed by the office');
+    const row = addrChange(c, { kind: cur ? 'edit' : 'set', mode: 'direct', text, previousText: cur?.text ?? null, reason: reason ?? null, source: 'office', status: 'applied', requestedBy: me });
+    db.setSecondary(c, { text, addedBy: cur?.addedBy ?? me, addedAt: cur?.addedAt ?? row.requestedAt, updatedBy: cur ? me : null, updatedAt: cur ? row.requestedAt : null, source: 'office' }, null);
+    db.addAudit({ actor: actor(ctx.user), action: 'customer.address.set', entity: 'customer', entityId: c.item.id, branchId: c.branchId, before: cur ? { text: cur.text } : {}, after: { text }, reason: reason ?? '' });
+    return addrResult(null, c, 'applied', row, 200);
+  })),
+  http.delete(`${BASE}/customers/:id/secondary-address`, authed(({ params, ctx, url }) => {
+    const deny = need(ctx, 'customer.address.manage');
+    if (deny) return deny;
+    const c = db.customerById(params.id!);
+    if (!c || !custBranchOk(ctx, c)) return problem(404, 'NOT_FOUND', 'Customer not found');
+    const reason = (url.searchParams.get('reason') ?? '').trim();
+    if (reason.length < 5 || reason.length > 500) return problem(400, 'VALIDATION_FAILED', 'reason (5–500) is required');
+    const cur = c.item.secondaryAddress ?? null;
+    if (!cur) return addrResult(null, c, 'unchanged', null, 200);
+    addrSupersede(c, 'Changed by the office');
+    const row = addrChange(c, { kind: 'remove', mode: 'direct', text: null, previousText: cur.text, reason, source: 'office', status: 'applied', requestedBy: db.addressPerson(ctx.user) });
+    db.setSecondary(c, null, null);
+    db.addAudit({ actor: actor(ctx.user), action: 'customer.address.removed', entity: 'customer', entityId: c.item.id, branchId: c.branchId, before: { text: cur.text }, after: {}, reason });
+    return addrResult(null, c, 'applied', row, 200);
+  })),
+  http.get(`${BASE}/customers/:id/secondary-address/history`, authed(({ params, ctx }) => {
+    const deny = need(ctx, 'customer.view');
+    if (deny) return deny;
+    const c = db.customerById(params.id!);
+    if (!c || !custBranchOk(ctx, c)) return problem(404, 'NOT_FOUND', 'Customer not found');
+    const items = db.addressChanges.filter((r) => r.customerId === c.item.id).sort((x, y) => (x.requestedAt < y.requestedAt ? 1 : -1)).slice(0, 200).map(({ branchId: _b, ...r }) => r);
+    return HttpResponse.json({ items });
+  })),
+  http.get(`${BASE}/customers/address-requests`, authed(({ ctx, url }) => {
+    const deny = need(ctx, 'customer.address.approve');
+    if (deny) return deny;
+    const status = url.searchParams.get('status') ?? 'pending';
+    if (!['pending', 'approved', 'rejected', 'superseded'].includes(status)) return problem(400, 'VALIDATION_FAILED', 'Unknown status');
+    const sc = scope(ctx, url);
+    const items = db.addressChanges
+      .filter((r) => r.mode === 'request' && r.status === status && sc.includes(r.branchId))
+      .sort((x, y) => (x.requestedAt < y.requestedAt ? 1 : -1))
+      .slice(0, 200)
+      .map(({ branchId: _b, ...r }) => {
+        const c = db.customerById(r.customerId)!;
+        return { ...r, customer: { id: c.item.id!, name: c.item.name!, code: c.item.code!, address: c.item.address ?? '', secondaryAddress: c.item.secondaryAddress?.text ?? null } };
+      });
+    return HttpResponse.json({ items });
+  })),
+  http.post(`${BASE}/customers/address-requests/:id/:decision`, authed(async ({ request, params, ctx }) => {
+    const deny = need(ctx, 'customer.address.approve');
+    if (deny) return deny;
+    const decision = params.decision;
+    if (decision !== 'approve' && decision !== 'reject') return problem(404, 'NOT_FOUND', 'Not found');
+    const r = db.addressChanges.find((x) => x.id === params.id && x.mode === 'request');
+    const c = r ? db.customerById(r.customerId) : undefined;
+    if (!r || !c || !custBranchOk(ctx, c)) return problem(404, 'NOT_FOUND', 'Request not found');
+    const b = ((await request.json().catch(() => ({}))) ?? {}) as { reason?: string; note?: string };
+    const reason = (b.reason ?? '').trim();
+    if (decision === 'reject' && (reason.length < 5 || reason.length > 500)) return problem(400, 'VALIDATION_FAILED', 'reason (5–500) is required');
+    if (r.status !== 'pending') return problem(409, 'INVALID_STATE', 'This request was already decided', undefined, { reason: 'ALREADY_DECIDED' });
+    const me = db.addressPerson(ctx.user);
+    Object.assign(r, { status: decision === 'approve' ? 'approved' : 'rejected', decidedBy: me, decidedAt: new Date().toISOString(), decisionReason: decision === 'approve' ? (b.note?.trim() || null) : reason });
+    const cur = c.item.secondaryAddress ?? null;
+    if (decision === 'approve') {
+      db.setSecondary(c, r.kind === 'remove' ? null : { text: r.text!, addedBy: cur?.addedBy ?? r.requestedBy, addedAt: cur?.addedAt ?? r.requestedAt, updatedBy: cur ? r.requestedBy : null, updatedAt: cur ? r.decidedAt : null, source: 'field' }, null);
+    } else db.setSecondary(c, cur, null);
+    db.inbox.filter((i) => i.type === 'customer.address_request' && i.entityId === r.id && i.status === 'open').forEach((i) => (i.status = 'resolved'));
+    db.addAudit({ actor: actor(ctx.user), action: `customer.address.${decision === 'approve' ? 'approved' : 'rejected'}`, entity: 'customer', entityId: c.item.id, branchId: c.branchId, before: { text: cur?.text ?? null }, after: { text: c.item.secondaryAddress?.text ?? null }, reason });
+    const { branchId: _b, ...request_ } = r;
+    return HttpResponse.json({ request: request_, secondaryAddress: c.item.secondaryAddress ?? null, secondaryAddressPending: c.item.secondaryAddressPending ?? null });
   })),
   http.post(`${BASE}/location-proposals/:id/decision`, authed(async ({ request, params, ctx }) => {
     const deny = need(ctx, 'customer.location.approve');

@@ -5,7 +5,7 @@ import { TooltipProvider } from '@/shared/ui/primitives';
 import bn from '../i18n/bn.json';
 import en from '../i18n/en.json';
 import { useUi } from '@/shared/lib/ui-store';
-import { InboxRow } from '../components/inbox-item';
+import { InboxRow, inboxHref } from '../components/inbox-item';
 import type { InboxItem } from '../api/inbox';
 
 beforeAll(() => {
@@ -59,5 +59,25 @@ describe('inbox row context (FR-W-083, contract 1.62.0)', () => {
     wrap({ ...broken, context: undefined });
     expect(screen.getByText('Promise broken')).toBeInTheDocument();
     expect(screen.queryByTestId('inbox-ctx-staff')).toBeNull();
+  });
+});
+
+describe('inbox row: second address to approve (FR-W-085, contract 1.65.0)', () => {
+  it('names the customer, who asked and the asked-for address, and opens the approvals list', async () => {
+    await i18n.changeLanguage('en');
+    wrap({
+      ...broken,
+      id: 'i9', type: 'customer.address_request', severity: 'low', link: '/customers/address-requests',
+      context: { customer: { id: 'c1', name: { en: 'Rahim Uddin', bn: 'রহিম উদ্দিন' }, code: 'C-1042' }, staff: { id: 'u1', name: { en: 'Karim', bn: 'করিম' }, branchCode: 'BRL01' }, text: 'বাজার রোড ৫' },
+    });
+    expect(screen.getByText('Second address to approve')).toBeInTheDocument();
+    expect(screen.getByTestId('inbox-ctx-staff')).toHaveTextContent('Requested by Karim · BRL01');
+    expect(screen.getByTestId('inbox-ctx-text')).toHaveTextContent('New address বাজার রোড ৫');
+    expect(screen.getByRole('link', { name: /Review/ })).toHaveAttribute('href', expect.stringMatching(/^\/address-requests\/?$/));
+  });
+
+  it('keeps other links as they are', () => {
+    expect(inboxHref('/customers/c1/')).toBe('/customers/c1/');
+    expect(inboxHref('/customers/address-requests?status=pending')).toBe('/address-requests/?status=pending');
   });
 });

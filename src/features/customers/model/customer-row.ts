@@ -16,6 +16,10 @@ export interface CustomerRowVM {
   address: string;
   /** Assignment area name (1.2.0); falls back to the address when the customer is in no area */
   areaName: string | null;
+  /** FR-W-085 (contract 1.65.0): the secondary address kept in FOS; null when none (or an older server) */
+  secondaryAddress: string | null;
+  /** a staff request to change or remove it is waiting */
+  addressPending: boolean;
   /** ERP installment amount, null when plans differ or are unknown */
   installmentPoisha: number | null;
   /** ERP overdue amount (part of outstanding, never added to it) */
@@ -75,6 +79,8 @@ export function toCustomerRow(c: CustomerListItem, locale: Locale): CustomerRowV
     phone: c.phone ?? '',
     address: c.address ?? '',
     areaName: c.areaName ? (locale === 'bn' ? c.areaName.bn || c.areaName.en : c.areaName.en || c.areaName.bn) || null : null,
+    secondaryAddress: c.secondaryAddress?.text ?? null,
+    addressPending: !!c.secondaryAddressPending,
     installmentPoisha: c.installmentPoisha ?? null,
     overduePoisha: c.overduePoisha ?? 0,
     assigneeName: c.assignee?.name ?? null,

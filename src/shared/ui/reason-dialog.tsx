@@ -27,7 +27,7 @@ export interface CodeLook {
 }
 
 export function ReasonDialog({
-  open, onOpenChange, title, description, codes, minLength = 10, confirmLabel, destructive, children, onSubmit, codeLook, afterCodes, codeLabel,
+  open, onOpenChange, title, description, codes, minLength = 10, confirmLabel, destructive, children, onSubmit, codeLook, afterCodes, codeLabel, invalid, onInvalidSubmit, errorText,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -49,6 +49,11 @@ export function ReasonDialog({
   afterCodes?: (code: string) => React.ReactNode;
   /** label of the code select (default "Reason"), e.g. "New status" when the code is what the action sets */
   codeLabel?: string;
+  /** a field in `children` / `afterCodes` is not valid yet: submit only calls `onInvalidSubmit` (to show its error) */
+  invalid?: boolean;
+  onInvalidSubmit?: () => void;
+  /** words for a failed submit instead of the shared message (e.g. a 409 reason the feature knows) */
+  errorText?: (error: unknown) => string | null;
 }) {
   const { t } = useTranslation();
   const [code, setCode] = useState('');
@@ -75,7 +80,8 @@ export function ReasonDialog({
   const tooShort = text.trim().length < minLength;
   const submit = async () => {
     setTouched(true);
-    if (tooShort || busy) return;
+    if (invalid) onInvalidSubmit?.();
+    if (tooShort || busy || invalid) return;
     setBusy(true);
     setError(null);
     try {
@@ -159,7 +165,7 @@ export function ReasonDialog({
         >
           {(id, d) => <Textarea id={id} aria-describedby={d} aria-invalid={touched && tooShort} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('reason.placeholder')} autoFocus />}
         </Field>
-        {error ? <ErrorBanner error={error} /> : null}
+        {error ? <ErrorBanner error={error} message={errorText?.(error) ?? undefined} /> : null}
       </form>
     </Dialog>
   );

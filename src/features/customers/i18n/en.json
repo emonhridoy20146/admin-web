@@ -513,5 +513,131 @@
     "payments": "ERP payments on this invoice",
     "paymentsOf": "Payments on returned invoice {{no}}",
     "viewerNote": "This invoice was returned in the ERP. It is shown for reference only: it is not in the customer's totals and nothing can be collected on it."
+  },
+  "addr": {
+    "title": "Addresses",
+    "erp": "ERP",
+    "erpAddress": "ERP address",
+    "second": "Second address",
+    "none": "No second address yet",
+    "noErp": "No address in the ERP",
+    "addedBy": "Added by {{who}} · {{when}}",
+    "changedBy": "Changed by {{who}} · {{when}}",
+    "office": "Office",
+    "pendingEdit": "Asked to change it to:",
+    "pendingRemove": "Asked to remove it",
+    "pendingBy": "Asked by {{who}} · {{when}}",
+    "reason": "Reason: {{reason}}",
+    "offlineConflict": "Added offline while another address existed",
+    "add": "Add",
+    "edit": "Edit",
+    "remove": "Remove",
+    "request": "Request change",
+    "history": "History",
+    "blocked": "{{who}}'s request is waiting for a decision",
+    "rowSecond": "2nd: {{text}}",
+    "addTitle": "Add the second address",
+    "addDesc": "Kept in FOS only; the ERP address does not change.",
+    "addOnce": "You can add it once. Later changes need a manager's approval.",
+    "text": "Second address",
+    "textHelp": "One line, up to {{n}} characters",
+    "save": "Save",
+    "editTitle": "Change the second address",
+    "now": "Now: {{text}}",
+    "editConfirm": "Save change",
+    "removeTitle": "Remove the second address",
+    "removeDesc": "{{name}}: “{{text}}” will no longer show.",
+    "removeConfirm": "Remove",
+    "supersede": "{{who}}'s waiting request will be closed and they will be told.",
+    "reqTitle": "Ask to change the second address",
+    "reqKind": "What to ask",
+    "kind": {
+      "edit": "Change it",
+      "remove": "Remove it"
+    },
+    "reqConfirm": "Send for approval",
+    "reqNote": "The current address keeps showing until a manager decides.",
+    "textErr": {
+      "empty": "Type the address",
+      "tooLong": "At most {{n}} characters",
+      "same": "This is the address it already has"
+    },
+    "done": {
+      "added": "Second address added.",
+      "requested": "Sent for approval.",
+      "conflict": "Another address was added first; yours was sent for approval.",
+      "applied": "Second address saved.",
+      "removed": "Second address removed.",
+      "unchanged": "Nothing changed."
+    },
+    "err": {
+      "requestPending": "Another staff member's request for this address is waiting. A manager must decide it first.",
+      "reasonRequired": "Give a reason (at least 5 characters) to change an address that already exists.",
+      "alreadyDecided": "This request was already decided. The list has been refreshed.",
+      "forbidden": "You are not allowed to do this for this customer.",
+      "notFound": "Not found, or not in your branches.",
+      "invalid": "Check the text: the address 1–500 characters, the reason at least 5."
+    },
+    "hist": {
+      "title": "Second address history",
+      "empty": "No changes yet",
+      "kind": {
+        "set": "Added",
+        "edit": "Change",
+        "remove": "Removal"
+      },
+      "mode": {
+        "add": "Staff add",
+        "request": "Staff request",
+        "direct": "Office change"
+      },
+      "text": "New",
+      "previous": "Before",
+      "removed": "Removed",
+      "by": "By {{who}} · {{when}}",
+      "decided": "Decided by {{who}} · {{when}}",
+      "note": "Note: {{text}}",
+      "close": "Close"
+    },
+    "req": {
+      "title": "Second address requests",
+      "subtitle": "Staff ask to change or remove a customer's second address. The current address keeps showing until you decide.",
+      "status": "Status",
+      "tab": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "superseded": "Superseded"
+      },
+      "col": {
+        "customer": "Customer",
+        "current": "Second address now",
+        "erp": "ERP address",
+        "change": "Requested change",
+        "reason": "Reason",
+        "by": "Requested by",
+        "when": "When",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "changeRemove": "Remove it",
+      "conflict": "Added offline",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approveFor": "Approve the request for {{name}}",
+      "rejectFor": "Reject the request for {{name}}",
+      "approveTitle": "Approve this change?",
+      "approveEdit": "{{name}}'s second address becomes: “{{text}}”.",
+      "approveRemove": "{{name}}'s second address will be removed.",
+      "approved": "Approved.",
+      "rejectTitle": "Reject this request",
+      "rejectDesc": "{{name}}: the address stays as it is. {{who}} will see your reason.",
+      "rejected": "Rejected.",
+      "empty": "No requests here",
+      "emptyPending": "No requests waiting",
+      "emptyBody": "When staff ask to change or remove a second address, the request appears here.",
+      "decided": "Decided by {{who}} · {{when}}",
+      "back": "Back"
+    }
   }
 }

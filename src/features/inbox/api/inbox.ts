@@ -13,7 +13,7 @@ export function useInbox(status: Status, limit = 50, range: { from?: string; to?
   const branchId = useBranchId();
   const from = range.from || undefined;
   const to = range.to || undefined;
-  useInvalidateOn([EV.collectionResolved, EV.customerTagged], [['inbox']]);
+  useInvalidateOn([EV.collectionResolved, EV.customerTagged, EV.customerAddressChanged], [['inbox']]);
   return useQuery({
     queryKey: ['inbox', 'list', { branchId, status, limit, from, to }],
     queryFn: () => unwrap(api.GET('/inbox', { params: { query: { branchId, status, limit, from, to } } })),

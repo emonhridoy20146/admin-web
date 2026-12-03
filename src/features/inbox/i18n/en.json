@@ -30,7 +30,8 @@
     "attendance.selfie_upload_stuck": "Photo upload stuck",
     "tracking.lost": "No location while on duty",
     "tracking.gps_off": "GPS off while on duty",
-    "location.tracking_lost": "Tracking stopped"
+    "location.tracking_lost": "Tracking stopped",
+    "customer.address_request": "Second address to approve"
   },
   "action": {
     "collection.conflict": "Resolve",
@@ -45,7 +46,8 @@
     "tracking.lost": "Open person",
     "tracking.gps_off": "Open person",
     "location.tracking_lost": "Open person",
-    "default": "Open"
+    "default": "Open",
+    "customer.address_request": "Review"
   },
   "raised": "Raised on",
   "ctx": {
@@ -57,6 +59,8 @@
     "amount": "Amount",
     "promisedDate": "due",
     "date": "Date",
-    "breakCount": "Broken {{n}} times"
+    "breakCount": "Broken {{n}} times",
+    "requestedBy": "Requested by",
+    "askedText": "New address"
   }
 }

@@ -45,6 +45,8 @@ export const EV = {
   branchChanged: 'branch.changed',
   prospectChanged: 'prospect.changed',
   requestChanged: 'request.changed',
+  /** FR-W-085 (contract 1.65.0): a secondary address was set, removed, or a request to change it was decided (the inbox item closes). */
+  customerAddressChanged: 'customer.address.changed',
   /**
    * New ERP data reached field-api (FR-W-077, contract 1.56.0): a sync finished (header, branch or customer scope) or
    * the shell's status poll saw `lastSyncAt` / `lastWebhookAt` move on. Payload: `ErpSyncedEvent`. Features that show
