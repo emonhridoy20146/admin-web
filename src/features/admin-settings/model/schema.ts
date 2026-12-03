@@ -94,6 +94,9 @@ export const SECTIONS: SectionDef[] = [
       // or only customers with an installment or credit invoice. A change makes the next pull start over.
       { key: 'erp.customerScope', type: 'enum', options: ['all', 'receivables'], labels: { all: 'erpScopeAll', receivables: 'erpScopeReceivables' } },
       // FR-HR-001..006 (contract 1.59.0, FR-W-081): ERP HR attendance and payroll; off = nothing is sent to the ERP and the HR screens are hidden
+      // FR-ERP-005 (owner question 2026-12-03): on = collections stay in FOS and nothing is posted to the ERP, whatever
+      // ERP_MODE says; off with ERP_MODE=live = a deposited collection is posted as an ERP payment.
+      { key: 'erp.recordOnly', type: 'bool' },
       { key: 'erp.hrSync', type: 'bool' },
       { key: 'erp.hrCacheMin', type: 'int', min: 1, max: 1440, unit: 'min' },
     ],
