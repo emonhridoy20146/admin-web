@@ -180,6 +180,48 @@
     }
   },
   {
+    "key": "customer.address.request",
+    "module": "customers",
+    "description": "Add a customer's second address once; ask to change or remove it with a reason (1.65.0, FR-CUS-025)",
+    "added": false,
+    "reserved": false,
+    "defaults": {
+      "super_admin": true,
+      "area_manager": true,
+      "branch_manager": true,
+      "field_staff": true,
+      "viewer": false
+    }
+  },
+  {
+    "key": "customer.address.approve",
+    "module": "customers",
+    "description": "Approve or reject second-address change requests (1.65.0)",
+    "added": false,
+    "reserved": false,
+    "defaults": {
+      "super_admin": true,
+      "area_manager": true,
+      "branch_manager": true,
+      "field_staff": false,
+      "viewer": false
+    }
+  },
+  {
+    "key": "customer.address.manage",
+    "module": "customers",
+    "description": "Add, change or remove a customer's second address directly, reason required to change or remove (1.65.0)",
+    "added": false,
+    "reserved": false,
+    "defaults": {
+      "super_admin": true,
+      "area_manager": true,
+      "branch_manager": true,
+      "field_staff": false,
+      "viewer": false
+    }
+  },
+  {
     "key": "customer.location.propose",
     "module": "customers",
     "description": "Propose a corrected pin",

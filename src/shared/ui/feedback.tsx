@@ -30,9 +30,11 @@ export function useErrorMessage() {
 }
 
 /** Inline error banner with retry and requestId copy (FR-W-011). Errors are never toasts. */
-export function ErrorBanner({ error, onRetry, className }: { error: unknown; onRetry?: () => void; className?: string }) {
+export function ErrorBanner({ error, onRetry, className, message }: { error: unknown; onRetry?: () => void; className?: string; message?: string }) {
   const { t } = useTranslation();
-  const msg = useErrorMessage()(error);
+  const shared = useErrorMessage()(error);
+  // a feature may say a known error in its own words; the requestId stays
+  const msg = message || shared;
   const [copied, setCopied] = useState(false);
   const rid = isApiError(error) ? error.requestId : undefined;
   return (

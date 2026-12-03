@@ -1012,6 +1012,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/customers/address-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description 1.65.0 (FR-CUS-025): staff requests to change or remove a customer's secondary address, newest first, max 200,
+         *     only customers in the caller's scope. `status` defaults to `pending`. Permission `customer.address.approve`.
+         */
+        get: operations["listCustomerAddressRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/address-requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 1.65.0 (FR-CUS-025): apply the request (edit → the text becomes the secondary address, `source: field`, `updatedBy`
+         *     = the requester; remove → `secondaryAddress: null`) and close it. Audited `customer.address.approved`; the inbox
+         *     item closes; the requester gets the `customer.address_request.decided` notification (push + in-app). Already
+         *     decided → 409 INVALID_STATE `ALREADY_DECIDED`. Out of scope or unknown → 404. Permission `customer.address.approve`.
+         */
+        post: operations["approveCustomerAddressRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/address-requests/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 1.65.0 (FR-CUS-025): close the request without changing the address. `reason` (5–500 characters) is required and
+         *     is in the requester's notification. Audited `customer.address.rejected`. 409 / 404 as approve. Permission
+         *     `customer.address.approve`.
+         */
+        post: operations["rejectCustomerAddressRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{id}/secondary-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description 1.65.0 (FR-CUS-025): the office adds or changes the secondary address at once (`source: office`, `outcome:
+         *     applied`). `reason` (5–500) is required when an address exists (422 BUSINESS_RULE `REASON_REQUIRED` without it),
+         *     optional for a first add. A pending staff request is closed as `superseded` and its requester is notified. The
+         *     same text → `unchanged`. Audited `customer.address.set`. Permission `customer.address.manage`; out of scope → 404.
+         */
+        put: operations["setCustomerSecondaryAddress"];
+        /**
+         * @description 1.65.0 (FR-CUS-025, ADR-081): staff add the customer's secondary address while there is none; applied at once
+         *     (`outcome: added`, `source: field`), audited `customer.address.added`, reaches every device of the customer
+         *     through sync. Idempotent by `clientId` (the UUIDv7 made at save time): a repeat answers 200 with
+         *     `replayed: true`. The same text as the current one → 200 `unchanged`. When another user added a different
+         *     address first, the text is NOT dropped: it becomes an edit request with the reason "Added offline while another
+         *     address existed" (`outcome: requested`, `offlineConflict: true`, 201); if someone else's request is already
+         *     pending → 409 INVALID_STATE `ADDRESS_REQUEST_PENDING`. Offline phones use the sync mutation
+         *     `customer_secondary_address` (action `set`). Permission `customer.address.request`; out of scope → 404.
+         */
+        post: operations["addCustomerSecondaryAddress"];
+        /**
+         * @description 1.65.0 (FR-CUS-025): the office removes the secondary address at once; `reason` (query, 5–500) is required. A
+         *     pending staff request is closed as `superseded` (requester notified). No address → 200 `unchanged`. Audited
+         *     `customer.address.removed`. Permission `customer.address.manage`; out of scope → 404.
+         */
+        delete: operations["removeCustomerSecondaryAddress"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{id}/secondary-address/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description 1.65.0 (FR-CUS-025): staff ask to change (`kind: edit`, `text`) or remove (`kind: remove`) the secondary address;
+         *     `reason` 5–500 characters. Creates a pending request (201, `outcome: requested`); the current address keeps
+         *     showing until a decision (`secondaryAddressPending` on the customer). One pending request per customer: a new one
+         *     replaces the caller's own pending request (the old one becomes `superseded`); someone else's → 409 INVALID_STATE
+         *     `ADDRESS_REQUEST_PENDING` (`details.requestId`). An edit while there is no address is an add (`outcome: added`);
+         *     the same text, or removing nothing → 200 `unchanged`. A caller who holds `customer.address.manage` for the
+         *     customer's branch changes it at once (`outcome: applied`, `source: office`). Idempotent by `clientId`. Audited
+         *     `customer.address.requested`; raises inbox item `customer.address_request`. Offline phones use the sync mutation
+         *     `customer_secondary_address` (action `edit` / `remove`). Permission `customer.address.request`; out of scope → 404.
+         */
+        post: operations["requestCustomerSecondaryAddressChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{id}/secondary-address/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 1.65.0 (FR-CUS-025): every change of the secondary address (adds, requests with their decision, office changes), newest first, max 200. Permission customer.view; out of scope → 404. */
+        get: operations["customerSecondaryAddressHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customers/{id}/tag": {
         parameters: {
             query?: never;
@@ -5008,7 +5152,12 @@ export interface components {
             code?: string;
             name?: components["schemas"]["I18nText"];
             phone?: string;
+            /** @description The ERP address (read only; label it ERP next to `secondaryAddress`) */
             address?: string;
+            /** @description Added in 1.65.0 (FR-CUS-025). The one address added in FOS; null when none. Older servers omit it: treat as null */
+            secondaryAddress?: components["schemas"]["CustomerSecondaryAddress"] | null;
+            /** @description Added in 1.65.0 (FR-CUS-025). The open staff request to change or remove it; the current address keeps showing until it is decided. null when none */
+            secondaryAddressPending?: components["schemas"]["CustomerSecondaryAddressPending"] | null;
             location?: components["schemas"]["CustomerLocation"];
             distanceM?: number | null;
             totalOutstandingPoisha?: number;
@@ -6312,6 +6461,133 @@ export interface components {
             /** @description Added in 1.39.0. true = applied at once because the caller may approve pins in that branch (no manager step); the app says "Pin updated" instead of "Sent for approval" */
             direct?: boolean;
         };
+        /** @description Added in 1.65.0 (FR-CUS-025, ADR-081). A text address kept in FOS next to the ERP `address`; never sent to the ERP */
+        CustomerSecondaryAddress: {
+            /** @description One line, trimmed */
+            text: string;
+            addedBy: components["schemas"]["PersonRef"];
+            /** Format: date-time */
+            addedAt: string;
+            /** @description Who typed the current text when it was changed after the add (the requester of an approved edit, or the office user) */
+            updatedBy: components["schemas"]["PersonRef"] | null;
+            /** Format: date-time */
+            updatedAt: string | null;
+            /**
+             * @description field = typed by staff (added, or a staff request approved); office = set directly by the office
+             * @enum {string}
+             */
+            source: "field" | "office";
+        };
+        /** @description Added in 1.65.0 (FR-CUS-025). The open request to change or remove the secondary address */
+        CustomerSecondaryAddressPending: {
+            requestId: string;
+            /** @enum {string} */
+            kind: "edit" | "remove";
+            /** @description The asked-for text; null for a removal */
+            text: string | null;
+            reason: string;
+            requestedBy: components["schemas"]["PersonRef"];
+            /** Format: date-time */
+            requestedAt: string;
+            /** @description true = an add made (often offline) after another user had added an address; reason "Added offline while another address existed" */
+            offlineConflict: boolean;
+        };
+        /** @description Added in 1.65.0 (FR-CUS-025). One change of a secondary address: a history row, and a request in the approval list */
+        SecondaryAddressChange: {
+            /** @description The request id (approve / reject take it) */
+            id: string;
+            customerId: string;
+            /**
+             * @description set = first add; edit = new text; remove
+             * @enum {string}
+             */
+            kind: "set" | "edit" | "remove";
+            /**
+             * @description add = staff added it (applied at once); request = staff asked (pending until decided); direct = office change (applied at once)
+             * @enum {string}
+             */
+            mode: "add" | "request" | "direct";
+            /** @description The new text; null for remove */
+            text: string | null;
+            /** @description The address when the change was made */
+            previousText: string | null;
+            reason: string | null;
+            offlineConflict: boolean;
+            /** @enum {string} */
+            source: "field" | "office";
+            /**
+             * @description applied = add or office change; superseded = replaced by a newer request of the same staff member or by an office change
+             * @enum {string}
+             */
+            status: "applied" | "pending" | "approved" | "rejected" | "superseded";
+            requestedBy: components["schemas"]["PersonRef"];
+            /** Format: date-time */
+            requestedAt: string;
+            decidedBy: components["schemas"]["PersonRef"] | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+            /** @description Rejection reason, approval note, or why it was superseded */
+            decisionReason: string | null;
+        };
+        SecondaryAddressRequestItem: components["schemas"]["SecondaryAddressChange"] & {
+            customer: {
+                id: string;
+                name: components["schemas"]["I18nText"];
+                code: string;
+                /** @description ERP address */
+                address: string;
+                /** @description The secondary address now (text) */
+                secondaryAddress: string | null;
+            };
+        };
+        SecondaryAddressRequestPage: {
+            items: components["schemas"]["SecondaryAddressRequestItem"][];
+        };
+        /** @description Added in 1.65.0 */
+        SecondaryAddressAddRequest: {
+            /**
+             * Format: uuid
+             * @description UUIDv7 made once at save time; never regenerated on retry
+             */
+            clientId: string;
+            /** @description Trimmed; runs of spaces / line breaks become one space */
+            text: string;
+        };
+        /** @description Added in 1.65.0 */
+        SecondaryAddressChangeRequest: {
+            /** Format: uuid */
+            clientId: string;
+            /** @enum {string} */
+            kind: "edit" | "remove";
+            /** @description Required for edit; not sent for remove */
+            text?: string;
+            reason: string;
+        };
+        /** @description Added in 1.65.0 */
+        SecondaryAddressSetRequest: {
+            text: string;
+            /** @description Required when the customer already has a secondary address */
+            reason?: string;
+        };
+        /** @description Added in 1.65.0. What an add / request / office change did, and the customer's two fields after it */
+        SecondaryAddressResult: {
+            /** @enum {string} */
+            outcome: "added" | "requested" | "applied" | "unchanged";
+            /** @description true = this clientId was sent before; the answer is what it did */
+            replayed: boolean;
+            /** @description true = an add became an edit request because another address existed */
+            offlineConflict: boolean;
+            /** @description The change row written (null for unchanged) */
+            request: components["schemas"]["SecondaryAddressChange"] | null;
+            secondaryAddress: components["schemas"]["CustomerSecondaryAddress"] | null;
+            secondaryAddressPending: components["schemas"]["CustomerSecondaryAddressPending"] | null;
+        };
+        /** @description Added in 1.65.0 */
+        SecondaryAddressDecisionResult: {
+            request: components["schemas"]["SecondaryAddressChange"];
+            secondaryAddress: components["schemas"]["CustomerSecondaryAddress"] | null;
+            secondaryAddressPending: components["schemas"]["CustomerSecondaryAddressPending"] | null;
+        };
         /** @description Added in 1.23.0. One phone number of a customer and where it came from */
         PhoneDetail: {
             /** @example 01711000001 */
@@ -7153,10 +7429,10 @@ export interface components {
             /** Format: uuid */
             mutationId: string;
             /**
-             * @description request (1.48.0) payload RequestCreate (same as POST /requests; needs request.create and module.requests; idempotent by clientId). request_comment (1.48.0) payload RequestComment plus `requestId` (server id) or `requestClientId` (the clientId of a request sent before; send it after that request, dependsOn); needs module.requests; idempotent by the comment clientId. prospect (1.45.0) payload ProspectCreate (same as POST /prospects; needs prospect.create and module.prospects; idempotent by clientId). promise (1.45.0) may carry followUpOf. place, place_edit, place_move_request (1.38.0): see the payload description. collection_withdraw (1.32.0) payload { collectionId | clientId, reason? }: same as POST /collections/{id}/withdraw; needs collection.withdraw; send it after the collection (dependsOn). collection_edit (1.32.0) payload { collectionId | clientId, amountPoisha?, note?, payerName? }: same as PATCH /collections/{id}; needs collection.edit; a repeat with the same values is a replay. customer_phone (1.23.0) payload { customerId, phones: [{ number, label? }] }: same body as POST /customers/{id}/phones; needs permission customer.phone.manage; a repeat adds nothing. attendance_selfie (1.21.0) payload { eventClientId, selfieMediaId }: adds the photo to an attendance event that was sent before its photo uploaded; send it after that event (dependsOn). 1.57.0: attendance_event may carry `selfiePending: true` (photo taken, uploading); the attendance_selfie clears it.
+             * @description customer_secondary_address (1.65.0, FR-CUS-025) payload { customerId, clientId, action: set|edit|remove, text? (set, edit), reason? (edit, remove; 5–500) }; needs customer.address.request and module.customers; see the payload description. request (1.48.0) payload RequestCreate (same as POST /requests; needs request.create and module.requests; idempotent by clientId). request_comment (1.48.0) payload RequestComment plus `requestId` (server id) or `requestClientId` (the clientId of a request sent before; send it after that request, dependsOn); needs module.requests; idempotent by the comment clientId. prospect (1.45.0) payload ProspectCreate (same as POST /prospects; needs prospect.create and module.prospects; idempotent by clientId). promise (1.45.0) may carry followUpOf. place, place_edit, place_move_request (1.38.0): see the payload description. collection_withdraw (1.32.0) payload { collectionId | clientId, reason? }: same as POST /collections/{id}/withdraw; needs collection.withdraw; send it after the collection (dependsOn). collection_edit (1.32.0) payload { collectionId | clientId, amountPoisha?, note?, payerName? }: same as PATCH /collections/{id}; needs collection.edit; a repeat with the same values is a replay. customer_phone (1.23.0) payload { customerId, phones: [{ number, label? }] }: same body as POST /customers/{id}/phones; needs permission customer.phone.manage; a repeat adds nothing. attendance_selfie (1.21.0) payload { eventClientId, selfieMediaId }: adds the photo to an attendance event that was sent before its photo uploaded; send it after that event (dependsOn). 1.57.0: attendance_event may carry `selfiePending: true` (photo taken, uploading); the attendance_selfie clears it.
              * @enum {string}
              */
-            entity: "visit" | "collection" | "note" | "promise" | "promise_cancel" | "deposit" | "attendance_event" | "tag" | "location_proposal" | "visit_checkout" | "handover_decision" | "cash_closing" | "contact_attempt" | "broadcast_ack" | "task_resolve_request" | "attendance_selfie" | "customer_phone" | "collection_withdraw" | "collection_edit" | "place" | "place_edit" | "place_move_request" | "prospect" | "request" | "request_comment";
+            entity: "visit" | "collection" | "note" | "promise" | "promise_cancel" | "deposit" | "attendance_event" | "tag" | "location_proposal" | "visit_checkout" | "handover_decision" | "cash_closing" | "contact_attempt" | "broadcast_ack" | "task_resolve_request" | "attendance_selfie" | "customer_phone" | "collection_withdraw" | "collection_edit" | "place" | "place_edit" | "place_move_request" | "prospect" | "request" | "request_comment" | "customer_secondary_address";
             /** @enum {string} */
             op: "create" | "update";
             /**
@@ -7178,6 +7454,13 @@ export interface components {
              *     as a whole with FORBIDDEN (details.reason MOVE_NEEDS_MANAGE) and nothing in it is applied; send word edits as a separate item. Unknown payload fields are VALIDATION_FAILED.
              *     The same point again changes nothing (no version bump). The device's capture time is the mutation's `createdAt`, as for every kind; the server does not use it for places ·
              *     place_move_request → { placeId | placeClientId, clientId, location, reason? } (same as POST /places/{id}/move-request). Both need place.create.
+             *     1.65.0: customer_secondary_address → { customerId, clientId, action, text?, reason? }: action `set` = POST /customers/{id}/secondary-address
+             *     { clientId, text }; `edit` / `remove` = POST /customers/{id}/secondary-address/requests { clientId, kind, text?, reason }. Send op `create`
+             *     for set and `update` for edit / remove (the server reads `action`). clientId is the UUIDv7 made at save time (it may equal mutationId).
+             *     Result: entityId = customerId, `outcome` (added | requested | applied | unchanged), `requestId` (the pending request, else null) and status
+             *     `added` | `pending` | `applied` | `unchanged`. An add that met an address another user added first is kept as an edit request and answered
+             *     result `conflict`, conflict.code SECONDARY_ADDRESS_EXISTS, status `pending` (stored, not rejected; nothing to retry). Someone else's request
+             *     already pending → rejected INVALID_STATE (details.reason ADDRESS_REQUEST_PENDING, retryable false). Text 1–500 / reason < 5 → VALIDATION_FAILED.
              *     Every mutation is idempotent by mutationId; the same id with a different payload is rejected with IDEMPOTENCY_MISMATCH.
              */
             payload: {
@@ -7212,6 +7495,13 @@ export interface components {
                 retryable?: boolean;
                 receiptNo?: string;
                 eventId?: string;
+                /**
+                 * @description customer_secondary_address only (1.65.0)
+                 * @enum {string}
+                 */
+                outcome?: "added" | "requested" | "applied" | "unchanged";
+                /** @description customer_secondary_address only (1.65.0): the pending request it created */
+                requestId?: string | null;
             }[];
         };
         SyncChange: {
@@ -7422,6 +7712,8 @@ export interface components {
             date?: string;
             breakCount?: number;
             promiseId?: string;
+            /** @description Added in 1.65.0. customer.address_request: the asked-for address (absent for a removal); with `customer` and `staff` (the requester) */
+            text?: string;
         };
         DashboardOverview: {
             /** Format: date */
@@ -10017,6 +10309,272 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    listCustomerAddressRequests: {
+        parameters: {
+            query?: {
+                branchId?: components["parameters"]["BranchId"];
+                status?: "pending" | "approved" | "rejected" | "superseded";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondaryAddressRequestPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    approveCustomerAddressRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondaryAddressDecisionResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    rejectCustomerAddressRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondaryAddressDecisionResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    setCustomerSecondaryAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondaryAddressSetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondaryAddressResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            /** @description BUSINESS_RULE REASON_REQUIRED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addCustomerSecondaryAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondaryAddressAddRequest"];
+            };
+        };
+        responses: {
+            /** @description Replay or unchanged */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondaryAddressResult"];
+                };
+            };
+            /** @description Added, or kept as a request (offlineConflict) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondaryAddressResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    removeCustomerSecondaryAddress: {
+        parameters: {
+            query: {
+                reason: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondaryAddressResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    requestCustomerSecondaryAddressChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondaryAddressChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Replay or unchanged */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondaryAddressResult"];
+                };
+            };
+            /** @description Requested, added or applied */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondaryAddressResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    customerSecondaryAddressHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["SecondaryAddressChange"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     setTag: {

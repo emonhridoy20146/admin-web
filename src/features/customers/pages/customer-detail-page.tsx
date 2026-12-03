@@ -1,7 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Banknote, CalendarClock, MapPin, SearchX } from 'lucide-react';
 import { useGate } from '@/shared/feature/useGate';
@@ -24,6 +24,7 @@ import { ErpRefetchButton } from '../components/erp-refetch';
 import { ContactAttempts } from '../components/contact-attempts';
 import { BadSuggestionCallout, ContactCard, CustomerFigures, CustomerStatusRow, CustomerTitle, NotesList, PendingCallout, PlanCard } from '../components/customer-parts';
 import { MonthActivity } from '../components/work-marks';
+import { CustomerAddressLines } from '../components/customer-addresses';
 import { sortPlans } from '../model/plan';
 import { returnedPlansOf } from '../model/invoice';
 import { ReturnedInvoices } from '../components/returned-invoices';
@@ -46,7 +47,13 @@ export function CustomerDetailPage() {
   const { t: tc } = useTranslation();
   const locale = useUi((s) => s.locale);
   const id = useIdFromPath('/customers');
-  const q = useCustomer(id);
+  const router = useRouter();
+  // FR-W-085: field-api's links (inbox, push) say /customers/address-requests; that list lives at /address-requests/ (ADR-W41)
+  const isAddressList = id === 'address-requests';
+  useEffect(() => {
+    if (isAddressList) router.replace(`/address-requests/${globalThis.location?.search ?? ''}`);
+  }, [isAddressList, router]);
+  const q = useCustomer(isAddressList ? null : id);
   const gate = useGate();
   const url = useUrlState();
   const extTabs = customerTabs(gate);
@@ -84,6 +91,8 @@ export function CustomerDetailPage() {
             <div className="min-w-0 space-y-2.5">
               <CustomerTitle c={c} size="lg" />
               <CustomerStatusRow c={c} />
+              {/* FR-W-085: both addresses at a glance; the full card with its buttons is under Contact */}
+              <CustomerAddressLines c={c} />
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-3">
               {c.erpFetchedAt && <AsOf at={c.erpFetchedAt} />}

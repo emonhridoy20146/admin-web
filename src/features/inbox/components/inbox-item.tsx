@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { AlarmClock, ArrowRight, BellOff, Check, GitMerge, Banknote, Flag, ShieldAlert, Smartphone, MapPin, MapPinOff, Handshake, CloudOff, ImageUp, SignalZero, type LucideIcon } from 'lucide-react';
+import { AlarmClock, ArrowRight, BellOff, Check, GitMerge, Banknote, Flag, ShieldAlert, Smartphone, MapPin, MapPinHouse, MapPinOff, Handshake, CloudOff, ImageUp, SignalZero, type LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { formatDate, formatMoney, formatNumber, formatRelative, pickText } from '@/shared/lib/format';
 import { useUi } from '@/shared/lib/ui-store';
@@ -27,7 +27,19 @@ const ICON: Record<string, LucideIcon> = {
   'tracking.gps_off': MapPinOff,
   // raised before 1.58.0; existing items stay readable
   'location.tracking_lost': SignalZero,
+  // FR-W-085 (contract 1.65.0): a staff request to change or remove a customer's secondary address
+  'customer.address_request': MapPinHouse,
 };
+
+/**
+ * Where an item's link opens. field-api links `customer.address_request` to `/customers/address-requests`, but hosts
+ * rewrite `/customers/<anything>/` to the customer page (ADR-W02), so the panel keeps that list at `/address-requests/`
+ * (ADR-W41). Every other link is used as the server sends it.
+ */
+export function inboxHref(link: string): string {
+  const m = /^\/customers\/address-requests\/?(\?.*)?$/.exec(link);
+  return m ? `/address-requests/${m[1] ?? ''}` : link;
+}
 /**
  * 1.35.0 (ADR-049): deposits are final, so the server raises no "deposit to verify" reminder any more. One raised
  * before the upgrade may still be open: it is shown as retired, without a link to an action that no longer exists,
@@ -80,7 +92,7 @@ export function InboxRow({ item, compact, onSnooze, onResolve }: { item: InboxIt
         )}
         {item.link && !retired && (
           <Link
-            href={item.link}
+            href={inboxHref(item.link)}
             className={cn(
               'inline-flex h-8 items-center gap-1 rounded-sm px-3 text-sm font-medium whitespace-nowrap transition-colors max-sm:h-11 [@media(pointer:coarse)]:h-11',
               item.severity === 'critical' || item.severity === 'high' ? 'bg-primary text-primary-fg hover:bg-primary-hover' : 'border border-line-strong bg-surface text-fg hover:bg-surface-hover',
@@ -107,6 +119,7 @@ export function InboxContextLine({ item, compact }: { item: InboxItem; compact?:
   const customerName = ctx.customer ? pickText(ctx.customer.name, locale) || ctx.customer.code || t('ctx.customer') : null;
   const staffName = ctx.staff ? pickText(ctx.staff.name, locale) || t('ctx.unknownStaff') : null;
   const isPromise = item.type === 'promise.broken';
+  const isAddress = item.type === 'customer.address_request';
   return (
     <div className={cn('mt-0.5 min-w-0', compact && 'truncate')} lang={locale}>
       {customerName && (
@@ -122,7 +135,7 @@ export function InboxContextLine({ item, compact }: { item: InboxItem; compact?:
       <span className={cn('flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-fg-secondary', compact ? 'inline' : 'mt-0.5')}>
         {staffName && (
           <span data-testid="inbox-ctx-staff">
-            <span className="text-fg-tertiary">{isPromise ? t('ctx.promisedBy') : t('ctx.staff')}</span>{' '}
+            <span className="text-fg-tertiary">{isPromise ? t('ctx.promisedBy') : isAddress ? t('ctx.requestedBy') : t('ctx.staff')}</span>{' '}
             <span className="font-medium text-fg">{staffName}</span>
             {ctx.staff?.branchCode && <span className="text-fg-tertiary"> · {ctx.staff.branchCode}</span>}
           </span>
@@ -136,6 +149,13 @@ export function InboxContextLine({ item, compact }: { item: InboxItem; compact?:
         {ctx.date && (
           <span>
             <span className="text-fg-tertiary">{isPromise ? t('ctx.promisedDate') : t('ctx.date')}</span> {formatDate(ctx.date, { withYear: false })}
+          </span>
+        )}
+        {/* 1.65.0: the asked-for address of a customer.address_request (absent for a removal) */}
+        {ctx.text && (
+          <span data-testid="inbox-ctx-text" className="min-w-0">
+            <span className="text-fg-tertiary">{t('ctx.askedText')}</span>{' '}
+            <span className="font-medium text-fg" lang={/[ঀ-৿]/.test(ctx.text) ? 'bn' : 'en'}>{ctx.text}</span>
           </span>
         )}
         {!compact && typeof ctx.breakCount === 'number' && ctx.breakCount > 1 && (

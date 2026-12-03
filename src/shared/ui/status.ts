@@ -1,6 +1,6 @@
 import {
   AlarmClock, BadgeCheck, CalendarClock, CheckCircle2, CircleDot, CircleDashed, Clock3, ClockAlert, CloudUpload, Contrast, Flag, HandCoins, Handshake,
-  HeartCrack, Info, UserCog, RefreshCcwDot, CloudAlert, CalendarOff, CalendarHeart, Briefcase, Hourglass, Ban, FilePen, FileCheck2, UserX, UserCheck, PackageX, ShieldAlert, TriangleAlert, OctagonX, Undo2, MapPinCheck, MapPinOff, LocateOff, SignalZero, BatteryWarning, CircleArrowUp,
+  HeartCrack, Info, UserCog, RefreshCcwDot, CloudAlert, CalendarOff, CalendarHeart, Briefcase, Hourglass, Ban, FilePen, FileCheck2, UserX, UserCheck, PackageX, ShieldAlert, TriangleAlert, Replace, FilePlus2, OctagonX, Undo2, MapPinCheck, MapPinOff, LocateOff, SignalZero, BatteryWarning, CircleArrowUp,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -140,6 +140,12 @@ export const STATUS: Record<string, { tone: Tone; label: string; icon?: LucideIc
   pay_paid: { tone: 'paid', label: 'status.pay_paid', icon: BadgeCheck },
   pay_unpaid: { tone: 'overdue', label: 'status.pay_unpaid', icon: HandCoins },
   pay_partly: { tone: 'partial', label: 'status.pay_partly', icon: CircleDashed },
+  // secondary address changes (contract 1.65.0, FR-CUS-025, FR-W-085), prefixed `addr_`
+  addr_pending: { tone: 'pending', label: 'status.addr_pending', icon: Hourglass },
+  addr_approved: { tone: 'success', label: 'status.addr_approved', icon: CheckCircle2 },
+  addr_rejected: { tone: 'danger', label: 'status.addr_rejected', icon: OctagonX },
+  addr_superseded: { tone: 'neutral', label: 'status.addr_superseded', icon: Replace },
+  addr_applied: { tone: 'info', label: 'status.addr_applied', icon: FilePlus2 },
   // user
   active: { tone: 'success', label: 'status.active' },
   inactive: { tone: 'neutral', label: 'status.inactive' },

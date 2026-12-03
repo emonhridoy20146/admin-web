@@ -30,7 +30,8 @@
     "attendance.selfie_upload_stuck": "ছবি আপলোড আটকে",
     "tracking.lost": "ডিউটিতে লোকেশন আসছে না",
     "tracking.gps_off": "ডিউটিতে GPS বন্ধ",
-    "location.tracking_lost": "ট্র্যাকিং বন্ধ"
+    "location.tracking_lost": "ট্র্যাকিং বন্ধ",
+    "customer.address_request": "দ্বিতীয় ঠিকানা অনুমোদন"
   },
   "action": {
     "collection.conflict": "সমাধান",
@@ -45,7 +46,8 @@
     "tracking.lost": "কর্মীকে দেখুন",
     "tracking.gps_off": "কর্মীকে দেখুন",
     "location.tracking_lost": "কর্মীকে দেখুন",
-    "default": "খুলুন"
+    "default": "খুলুন",
+    "customer.address_request": "দেখুন"
   },
   "raised": "উঠেছে",
   "ctx": {
@@ -57,6 +59,8 @@
     "amount": "টাকা",
     "promisedDate": "দেওয়ার তারিখ",
     "date": "তারিখ",
-    "breakCount": "{{n}} বার ভঙ্গ"
+    "breakCount": "{{n}} বার ভঙ্গ",
+    "requestedBy": "অনুরোধ করেছেন",
+    "askedText": "নতুন ঠিকানা"
   }
 }

@@ -2033,3 +2033,75 @@ customers.forEach((c, ci) => {
   Object.assign(c.detail, fields, { plans: [], payments: pays, pendingCollections: [], badSuggestion: null });
   setReturned(c, [returned]);
 }
+
+// ---------- secondary address (contract 1.65.0, FR-CUS-025, FR-W-085) ----------
+/** Every change of a customer's secondary address (history rows and requests), newest first per customer when read. */
+export type MockAddressChange = S['SecondaryAddressChange'] & { branchId: string };
+export const addressChanges: MockAddressChange[] = [];
+const addrPerson = (u: MockUser | undefined): S['PersonRef'] => ({ id: u?.id ?? '', name: u?.name?.en || u?.name?.bn || '', branchCode: branches.find((b) => b.id === u?.branchIds?.[0])?.code ?? null });
+export const addressPerson = addrPerson;
+/** Writes the two customer fields on the list item and the detail (the mock keeps both objects). */
+export function setSecondary(c: MockCustomer, current: S['CustomerSecondaryAddress'] | null, pending: S['CustomerSecondaryAddressPending'] | null) {
+  for (const o of [c.item, c.detail]) {
+    o.secondaryAddress = current;
+    o.secondaryAddressPending = pending;
+  }
+}
+export function pendingOf(r: MockAddressChange): S['CustomerSecondaryAddressPending'] {
+  return { requestId: r.id, kind: r.kind === 'remove' ? 'remove' : 'edit', text: r.text, reason: r.reason ?? '', requestedBy: r.requestedBy, requestedAt: r.requestedAt, offlineConflict: r.offlineConflict };
+}
+/** Inbox item `customer.address_request` for a pending request (field-api links it to /customers/address-requests). */
+export function addAddressInbox(c: MockCustomer, r: MockAddressChange, minsAgo = 0) {
+  inbox.unshift({
+    id: oid('6790'), type: 'customer.address_request', severity: 'low', branchId: c.branchId, entity: 'customer', entityId: r.id,
+    summary: { bn: `দ্বিতীয় ঠিকানা অনুমোদন: ${c.item.name?.bn}`, en: `Second address to approve: ${c.item.name?.en}` }, status: 'open',
+    createdAt: isoAt(now().minus({ minutes: minsAgo })), link: '/customers/address-requests',
+    context: { customer: { id: c.item.id!, name: c.item.name, code: c.item.code }, staff: { id: r.requestedBy.id, name: { bn: r.requestedBy.name, en: r.requestedBy.name }, branchCode: r.requestedBy.branchCode }, ...(r.text && r.kind !== 'remove' ? { text: r.text } : {}) },
+  });
+}
+// a desk user who may only ask (viewer + `customer.address.request`), to show the request-only buttons
+export const addressDesk = addUser('viewer', [B[0]!], { bn: 'ঠিকানা ডেস্ক', en: 'Address Desk' }, { username: 'desk' });
+userOverrides[addressDesk.id!] = { 'customer.address.request': 'allow' };
+{
+  const b0 = branches[0]!.id!;
+  const fs0 = staff.filter((s) => s.branchIds?.[0] === b0 && s.active);
+  const mgr = managers[0]!;
+  const pool = customers.filter((c) => c.branchId === b0 && !c.item.onlyReturned && !(c.detail.returnedPlans ?? []).length);
+  // the first row of the manager's default list (most days overdue) has one, so the list shows it
+  const [a] = [...pool].sort((x, y) => (y.item.daysOverdue ?? 0) - (x.item.daysOverdue ?? 0));
+  const others = pool.filter((c) => c !== a).slice(2, 5);
+  const at = (days: number, hours = 0) => isoAt(now().minus({ days, hours }));
+  let n = 0;
+  const change = (c: MockCustomer, x: Omit<S['SecondaryAddressChange'], 'id' | 'customerId' | 'decidedBy' | 'decidedAt' | 'decisionReason'> & Partial<S['SecondaryAddressChange']>) => {
+    const row: MockAddressChange = { id: `addr-${String(++n).padStart(4, '0')}`, customerId: c.item.id!, decidedBy: null, decidedAt: null, decisionReason: null, ...x, branchId: c.branchId };
+    addressChanges.push(row);
+    return row;
+  };
+  const A = a!;
+  const aText = 'বাজার রোড, মসজিদের পাশে, দোতলা বাড়ি';
+  change(A, { kind: 'set', mode: 'add', text: 'বাজার রোড, মসজিদের পাশে', previousText: null, reason: null, offlineConflict: false, source: 'field', status: 'applied', requestedBy: addrPerson(fs0[0]), requestedAt: at(30) });
+  change(A, { kind: 'edit', mode: 'request', text: aText, previousText: 'বাজার রোড, মসজিদের পাশে', reason: 'Customer moved upstairs', offlineConflict: false, source: 'field', status: 'approved', requestedBy: addrPerson(fs0[0]), requestedAt: at(12), decidedBy: addrPerson(mgr), decidedAt: at(11), decisionReason: null });
+  setSecondary(A, { text: aText, addedBy: addrPerson(fs0[0]), addedAt: at(30), updatedBy: addrPerson(fs0[0]), updatedAt: at(11), source: 'field' }, null);
+
+  const [B1, C1, D1] = others as [MockCustomer, MockCustomer, MockCustomer];
+  const bText = 'Kalatala bazar, behind the rice mill';
+  change(B1, { kind: 'set', mode: 'add', text: bText, previousText: null, reason: null, offlineConflict: false, source: 'field', status: 'applied', requestedBy: addrPerson(fs0[1]), requestedAt: at(9) });
+  change(B1, { kind: 'edit', mode: 'request', text: 'Kalatala', previousText: bText, reason: 'Too short guess', offlineConflict: false, source: 'field', status: 'rejected', requestedBy: addrPerson(fs0[2]), requestedAt: at(6), decidedBy: addrPerson(mgr), decidedAt: at(5), decisionReason: 'Not a full address' });
+  const bReq = change(B1, { kind: 'edit', mode: 'request', text: 'Kalatala bazar, new tin-shed house south of the school', previousText: bText, reason: 'The family moved last week', offlineConflict: false, source: 'field', status: 'pending', requestedBy: addrPerson(fs0[1]), requestedAt: at(0, 3) });
+  setSecondary(B1, { text: bText, addedBy: addrPerson(fs0[1]), addedAt: at(9), updatedBy: null, updatedAt: null, source: 'field' }, pendingOf(bReq));
+
+  const cText = 'লাউকাঠী, পুরোনো ঠিকানা';
+  change(C1, { kind: 'set', mode: 'direct', text: cText, previousText: null, reason: null, offlineConflict: false, source: 'office', status: 'applied', requestedBy: addrPerson(mgr), requestedAt: at(20) });
+  const cReq = change(C1, { kind: 'remove', mode: 'request', text: null, previousText: cText, reason: 'Customer no longer lives there', offlineConflict: false, source: 'field', status: 'pending', requestedBy: addrPerson(fs0[2]), requestedAt: at(1) });
+  setSecondary(C1, { text: cText, addedBy: addrPerson(mgr), addedAt: at(20), updatedBy: null, updatedAt: null, source: 'office' }, pendingOf(cReq));
+
+  const dText = 'Itbaria road, house 12';
+  change(D1, { kind: 'set', mode: 'add', text: dText, previousText: null, reason: null, offlineConflict: false, source: 'field', status: 'applied', requestedBy: addrPerson(fs0[3]), requestedAt: at(2) });
+  const dReq = change(D1, { kind: 'edit', mode: 'request', text: 'Itbaria road, house 14 (blue gate)', previousText: dText, reason: 'Added offline while another address existed', offlineConflict: true, source: 'field', status: 'pending', requestedBy: addrPerson(fs0[1]), requestedAt: at(1, 5) });
+  setSecondary(D1, { text: dText, addedBy: addrPerson(fs0[3]), addedAt: at(2), updatedBy: null, updatedAt: null, source: 'field' }, pendingOf(dReq));
+
+  addAddressInbox(B1, bReq, 180);
+  addAddressInbox(C1, cReq, 60 * 24);
+  addAddressInbox(D1, dReq, 60 * 29);
+  inbox.sort((x, y) => (x.createdAt! < y.createdAt! ? 1 : -1));
+}

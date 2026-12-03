@@ -18,6 +18,7 @@ import { currentPin } from '../model/pin';
 import { frequencyLabel, guarantorPhones, isCashLike, isCollectable, itemLabel, rolledCount, visibleLines } from '../model/plan';
 import type { CustomerDetail } from '../api/customers';
 import { CustomerPhones } from './customer-phones';
+import { CustomerAddresses } from './customer-addresses';
 import { SetPinDialog } from './set-pin-dialog';
 import { DeletePinDialog } from './delete-pin-dialog';
 
@@ -152,9 +153,9 @@ export function ContactCard({ c }: { c: CustomerDetail }) {
         <CustomerPhones c={c} />
       </Item>
       <Item icon={MapPin} label={t('address')}>
-        {c.areaName && <span className="block font-medium" lang={locale}>{pickText(c.areaName, locale)}</span>}
-        <span>{c.address}</span>
-        {c.detailedAddress && c.detailedAddress !== c.address && <span className="block text-sm text-fg-secondary">{c.detailedAddress}</span>}
+        {c.areaName && <span className="mb-1.5 block font-medium" lang={locale}>{pickText(c.areaName, locale)}</span>}
+        {/* FR-W-085: the ERP address and the one secondary address, each labelled, with their buttons */}
+        <CustomerAddresses c={c} />
         <span className={cn('mt-0.5 block text-xs', hasLoc ? 'text-fg-tertiary' : 'text-warning')}>
           {hasLoc ? `${c.location!.lat!.toFixed(5)}, ${c.location!.lng!.toFixed(5)}` : t('locationMissing')}
         </span>
@@ -355,7 +356,8 @@ export function PlanCard({ plan, showSchedule, onOpen }: { plan: Plan; showSched
         </dl>
       )}
       {showSchedule && sched.length > 0 && (
-        <div className="scrollbar-thin overflow-x-auto border-t border-line">
+        // a wide schedule scrolls sideways on a phone: the region takes focus so keyboard users can scroll it (axe scrollable-region-focusable)
+        <div role="region" aria-label={t('schedule')} tabIndex={0} className="scrollbar-thin overflow-x-auto border-t border-line focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)] focus-visible:outline-solid">
           <table className="w-full text-sm">
             <caption className="sr-only">{t('schedule')}</caption>
             <thead className="bg-surface-subtle text-xs text-fg-secondary">

@@ -114,7 +114,12 @@
     "payslip_finalized": "Finalized",
     "pay_paid": "Paid",
     "pay_unpaid": "Unpaid",
-    "pay_partly": "Partly paid"
+    "pay_partly": "Partly paid",
+    "addr_pending": "Pending approval",
+    "addr_approved": "Approved",
+    "addr_rejected": "Rejected",
+    "addr_superseded": "Superseded",
+    "addr_applied": "Applied"
   },
   "severity": {
     "critical": "Critical",

@@ -16,8 +16,8 @@ export const sections: SectionDef[] = [
   { id: 'inbox', title: 'shell:sections.inbox', icon: Inbox, group: 'top', order: 2, tabs: ['/inbox', '/requests', '/activity', '/notices'], badgeFrom: ['/inbox', '/requests'] },
   {
     id: 'customers', title: 'shell:sections.customers', icon: UserRound, group: 'field', order: 10,
-    tabs: ['/customers', '/map', '/pin-approvals', '/prospects', '/areas', '/data-quality'],
-    badgeFrom: ['/pin-approvals'],
+    tabs: ['/customers', '/map', '/pin-approvals', '/address-requests', '/prospects', '/areas', '/data-quality'],
+    badgeFrom: ['/pin-approvals', '/address-requests'],
   },
   {
     id: 'collections', title: 'shell:sections.collections', icon: Banknote, group: 'field', order: 20,
