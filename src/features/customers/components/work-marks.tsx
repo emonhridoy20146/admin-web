@@ -7,7 +7,7 @@ import { useUi } from '@/shared/lib/ui-store';
 import { Tooltip } from '@/shared/ui/primitives';
 import { toneClass, type Tone } from '@/shared/ui/status';
 import type { CustomerDetail, CustomerListItem } from '../api/customers';
-import { lastPaidBy, monthPeople, workMarks, type WhoVM } from '../model/activity';
+import { lastPaidBy, monthPeople, promisedByName, workMarks, type WhoVM } from '../model/activity';
 
 /**
  * FR-W-037: four small marks on every customer row, in every filter: visited, paid, promised (this month) and
@@ -33,7 +33,7 @@ export function WorkMarks({ c, className }: { c: CustomerListItem; className?: s
   const n = formatNumber(Math.max(1, cy?.breakCount ?? 1));
   const promise =
     m.promise === 'open'
-      ? by(latest?.createdByName ?? c.openPromise?.createdByName, t('marks.promiseOpen', { date: openDate ? formatDate(openDate, { withYear: false }) : '' }))
+      ? by(promisedByName(c), t('marks.promiseOpen', { date: openDate ? formatDate(openDate, { withYear: false }) : '' }))
       : m.promise === 'broken'
         ? cy?.state === 'broken' ? t('marks.promiseBrokenSince', { days, n }) : t('marks.promiseBroken')
         : m.promise === 'partial'
@@ -115,7 +115,7 @@ export function MonthActivity({ c, className }: { c: CustomerDetail; className?:
   if (!a) return null;
   const who = monthPeople(a);
   const lastVisit = a.lastVisitAt ? t('month.lastOn', { date: formatDate(a.lastVisitAt, { withYear: false }) }) : undefined;
-  const openBy = c.openPromise?.createdByName;
+  const openBy = promisedByName(c);
   const cells: { key: string; label: string; value: React.ReactNode; note?: React.ReactNode; who?: React.ReactNode; tone?: string }[] = [
     {
       key: 'visits',

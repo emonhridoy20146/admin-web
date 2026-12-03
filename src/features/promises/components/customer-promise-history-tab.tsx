@@ -16,11 +16,13 @@ import { Input } from '@/shared/ui/form';
 import { MoneyText } from '@/shared/ui/money';
 import { Drawer } from '@/shared/ui/overlay';
 import { StaffSelect } from '@/shared/ui/staff-select';
-import { useCustomerPromiseHistory, useCustomerPromises, type HistoryFilter, type PromiseItem } from '../api/promises';
+import { useCustomerPromiseHistory, useCustomerPromises, type HistoryFilter, type PromiseHistoryItem, type PromiseItem } from '../api/promises';
 import { chainOf, needsFollowUp } from '../model/promise';
 import { monthSummary } from '../model/cycle';
 import { CreatePromiseDialog, type FollowUpOf } from './create-promise-dialog';
 import { AttemptBadge, PromiseChain, PROMISE_TONE } from './promise-chain';
+import { PromiseMonths, PromiseOutcome, PromiseWho } from './promise-outcome';
+import { makerOf, payersOf, personLine } from '../model/who';
 
 type Customer = components['schemas']['CustomerDetail'];
 
@@ -31,6 +33,9 @@ type Customer = components['schemas']['CustomerDetail'];
  * first, paged, with who made it, the promised date and amount, what was paid towards it, its status and its place in
  * a follow-up chain; filter by who made it and by promised date. A row opens the chain in a drawer, where a broken one
  * can be followed up. A customer-detail tab contributed through the manifest, so the customers feature is not edited.
+ * FR-W-084 (contract 1.64.0, field-api FR-PRM-009): from GET /customers/{id}/promise-history — who made each promise
+ * and its owner ("name · branch code"), who paid towards it (field collector; ERP employee on the payment) in the row
+ * and in full in the drawer, and the promises of every month of the history.
  */
 export function CustomerPromiseHistoryTab({ customerId, customer }: { customerId: string; customer: Customer }) {
   const { t } = useTranslation('promises');
@@ -58,10 +63,11 @@ export function CustomerPromiseHistoryTab({ customerId, customer }: { customerId
     setCursor(null);
     setFilter((x) => ({ ...x, ...f }));
   };
+  const hasOutcome = (p: PromiseItem | PromiseHistoryItem | null): p is PromiseHistoryItem => !!p && 'outcome' in p;
   const followOf = (p: PromiseItem): FollowUpOf => ({ id: p.id!, customerId, customerName: name, promisedDate: p.promisedDate, promisedAmountPoisha: p.promisedAmountPoisha, paidTowardsPoisha: p.paidTowardsPoisha, attempt: p.attempt, erpPlanId: p.erpPlanId });
   const byId = new Map((all.data ?? []).map((p) => [p.id, p]));
 
-  const columns: Column<PromiseItem>[] = [
+  const columns: Column<PromiseHistoryItem>[] = [
     {
       id: 'created',
       header: t('history.col.created'),
@@ -70,11 +76,11 @@ export function CustomerPromiseHistoryTab({ customerId, customer }: { customerId
       cell: (p) => (
         <button type="button" className="block text-start" onClick={() => setOpenId(p.id ?? null)}>
           <span className="tabular block font-medium text-fg hover:text-primary">{formatDate(p.createdDate ?? p.createdAt ?? '', { withYear: true })}</span>
-          <span className="block text-xs text-fg-tertiary">{p.createdByName || p.owner?.name || '—'}</span>
+          <span className="block text-xs text-fg-tertiary" data-testid="history-made-by">{personLine(makerOf(p)) || '—'}</span>
         </button>
       ),
     },
-    { id: 'by', header: t('history.col.by'), priority: 3, cell: (p) => p.createdByName || p.owner?.name || <span className="text-fg-tertiary">—</span> },
+    { id: 'by', header: t('history.col.by'), priority: 2, cell: (p) => <PromiseWho p={p} /> },
     { id: 'promised', header: t('history.col.promised'), priority: 1, mobile: 'meta', cell: (p) => <span className="tabular">{formatDate(p.promisedDate, { withYear: false })}</span> },
     {
       id: 'amount',
@@ -90,6 +96,16 @@ export function CustomerPromiseHistoryTab({ customerId, customer }: { customerId
       ),
     },
     { id: 'paid', header: t('history.col.paid'), align: 'end', priority: 2, cell: (p) => ((p.paidTowardsPoisha ?? 0) > 0 ? <MoneyText poisha={p.paidTowardsPoisha ?? 0} className="text-st-paid" /> : <span className="text-fg-tertiary">—</span>) },
+    {
+      id: 'payers',
+      header: t('history.col.payers'),
+      priority: 3,
+      mobile: 'meta',
+      cell: (p) => {
+        const who = payersOf(p.outcome);
+        return who.length ? <span className="text-sm text-fg-secondary" data-testid="history-payers">{who.join(', ')}</span> : <span className="text-fg-tertiary">—</span>;
+      },
+    },
     {
       id: 'status',
       header: t('history.col.status'),
@@ -128,7 +144,7 @@ export function CustomerPromiseHistoryTab({ customerId, customer }: { customerId
           </div>
           {customer.promiseCycle?.latest && (
             <p className="mt-1.5 text-xs text-fg-secondary">
-              {t('history.latest', { date: formatDate(customer.promiseCycle.latest.promisedDate, { withYear: false }), amount: formatMoney(customer.promiseCycle.latest.promisedAmountPoisha), name: customer.promiseCycle.latest.createdByName || '—' })}
+              {t('history.latest', { date: formatDate(customer.promiseCycle.latest.promisedDate, { withYear: false }), amount: formatMoney(customer.promiseCycle.latest.promisedAmountPoisha), name: personLine(customer.promiseCycle.latest.maker) || customer.promiseCycle.latest.createdByName || '—' })}
             </p>
           )}
         </div>
@@ -179,6 +195,8 @@ export function CustomerPromiseHistoryTab({ customerId, customer }: { customerId
         />
       </section>
 
+      <PromiseMonths months={q.data?.months ?? []} />
+
       <Drawer
         open={!!open}
         onOpenChange={(o) => !o && setOpenId(null)}
@@ -204,7 +222,14 @@ export function CustomerPromiseHistoryTab({ customerId, customer }: { customerId
       >
         {open && (
           <div className="space-y-4">
-            <p className="text-sm text-fg-secondary">{t('history.madeBy', { date: formatDate(open.createdDate ?? open.createdAt ?? ''), name: open.createdByName || open.owner?.name || '—' })}</p>
+            <p className="text-sm text-fg-secondary" data-testid="drawer-made-by">{t('history.madeBy', { date: formatDate(open.createdDate ?? open.createdAt ?? ''), name: personLine(makerOf(open)) || '—' })}</p>
+            {hasOutcome(open) && open.owner?.id && open.owner.id !== (open.maker?.id || open.createdBy) && <p className="text-sm text-fg-secondary">{t('history.owner', { name: personLine(open.owner) })}</p>}
+            {hasOutcome(open) && (
+              <section>
+                <h3 className="mb-2 text-sm font-semibold text-fg-secondary">{t('outcome.title')}</h3>
+                <PromiseOutcome p={open} erpFetchedAt={q.data?.erpFetchedAt} />
+              </section>
+            )}
             <section>
               <h3 className="mb-2 text-sm font-semibold text-fg-secondary">{t('chain.title')}</h3>
               <PromiseChain chain={chain.length ? chain : [open]} currentId={open.id} hrefOf={(p) => `?tab=promises&promise=${p.id}`} />
