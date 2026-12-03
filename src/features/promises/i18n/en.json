@@ -129,7 +129,8 @@
       "paid": "Paid towards it",
       "status": "Status",
       "chain": "Attempt / follow-up",
-      "note": "Note"
+      "note": "Note",
+      "payers": "Who paid"
     },
     "paidOfTotal": "{{paid}} of {{total}} paid",
     "followsUp": "Follows up {{date}}",
@@ -137,6 +138,24 @@
     "followedUp": "Followed up",
     "emptyFiltered": "No promises match these filters",
     "openInPromises": "Open in Promises",
-    "madeBy": "Taken on {{date}} by {{name}}"
+    "madeBy": "Taken on {{date}} by {{name}}",
+    "owner": "Owner: {{name}}",
+    "months": {
+      "title": "Promises by month",
+      "month": "Month"
+    }
+  },
+  "outcome": {
+    "title": "What came towards it",
+    "none": "Nothing was paid or collected while this promise was open.",
+    "collections": "Field collections",
+    "erpPayments": "ERP payments",
+    "collectedBy": "Collected by {{name}}",
+    "pendingErp": "Pending in ERP",
+    "erpEmployee": "ERP employee: {{name}}",
+    "erpNoEmployee": "ERP: no employee on the payment",
+    "sourceField": "field",
+    "sourceOffice": "office",
+    "asOf": "ERP payments as of {{date}}"
   }
 }

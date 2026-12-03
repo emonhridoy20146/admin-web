@@ -305,6 +305,57 @@ function mockActivity(c: db.MockCustomer): Pick<S['CustomerListItem'], 'activity
   };
 }
 
+/** 1.64.0 (FR-PRM-009): a user as one line, "name · branch code". */
+export function personRef(id: string | null | undefined, fallbackName?: string): S['PersonRef'] {
+  const u = db.userById(id);
+  const code = db.branches.find((b) => b.id === u?.branchIds?.[0])?.code ?? null;
+  return { id: id ?? '', name: u?.name?.en || u?.name?.bn || fallbackName || '', branchCode: code };
+}
+
+/**
+ * 1.64.0 (FR-PRM-009): GET /customers/{id}/promise-history as field-api works it out: each promise with maker / owner and
+ * the field collections and ERP payments of its window (day made → day closed, today while open). The mock has no
+ * closedAt, so a closed promise's window ends on its promised date.
+ */
+export function mockPromiseHistoryItem(c: db.MockCustomer, p: S['PromiseListItem']): S['PromiseHistoryItem'] {
+  const from = p.createdDate ?? db.dhakaDate(p.createdAt ?? '');
+  const to = p.status === 'open' ? db.today() : p.closedAt ? db.dhakaDate(p.closedAt) : p.promisedDate;
+  const inWindow = (d: string) => d >= from && d <= to;
+  const samePlan = (a?: string | null, b?: string | null) => !a || !b || a === b;
+  const cols = db.collections
+    .filter((x) => x.customer?.id === c.item.id && !['voided', 'resolved_voided', 'resolved_refund'].includes(x.status ?? '') && inWindow(db.dhakaDate(x.recordedAt ?? '')) && samePlan(p.erpPlanId, x.erpPlanId))
+    .sort((a, b) => (a.recordedAt ?? '').localeCompare(b.recordedAt ?? ''));
+  const manager = db.managers.find((m) => m.branchIds?.includes(c.branchId));
+  const pays = (c.detail.payments ?? []).filter((x) => !x.reversed && !x.returned && inWindow(x.date ?? '') && samePlan(p.erpPlanId, x.erpPlanId));
+  return {
+    ...p,
+    maker: personRef(p.createdBy ?? p.ownerId, p.createdByName),
+    owner: personRef(p.ownerId, p.owner?.name),
+    outcome: {
+      collections: cols.map((x) => ({ id: x.id!, amountPoisha: x.amountPoisha ?? 0, at: x.recordedAt ?? '', date: db.dhakaDate(x.recordedAt ?? ''), status: x.status!, inErp: x.status === 'posted' || x.status === 'resolved_posted', collector: personRef(x.collector?.id, x.collector?.name) })),
+      erpPayments: pays.map((x) => {
+        const col = x.source === 'field' ? cols.find((k) => db.dhakaDate(k.recordedAt ?? '') === x.date && k.amountPoisha === x.amountPoisha) : undefined;
+        const by = col ? db.userById(col.collector?.id) : x.source === 'office' ? manager : undefined;
+        return {
+          id: x.erpPaymentId ?? '', amountPoisha: x.amountPoisha ?? 0, date: x.date ?? '', receiptNo: x.receiptNo || null, source: x.source === 'field' ? 'field' : 'office',
+          fieldCollectionId: col?.id ?? null, collector: col ? personRef(col.collector?.id, col.collector?.name) : null,
+          registeredBy: by ? { name: by.name?.en ?? '', employeeCode: by.employeeCode ?? null, erpEmployeeId: by.erpEmployeeId ?? null, userId: by.id ?? null, branchCode: personRef(by.id).branchCode } : null,
+        };
+      }),
+    },
+  };
+}
+
+/** 1.64.0: counters of every month a promise was made or fell due in, newest first. */
+export function mockPromiseMonths(rows: S['PromiseListItem'][]): S['PromiseMonthCounters'][] {
+  const made = (p: S['PromiseListItem']) => p.createdDate ?? db.dhakaDate(p.createdAt ?? '');
+  const months = [...new Set(rows.flatMap((p) => [made(p).slice(0, 7), p.promisedDate.slice(0, 7)]))].sort().reverse();
+  return months.map((m) => {
+    const due = rows.filter((p) => p.promisedDate.startsWith(m));
+    return { month: m, made: rows.filter((p) => made(p).startsWith(m) && p.status !== 'cancelled').length, kept: due.filter((p) => p.status === 'kept').length, partial: due.filter((p) => p.status === 'partially_kept').length, broken: due.filter((p) => p.status === 'broken').length };
+  });
+}
+
 /**
  * 1.54.0 (FR-PRM-007, ADR-072): where the customer stands with promises, as field-api works it out. The latest promise
  * that is not cancelled or superseded (an open one wins: a new promise replaces the open one) gives the state; payments
@@ -344,7 +395,7 @@ export function mockPromiseCycle(c: db.MockCustomer): S['CustomerPromiseCycle'] 
   const daysSinceBroken = brokenDate ? Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${brokenDate}T00:00:00Z`)) / 86_400_000)) : null;
   return {
     state, resolvedBy, brokenDate, daysSinceBroken, breakCount, paidAfterLatestPromise: since.length > 0,
-    latest: { id: l.id!, status: l.status!, createdDate: made, promisedDate: l.promisedDate, promisedAmountPoisha: l.promisedAmountPoisha, paidTowardsPoisha: l.paidTowardsPoisha ?? 0, createdBy: l.createdBy, createdByName: l.createdByName ?? l.owner?.name },
+    latest: { id: l.id!, status: l.status!, createdDate: made, promisedDate: l.promisedDate, promisedAmountPoisha: l.promisedAmountPoisha, paidTowardsPoisha: l.paidTowardsPoisha ?? 0, createdBy: l.createdBy, createdByName: l.createdByName ?? l.owner?.name, maker: personRef(l.createdBy ?? l.ownerId, l.createdByName ?? l.owner?.name), owner: l.ownerId ? personRef(l.ownerId, l.owner?.name) : null },
     month: monthStats,
   };
 }
@@ -1021,6 +1072,24 @@ export const handlers = [
     const pg = page(all, url);
     return HttpResponse.json({ items: pg.items, nextCursor: pg.nextCursor });
   })),
+  // 1.64.0 (FR-PRM-009): one customer's promise history with who made, owner, who collected and the ERP employee
+  http.get(`${BASE}/customers/:id/promise-history`, authed(({ ctx, url, params }) => {
+    const deny = need(ctx, 'promise.view');
+    if (deny) return deny;
+    const c = db.customerById(params.id!);
+    if (!c || !custBranchOk(ctx, c)) return problem(404, 'NOT_FOUND', 'Customer not found');
+    const g = (k: string) => url.searchParams.get(k);
+    const lim = Number(g('limit') ?? 25);
+    if (!Number.isInteger(lim) || lim < 1 || lim > 100) return problem(400, 'VALIDATION_FAILED', 'limit 1..100');
+    const sc = scope(ctx, url);
+    const mine = db.promises.filter((p) => sc.includes(p.branchId) && p.row.customerId === c.item.id).map((p) => p.row)
+      .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '') || (a.id! < b.id! ? 1 : -1));
+    const shown = mine
+      .filter((p) => !g('createdBy') || p.createdBy === g('createdBy'))
+      .filter((p) => (!g('from') || p.promisedDate >= g('from')!) && (!g('to') || p.promisedDate <= g('to')!));
+    const pg = page(shown, url);
+    return HttpResponse.json({ items: pg.items.map((p) => mockPromiseHistoryItem(c, p)), nextCursor: pg.nextCursor, months: mockPromiseMonths(mine), erpFetchedAt: c.item.erpFetchedAt ?? null });
+  })),
   // POST /promises (office, 1.45.0 follow-ups): idempotent by clientId; followUpOf must be a broken / partially kept
   // promise of the same customer
   http.post(`${BASE}/promises`, authed(async ({ request, ctx }) => {
@@ -1046,6 +1115,9 @@ export const handlers = [
       customer: { id: c.item.id, name: c.item.name, code: c.item.code ?? undefined }, followUpOf: prev?.row.id ?? undefined, followUpId: null, attempt: prev ? (prev.row.attempt ?? 1) + 1 : 1, chainRootId: prev?.row.chainRootId ?? id,
     };
     if (prev) prev.row.followUpId = id;
+    row.maker = personRef(me.id, me.name);
+    // FR-PRM-001 / 1.64.0: the new promise supersedes open ones on the same invoice; a promise without one covers all
+    for (const o of db.promises) if (o.row.customerId === b.customerId && o.row.status === 'open' && (!b.erpPlanId || !o.row.erpPlanId || o.row.erpPlanId === b.erpPlanId)) Object.assign(o.row, { status: 'superseded', closedAt: new Date().toISOString() });
     db.promises.push({ branchId: c.branchId, row });
     db.addAudit({ actor: actor(ctx.user), action: 'promise.created', entity: 'promise', entityId: id, branchId: c.branchId, after: { promisedDate: row.promisedDate, amountPoisha: row.promisedAmountPoisha, followUpOf: row.followUpOf } });
     return HttpResponse.json(row, { status: 201 });

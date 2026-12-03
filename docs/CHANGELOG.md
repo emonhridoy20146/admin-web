@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed / Added (contract 1.64.0, owner complaint 2026-12-03: the customer kept showing the first staff member as "promised by"; who paid in promise history — FR-W-084, ADR-W40)
+- Contract: field-api **1.64.0** (branch `claude/promise-history-who`, PR #65, **must merge first**; FR-PRM-009, field-api ADR-080). `node scripts/sync-contract.mjs <field-api docs>` and `pnpm gen:api`. New: `PersonRef`, `CustomerPromiseCycle.latest.maker` / `owner`, `Promise.maker`, `GET /customers/{id}/promise-history` (`PromiseHistoryItem` with `outcome`, `PromiseMonthCounters`).
+- Cause (server): a new promise superseded only open promises on exactly the same invoice, so the first staff member's promise stayed open next to the office's, and the panel took "promised by" from `openPromise` (the earliest-dated open promise). Fixed in field-api; here **"promised by" = `promiseCycle.latest.maker`** ("name · branch code") on the customers row, the "this month" box and the work marks (`customers/model/activity.ts`: `promisedByName`, `openPromiseOf`).
+- **Promise history** tab now reads `GET /customers/{id}/promise-history` (staff and promised-date filters kept): "taken by" shows **name · branch code** and the **owner** when someone else; new **Who paid** column; the drawer adds **What came towards it** (field collections with collector · branch and "Pending in ERP" / posted; ERP payments with the field collector or the ERP employee, field / office, receipt, "as of") — amounts listed one by one, never added up; **Promises by month** table under the list (whole history).
+- Mock: `GET /customers/:id/promise-history` (404 out of scope, 400 bad limit, filters), `personRef`, cycle `latest.maker` / `owner`, POST /promises supersedes like the server (no invoice covers all) and returns `maker`.
+- Tests: unit `promises/__tests__/who.test.ts`, `customers/__tests__/activity.test.ts` (latest maker wins over the earliest open promise; fallbacks); e2e `promise-who.spec.ts` at 390 and 1440 px with axe (maker · branch, months, outcome drawer, office follow-up becomes "promised by").
+- Docs: 02 FR-W-084, 08 ADR-W40, 09 progress.
+
 ### Added (contract 1.63.0, owner request 2026-12-03: a broken promise in the inbox says who, whom and how much — FR-W-083)
 - Contract: field-api **1.63.0** (field-api main 3a7b042). `node scripts/sync-contract.mjs <field-api docs>` and `pnpm gen:api`; permission catalog unchanged (74 keys). Brings `InboxItem.context` and `typeLabel` (1.62.0).
 - Inbox row (page and dashboard widget): when the item has `context`, the summary line is replaced by the customer's name (link to the customer) with its code, **"Promised by" name · branch code**, **"Promised ৳…"**, the promised date and, from the 2nd break, "Broken n times" in red. Other items name the staff member, amount and date the same way. "Open customer" stays. Items raised by an older server keep the plain summary.

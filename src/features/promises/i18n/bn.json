@@ -129,7 +129,8 @@
       "paid": "এর জন্য দিয়েছেন",
       "status": "অবস্থা",
       "chain": "চেষ্টা / ফলো-আপ",
-      "note": "নোট"
+      "note": "নোট",
+      "payers": "কে টাকা নিয়েছেন"
     },
     "paidOfTotal": "{{total}}-এর মধ্যে {{paid}} দিয়েছেন",
     "followsUp": "{{date}}-এর ফলো-আপ",
@@ -137,6 +138,24 @@
     "followedUp": "ফলো-আপ হয়েছে",
     "emptyFiltered": "এই ফিল্টারে কোনো প্রতিশ্রুতি নেই",
     "openInPromises": "প্রতিশ্রুতি পাতায় খুলুন",
-    "madeBy": "{{date}} তারিখে নিয়েছেন {{name}}"
+    "madeBy": "{{date}} তারিখে নিয়েছেন {{name}}",
+    "owner": "দায়িত্বে: {{name}}",
+    "months": {
+      "title": "মাস অনুযায়ী প্রতিশ্রুতি",
+      "month": "মাস"
+    }
+  },
+  "outcome": {
+    "title": "এর জন্য যা এসেছে",
+    "none": "প্রতিশ্রুতি খোলা থাকার সময় কোনো টাকা আসেনি বা আদায় হয়নি।",
+    "collections": "মাঠের আদায়",
+    "erpPayments": "ERP পেমেন্ট",
+    "collectedBy": "আদায় করেছেন {{name}}",
+    "pendingErp": "ERP-তে বাকি",
+    "erpEmployee": "ERP কর্মী: {{name}}",
+    "erpNoEmployee": "ERP: পেমেন্টে কোনো কর্মী নেই",
+    "sourceField": "মাঠ",
+    "sourceOffice": "অফিস",
+    "asOf": "ERP পেমেন্ট {{date}} পর্যন্ত"
   }
 }

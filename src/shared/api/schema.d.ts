@@ -2259,8 +2259,43 @@ export interface paths {
          *     The broken promise keeps its status; the new one is an ordinary promise with `attempt` = previous attempt + 1.
          *     422 BUSINESS_RULE `PROMISE_FOLLOW_UP_INVALID` (details.reason NOT_FOUND | OTHER_CUSTOMER | NOT_BROKEN) when it
          *     cannot be linked. A promise made from admin-web (web client) is audited (`promise.created`).
+         *     Supersede (FR-PRM-001): the new promise supersedes the customer's open promises on the same invoice. Since 1.64.0
+         *     a promise without an invoice (`erpPlanId` absent and the customer has no single active invoice) covers every
+         *     invoice, as in evaluation: it supersedes every open promise of the customer, and a promise on an invoice also
+         *     supersedes open promises without one.
          */
         post: operations["createPromise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{id}/promise-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.64.0 (FR-PRM-009). Permission promise.view. Every promise of one customer (all statuses, all months),
+         *     newest made first, paged with `limit` (default 25, max 100) / `cursor`. 404 NOT_FOUND when the customer is not in
+         *     the caller's customer scope (as GET /customers/{id}); the promise read scope also applies.
+         *     Each item is a `PromiseListItem` (with `maker` and `owner`, each "name · branch code") plus `outcome`: the field
+         *     collections and the counted ERP payments of the promise's window — from the day it was made to the day it was
+         *     closed (kept, broken, superseded, cancelled; today while open), on its invoice (a promise or payment without an
+         *     invoice matches any, as in evaluation). Voided / refunded collections and removed or returned-invoice ERP payments
+         *     are left out. ERP payments come from the customer's cached recent payments (`erpFetchedAt`; the ERP sends the
+         *     latest 20), so an old promise may show only its field collections. `outcome` is shown, never summed into a
+         *     balance; `paidTowardsPoisha` stays the figure the promise was judged on.
+         *     `months`: counters of every Dhaka month a promise of the customer was made or fell due in, newest first (same
+         *     rules as `promiseCycle.month`). Filters `createdBy` (who made it) and `from` / `to` (promised date, inclusive)
+         *     narrow `items` only; `months` always covers the whole history.
+         */
+        get: operations["customerPromiseHistory"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4274,6 +4309,12 @@ export interface components {
                 lagSec: number | null;
             };
         };
+        /** @description Added in 1.64.0 (FR-PRM-009). A user as one line, "Karim · BRL01": display name (en, else bn; empty when the user is gone) and home branch code */
+        PersonRef: {
+            id: string;
+            name: string;
+            branchCode: string | null;
+        };
         /** @description A staff member as lists show them, "Karim · BRL01" (1.62.0) */
         StaffRef: {
             id: string;
@@ -4976,7 +5017,7 @@ export interface components {
             daysOverdue?: number;
             badges?: components["schemas"]["CustomerStatus"][];
             tag?: components["schemas"]["Tag"];
-            /** @description The open promise with the earliest date. Since 1.44.0 it carries `createdByName` / `ownerName` here too, so the home list can say "promised by <name>" */
+            /** @description The open promise with the earliest date. Since 1.44.0 it carries `createdByName` / `ownerName` here too. Since 1.64.0: to say "promised by", use `promiseCycle.latest.maker` (the newest promise); this one can be an older promise on another invoice */
             openPromise?: components["schemas"]["Promise"] | null;
             /** Format: date-time */
             lastVisitAt?: string | null;
@@ -5084,6 +5125,10 @@ export interface components {
                 paidTowardsPoisha: number;
                 createdBy?: string;
                 createdByName?: string;
+                /** @description Added in 1.64.0 (FR-PRM-009). Who made the latest promise, with branch code. This is "promised by" for the customer (the newest promise, whoever made it: staff or office) */
+                maker?: components["schemas"]["PersonRef"];
+                /** @description Added in 1.64.0. The promise's owner (the customer's assignee when it was made); show it when it differs from `maker`. null on a cycle stored before 1.64.0 (until the 1.64.0 migration recomputed it) */
+                owner?: components["schemas"]["PersonRef"] | null;
             };
             /** @description Promises of the current Asia/Dhaka month. Unlike `activity.promisesKept`, fully kept and partially kept are apart */
             month: {
@@ -6050,6 +6095,8 @@ export interface components {
             createdBy?: string;
             /** @description Display name of createdBy (1.31.0, FR-ACT-002) */
             createdByName?: string;
+            /** @description Added in 1.64.0 (FR-PRM-009). Who made the promise (createdBy) with name and home branch code */
+            maker?: components["schemas"]["PersonRef"];
             status?: components["schemas"]["PromiseStatus"];
             paidTowardsPoisha?: number;
             createdAt?: string;
@@ -6107,6 +6154,67 @@ export interface components {
                 name?: string;
                 /** @description Home branch code (1.62.0) */
                 branchCode?: string | null;
+            };
+        };
+        /** @description Added in 1.64.0 (FR-PRM-009). One Dhaka month of a customer's promises: `made` = created in it (cancelled not counted); `kept` / `partial` / `broken` = due in it and ended that way */
+        PromiseMonthCounters: {
+            /** @example 2026-11 */
+            month: string;
+            made: number;
+            kept: number;
+            partial: number;
+            broken: number;
+        };
+        /** @description Added in 1.64.0 (FR-PRM-009). A promise of GET /customers/{id}/promise-history: the list item plus who paid towards it */
+        PromiseHistoryItem: components["schemas"]["PromiseListItem"] & {
+            outcome: {
+                /** @description Field collections of the window, oldest first */
+                collections: {
+                    id: string;
+                    amountPoisha: number;
+                    /**
+                     * Format: date-time
+                     * @description recordedAt
+                     */
+                    at: string;
+                    /**
+                     * Format: date
+                     * @description Dhaka business date
+                     */
+                    date: string;
+                    status: components["schemas"]["CollectionStatus"];
+                    /** @description posted or resolved_posted; otherwise show "pending in ERP" */
+                    inErp: boolean;
+                    collector: components["schemas"]["PersonRef"];
+                }[];
+                /** @description Counted ERP payments of the window (from the cached recent payments) */
+                erpPayments: {
+                    /** @description ERP payment id */
+                    id: string;
+                    amountPoisha: number;
+                    /** Format: date */
+                    date: string;
+                    receiptNo?: string | null;
+                    /** @enum {string} */
+                    source: "field" | "office";
+                    /** @description The FOS field collection this payment posted (matched by ERP payment id or idempotency key); null for an office payment */
+                    fieldCollectionId: string | null;
+                    /** @description Who collected it in the field (the matched collection's collector); null for an office payment */
+                    collector: components["schemas"]["PersonRef"] | null;
+                    /**
+                     * @description The ERP employee on the payment: the ERP field API sends the payment's referrer employee
+                     *     (`collector_employee_id` / `collector_name`), not the ERP user who entered it (ASSUMPTION E-42,
+                     *     erp-integration-spec §9). `userId`, `employeeCode` and `branchCode` are filled when a FOS user is
+                     *     linked to that ERP employee. null when the payment names no employee (field payment posted by name, ADR-049).
+                     */
+                    registeredBy: null | {
+                        name: string;
+                        employeeCode: string | null;
+                        erpEmployeeId: string | null;
+                        userId: string | null;
+                        branchCode: string | null;
+                    };
+                }[];
             };
         };
         /** @description A pin proposal as seen by the staff member who made it (1.7.0) */
@@ -12255,6 +12363,45 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problem"];
+        };
+    };
+    customerPromiseHistory: {
+        parameters: {
+            query?: {
+                createdBy?: string;
+                from?: string;
+                to?: string;
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["PromiseHistoryItem"][];
+                        nextCursor: string | null;
+                        months: components["schemas"]["PromiseMonthCounters"][];
+                        /**
+                         * Format: date-time
+                         * @description When the ERP payments shown were read from the ERP
+                         */
+                        erpFetchedAt: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     cancelPromise: {

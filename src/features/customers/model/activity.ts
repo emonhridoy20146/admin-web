@@ -99,3 +99,26 @@ export function lastPaidBy(a: Activity | undefined | null): WhoVM | null {
   if (first) return monthPeople({ ...a, paidBy: [first] })[first.pending ? 'pending' : 'paid'][0] ?? null;
   return null;
 }
+
+/**
+ * FR-W-084 (contract 1.64.0, field-api FR-PRM-009, owner complaint 2026-12-03): who promised = the maker of the latest
+ * promise (`promiseCycle.latest.maker`, "name · branch code"), whoever made it (staff or office). `openPromise` is the
+ * open promise with the EARLIEST date and can be an older promise of someone else on another invoice, so it is only
+ * the fallback for a server without `promiseCycle`.
+ */
+export function promisedByName(c: Pick<Item, 'openPromise' | 'promiseCycle'>): string | null {
+  const l = c.promiseCycle?.latest;
+  if (l) {
+    const name = l.maker?.name || l.createdByName || '';
+    if (name) return l.maker?.branchCode ? `${name} · ${l.maker.branchCode}` : name;
+  }
+  return c.openPromise?.createdByName || null;
+}
+
+/** The open promise a row shows: the latest promise while it is open (with its maker), else the server's earliest open one. */
+export function openPromiseOf(c: Pick<Item, 'openPromise' | 'promiseCycle'>): { date: string; amountPoisha: number; byName: string | null } | null {
+  const l = c.promiseCycle?.latest;
+  if (l && l.status === 'open') return { date: l.promisedDate, amountPoisha: l.promisedAmountPoisha, byName: promisedByName(c) };
+  // another open promise (its own maker): the latest one is closed, or the server has no `promiseCycle`
+  return c.openPromise ? { date: c.openPromise.promisedDate, amountPoisha: c.openPromise.promisedAmountPoisha, byName: c.openPromise.createdByName || null } : null;
+}

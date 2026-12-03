@@ -60,6 +60,10 @@ Status (2026-11-17): ◐ brought forward on owner request: leave approvals (`/at
 ## Status notes (2026-11-30, contract 1.57.0: why a record has no location or photo)
 - ☑ Contract **1.57.0** pinned (field-api `feat/attendance-diagnostics-1.57.0` 27e6f0a; FR-ATT-016, ADR-075).
 - ☑ Day drawer per record: source badge, location reason, photo state in the photo slot (stuck in red), "reached server … (offline …)", app version with old-app warning; phone status panel (device health) in the day, staff and user drawers; inbox `attendance.selfie_upload_stuck` opens the day; Settings `attendance.selfiePendingAlertHours` with help (FR-W-079, ADR-W36). Unit, component and e2e (390 / 1440 px, axe) green.
+## Status notes (2026-12-03, contract 1.64.0: who promised and who paid)
+- ☑ Contract **1.64.0** pinned (field-api `claude/promise-history-who`, PR #65 — not merged yet; FR-PRM-009, ADR-080).
+- ☑ "Promised by" from the latest promise's maker on rows, the month box and work marks; Promise history tab from `GET /customers/{id}/promise-history` with maker · branch, owner, who paid, outcome drawer and promises by month (FR-W-084, ADR-W40). Unit, component and e2e (390 / 1440 px, axe) green.
+
 ## Status notes (2026-11-30, contract 1.54.0: promise history and broken-promise list)
 - ☑ Contract 1.54.0 is in the pinned file (now 1.56.0 from #48); no re-pin.
 - ☑ Promises: Broken (default) · Today · Upcoming · All tabs with counts; sidebar count (broken + partly kept); broken list with days since, ×N, who promised, paid / promised and Follow up; customers and map "Promise broken" chip with count; dashboard "Broken promises now" → Broken tab; customer page Promise history tab (now, this month, paged list with staff and date filters, chain drawer); row markers on customers, map, pins and ⌘K; paid-earlier + new open promise muted (FR-W-078, ADR-W35). Mock follows the server's cycle rules (guarded by `promise-cycle-fixtures.test.ts`). Unit, component and e2e (390 / 1440 px, axe) green.

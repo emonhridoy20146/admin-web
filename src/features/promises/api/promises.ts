@@ -98,17 +98,24 @@ export interface HistoryFilter {
   to?: string;
 }
 
+export type PromiseHistoryItem = components['schemas']['PromiseHistoryItem'];
+export type PromiseMonth = components['schemas']['PromiseMonthCounters'];
+export type PersonRef = components['schemas']['PersonRef'];
+
 /**
- * FR-W-078: a customer's full promise history (GET /promises?customerId=, 1.54.0): every status, every month, newest
- * first by creation, paged with the cursor. 404 = the customer is outside the caller's scope.
+ * FR-W-078 / FR-W-084: a customer's full promise history (GET /customers/{id}/promise-history, contract 1.64.0): every
+ * status, every month, newest first by creation, paged with the cursor; each promise with who made it and its owner
+ * ("name · branch code") and its outcome (field collections with the collector, ERP payments with the field collector
+ * and the ERP employee). `months` counts the whole history (filters narrow the items only). 404 = out of scope.
  */
 export function useCustomerPromiseHistory(customerId: string, filter: HistoryFilter, cursor: string | null, limit: number) {
-  const query: PromiseQuery = { customerId, createdBy: filter.createdBy || undefined, from: filter.from || undefined, to: filter.to || undefined, cursor: cursor || undefined, limit };
+  const query = { createdBy: filter.createdBy || undefined, from: filter.from || undefined, to: filter.to || undefined, cursor: cursor || undefined, limit };
+  useInvalidateOn([EV.promiseCreated, EV.promiseChanged, EV.collectionResolved], [['promises', 'history']]);
   return useQuery({
-    queryKey: ['promises', 'history', query],
+    queryKey: ['promises', 'history', customerId, query],
     queryFn: async () => {
-      const r = await unwrap(api.GET('/promises', { params: { query } }));
-      return { items: r.items ?? [], nextCursor: r.nextCursor ?? null };
+      const r = await unwrap(api.GET('/customers/{id}/promise-history', { params: { path: { id: customerId }, query } }));
+      return { items: r.items ?? [], nextCursor: r.nextCursor ?? null, months: r.months ?? [], erpFetchedAt: r.erpFetchedAt ?? null };
     },
     placeholderData: keepPreviousData,
     staleTime: 30_000,

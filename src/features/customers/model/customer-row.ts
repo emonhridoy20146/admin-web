@@ -2,6 +2,7 @@ import type { Locale } from '@/shared/lib/format';
 import type { CustomerListItem } from '../api/customers';
 import { tagLookOf, type TagLook } from '@/shared/ui/tag-look';
 import { payStateOf, type PayState } from './pay-state';
+import { openPromiseOf } from './activity';
 
 /** Status display order: most urgent / most consequential first (03 §1 "status first"). */
 export const STATUS_ORDER = ['tagged_bad', 'bad_suggested', 'overdue', 'promised_today', 'due_today', 'current', 'paid_up'] as const;
@@ -84,7 +85,8 @@ export function toCustomerRow(c: CustomerListItem, locale: Locale): CustomerRowV
     statuses,
     lastVisitAt: c.lastVisitAt ?? null,
     lastVisitByName: c.lastVisitByName ?? null,
-    openPromise: c.openPromise ? { date: c.openPromise.promisedDate, amountPoisha: c.openPromise.promisedAmountPoisha, byName: c.openPromise.createdByName ?? null } : null,
+    // FR-W-084: the latest promise and its maker, not the earliest open one (owner complaint 2026-12-03)
+    openPromise: openPromiseOf(c),
     hasLocation: (c.location?.status === 'ok' || c.location?.status === 'overridden') && c.location.lat != null,
     asOf: c.erpFetchedAt ?? null,
     urgency,
