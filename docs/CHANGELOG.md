@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added (contract 1.63.0, owner request 2026-12-03: a broken promise in the inbox says who, whom and how much — FR-W-083)
+- Contract: field-api **1.63.0** (field-api main 3a7b042). `node scripts/sync-contract.mjs <field-api docs>` and `pnpm gen:api`; permission catalog unchanged (74 keys). Brings `InboxItem.context` and `typeLabel` (1.62.0).
+- Inbox row (page and dashboard widget): when the item has `context`, the summary line is replaced by the customer's name (link to the customer) with its code, **"Promised by" name · branch code**, **"Promised ৳…"**, the promised date and, from the 2nd break, "Broken n times" in red. Other items name the staff member, amount and date the same way. "Open customer" stays. Items raised by an older server keep the plain summary.
+- Tests: `inbox/__tests__/inbox-context.test.tsx` (en, bn, no context).
+
 ### Fixed (production 2026-12-02: the tab showed raw RSC text at `/login/index.txt?next=…`)
 - Cause: when the session ended (refresh failed, idle timeout, forced logout, sign-out) the shell redirected with the client router, which fetches `/login/index.txt`. After a new deploy that payload belongs to another build, Next falls back to a hard navigation to the `.txt` URL itself, and the host serves it as `text/plain`.
 - Auth redirects (shell boot / anonymous, forced logout, idle timeout, sign-out, change-password page) are full page loads to the HTML route (`shared/lib/hard-nav.ts`: `hardNavigate`, `loginUrl`).

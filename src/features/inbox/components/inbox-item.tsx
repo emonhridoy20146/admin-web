@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { AlarmClock, ArrowRight, BellOff, Check, GitMerge, Banknote, Flag, ShieldAlert, Smartphone, MapPin, MapPinOff, Handshake, CloudOff, ImageUp, SignalZero, type LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
-import { formatRelative, pickText } from '@/shared/lib/format';
+import { formatDate, formatMoney, formatNumber, formatRelative, pickText } from '@/shared/lib/format';
 import { useUi } from '@/shared/lib/ui-store';
 import { Button } from '@/shared/ui/button';
 import { Badge } from '@/shared/ui/badge';
@@ -57,7 +57,11 @@ export function InboxRow({ item, compact, onSnooze, onResolve }: { item: InboxIt
           {!compact && <Badge tone={sev.tone}>{tc(sev.label)}</Badge>}
           <span className="text-xs text-fg-tertiary">{formatRelative(item.createdAt!)}</span>
         </div>
-        <p className={cn('mt-0.5 text-base text-fg', compact ? 'truncate' : 'line-clamp-2')} lang={locale}>{pickText(item.summary, locale)}</p>
+        {item.context?.customer || item.context?.staff ? (
+          <InboxContextLine item={item} compact={compact} />
+        ) : (
+          <p className={cn('mt-0.5 text-base text-fg', compact ? 'truncate' : 'line-clamp-2')} lang={locale}>{pickText(item.summary, locale)}</p>
+        )}
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {!compact && onSnooze && (
@@ -88,5 +92,56 @@ export function InboxRow({ item, compact, onSnooze, onResolve }: { item: InboxIt
         )}
       </div>
     </li>
+  );
+}
+
+/**
+ * FR-W-083 (contract 1.62.0 `InboxItem.context`): who and what the item is about, readable without opening it —
+ * for a broken promise "Rahim (C-1042) · promised by Karim · BRL01 · ৳2,000 due 20 Nov · 3rd break".
+ * Items raised by an older server have no context and keep the plain summary.
+ */
+export function InboxContextLine({ item, compact }: { item: InboxItem; compact?: boolean }) {
+  const { t } = useTranslation('inbox');
+  const locale = useUi((s) => s.locale);
+  const ctx = item.context!;
+  const customerName = ctx.customer ? pickText(ctx.customer.name, locale) || ctx.customer.code || t('ctx.customer') : null;
+  const staffName = ctx.staff ? pickText(ctx.staff.name, locale) || t('ctx.unknownStaff') : null;
+  const isPromise = item.type === 'promise.broken';
+  return (
+    <div className={cn('mt-0.5 min-w-0', compact && 'truncate')} lang={locale}>
+      {customerName && (
+        <span className="text-base font-semibold text-fg">
+          {ctx.customer?.id ? (
+            <Link href={`/customers/${ctx.customer.id}`} className="hover:underline focus-visible:underline">{customerName}</Link>
+          ) : (
+            customerName
+          )}
+          {ctx.customer?.code && <span className="ms-1.5 text-sm font-normal text-fg-tertiary">{ctx.customer.code}</span>}
+        </span>
+      )}
+      <span className={cn('flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-fg-secondary', compact ? 'inline' : 'mt-0.5')}>
+        {staffName && (
+          <span data-testid="inbox-ctx-staff">
+            <span className="text-fg-tertiary">{isPromise ? t('ctx.promisedBy') : t('ctx.staff')}</span>{' '}
+            <span className="font-medium text-fg">{staffName}</span>
+            {ctx.staff?.branchCode && <span className="text-fg-tertiary"> · {ctx.staff.branchCode}</span>}
+          </span>
+        )}
+        {typeof ctx.amountPoisha === 'number' && (
+          <span data-testid="inbox-ctx-amount">
+            <span className="text-fg-tertiary">{isPromise ? t('ctx.promisedAmount') : t('ctx.amount')}</span>{' '}
+            <span className="font-semibold tabular-nums text-fg">{formatMoney(ctx.amountPoisha)}</span>
+          </span>
+        )}
+        {ctx.date && (
+          <span>
+            <span className="text-fg-tertiary">{isPromise ? t('ctx.promisedDate') : t('ctx.date')}</span> {formatDate(ctx.date, { withYear: false })}
+          </span>
+        )}
+        {!compact && typeof ctx.breakCount === 'number' && ctx.breakCount > 1 && (
+          <span className="font-medium text-danger">{t('ctx.breakCount', { n: formatNumber(ctx.breakCount) })}</span>
+        )}
+      </span>
+    </div>
   );
 }

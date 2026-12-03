@@ -47,5 +47,16 @@
     "location.tracking_lost": "কর্মীকে দেখুন",
     "default": "খুলুন"
   },
-  "raised": "উঠেছে"
+  "raised": "উঠেছে",
+  "ctx": {
+    "customer": "কাস্টমার",
+    "unknownStaff": "অজানা স্টাফ",
+    "promisedBy": "প্রতিশ্রুতি নিয়েছেন",
+    "staff": "স্টাফ",
+    "promisedAmount": "প্রতিশ্রুত",
+    "amount": "টাকা",
+    "promisedDate": "দেওয়ার তারিখ",
+    "date": "তারিখ",
+    "breakCount": "{{n}} বার ভঙ্গ"
+  }
 }

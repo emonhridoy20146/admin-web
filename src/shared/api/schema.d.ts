@@ -325,6 +325,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.61.0 (FR-USER-004). user.view; branch scope like GET /users (super admin and area manager: every
+         *     branch). Everyone in scope, active or not, in one answer (no paging; up to 5000), for showing names as
+         *     "Karim · B-03" without paging through /users. `since` (date-time) = only users changed after it (use the
+         *     previous `serverTime`); a deactivated user comes back with `active: false`. Sends an ETag; a matching
+         *     If-None-Match is answered 304 with no body. A `branchId` outside the caller's scope is 404.
+         */
+        get: operations["userDirectory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/{id}": {
         parameters: {
             query?: never;
@@ -600,6 +623,31 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateSettings"];
+        trace?: never;
+    };
+    "/settings/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.61.0 (FR-SET-004). Same caller rules as GET /settings: with settings.manage every setting, else only the
+         *     ones sent to the app. Each item has what an admin reads instead of the raw key: bn/en `label` and `help`, `group`
+         *     (ordered `groups` list), `unit`, shown bounds, option labels, the value in force for the branch (`branchId`, else
+         *     the caller's home branch; super admin / area manager without one: global) and `formatted` (that value in words,
+         *     e.g. "৳50,000", "30 min", "On"). `source`: default | global | branch. A `sensitive` value is hidden (null,
+         *     formatted "Hidden") from callers without settings.manage. Read-only; changes still go through PATCH /settings.
+         *     A `branchId` outside the caller's scope is 404.
+         */
+        get: operations["getSettingsCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/feature-flags/effective": {
@@ -2661,6 +2709,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/attendance/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.63.0 (FR-ATT-018). `attendance.view`. Every override change (FOS admins and, imported, ERP users) of
+         *     staff in the caller's scope whose day is in [from, to] (at most 92 days), newest change first, with the override
+         *     in force on that day. `source` filters fos | erp. Weak ETag; If-None-Match is answered 304. Errors: 400 bad or
+         *     too long range; 404 `branchId` outside the scope or `userId` not a staff member in it.
+         */
+        get: operations["attendanceOverrideLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/attendance/summary": {
         parameters: {
             query?: never;
@@ -3218,6 +3288,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.63.0 (FR-DSH-004). `report.view`. The counts behind the admin hub in one cheap call, in the caller's
+         *     scope (or one branch): today's attendance, what waits for approval (pins, leave, devices, deposits, requests),
+         *     open exceptions by type, cash and promises, and the ERP link. A part whose module is off is null. FOS activity
+         *     only, never an ERP balance. Weak ETag: poll with If-None-Match, unchanged → 304. Errors: 404 `branchId` outside
+         *     the scope.
+         */
+        get: operations["adminSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports/staff-performance": {
         parameters: {
             query?: never;
@@ -3333,6 +3426,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports/broken-promises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.62.0 (FR-PRM-008). report.view; branch scope (a `branchId` outside it → 404). Broken and partly kept
+         *     promises whose promised date is in [from, to] (default the last 30 days; at most 366), grouped by customer (who
+         *     keeps breaking, and with which staff) or by staff (whose customers break, how many repeat). Largest groups
+         *     first, at most 500 (`truncated`). `promisedPoisha` / `paidTowardsPoisha` are what the promises said and what
+         *     the ERP had counted when they were judged — not a balance. ETag / 304.
+         */
+        get: operations["brokenPromiseReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/staff-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.62.0 (FR-REP-012). report.view; branch scope (a `branchId` outside it → 404; an unknown or
+         *     out-of-scope `userId` → 404). One row per field staff member for a day (`date` YYYY-MM-DD) or month (YYYY-MM;
+         *     a running month ends today). `collections` = field collections recorded on phones, split into what the ERP
+         *     has (`postedPoisha`) and what it does not yet (`pendingInErpPoisha`). `erpPosted` = the ERP's own figure for
+         *     the person (GET /performance in the ERP: collections by collecting employee, by channel, and sales by
+         *     referrer); null when the person has no ERP employee or the ERP could not be reached and nothing is cached
+         *     (`erp.available`). ERP figures carry `erp.erpFetchedAt` and are never added to field money. Pins, places,
+         *     customer edits and notes are what the person did in the period. ETag / 304.
+         */
+        get: operations["staffActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/staff-activity/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.62.0 (FR-REP-012). report.view. The rows behind one counter of GET /reports/staff-activity for one
+         *     person (out of scope → 404), newest first: `pins` (status pending | approved | rejected | auto_applied | set),
+         *     `places` (places created), `phones` (phone numbers added or removed), `tag_requests`, `notes`,
+         *     `repeat_promises` (customers promised more than once, no paging). Visits, collections and promises have their
+         *     own lists (GET /visits?userId, /collections, /promises?createdBy or ownerId with dates).
+         */
+        get: operations["staffActivityItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports/data-quality": {
         parameters: {
             query?: never;
@@ -3426,6 +3591,27 @@ export interface paths {
          *     A value that is neither, or `from` after `to`, is 400 VALIDATION_FAILED.
          */
         get: operations["listAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.61.0 (FR-AUD-005). audit.view. Every audit action code the modules write, with bn/en `label`, `group`,
+         *     `entity` and owning `module`, and the ordered `groups`. A code missing here (older entries) is shown by GET /audit
+         *     with a label made from the code and group `other`; clients never need to show a raw code.
+         */
+        get: operations["getAuditCatalog"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3678,6 +3864,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/hr/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.62.0 (FR-HR-012). target.view; branch scope (a `branchId` outside it → 404). Every field staff,
+         *     branch and area manager in scope with their ERP monthly sales and collection targets and achievement, from ONE
+         *     ERP call for the whole month (cached like every HR read: `erpFetchedAt`, `stale`). `linked: false` = no ERP
+         *     employee (ERP figures null/0). `fos` = the field month (daily targets summed to date, field collections,
+         *     achievement as GET /reports/staff-performance; null for a future month or a non-field role); field and ERP
+         *     money are never added together. `expectedToDatePct` = share of the month gone (past month 100). ETag / 304.
+         *     403 FEATURE_DISABLED while `erp.hrSync` is off; 503 ERP_UNAVAILABLE when the ERP cannot be reached and
+         *     nothing is cached.
+         */
+        get: operations["hrTeamPerformance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hr/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description Added in 1.62.0 (FR-HR-012). target.manage. Up to 200 people's monthly ERP targets of one month in ONE ERP
+         *     request (the ERP saves all or none). Each `userId` at most once. A person outside the caller's scope
+         *     (`not_found`) or without an ERP employee (`not_linked`) is reported in `results` and left out of the ERP
+         *     request; the others are `saved`, each audited as `hr.target_set`. Both null removes a target. An ERP refusal
+         *     is 422 ERP_REJECTED and an outage 503 ERP_UNAVAILABLE, and then nothing was saved. 403 FEATURE_DISABLED while
+         *     `erp.hrSync` is off.
+         */
+        put: operations["hrSetTargets"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/hr/data-quality": {
         parameters: {
             query?: never;
@@ -3908,6 +4144,261 @@ export interface components {
                 }[];
             };
         };
+        /** @description GET /hr/performance (1.62.0, FR-HR-012) */
+        HrTeamPerformance: {
+            month: string;
+            branchId: string | null;
+            /** @description Share of the month gone, 0..100 (the "expected by today" marker) */
+            expectedToDatePct: number;
+            /** Format: date-time */
+            erpFetchedAt: string | null;
+            /** @description The ERP could not be reached; the last answer is shown */
+            stale: boolean;
+            linked: number;
+            items: {
+                user: {
+                    id: string;
+                    name: components["schemas"]["I18nText"];
+                    employeeCode: string;
+                    role: string;
+                    branchCode: string | null;
+                };
+                linked: boolean;
+                salesTargetPoisha: number | null;
+                collectionTargetPoisha: number | null;
+                salesPoisha: number;
+                collectionsPoisha: number;
+                salesAchievementPct: number | null;
+                collectionAchievementPct: number | null;
+                fos: null | {
+                    targetToDatePoisha?: number;
+                    collectedPoisha?: number;
+                    /** @description Ratio, null without a target */
+                    amountAchievement?: number | null;
+                    visitAchievement?: number | null;
+                };
+            }[];
+        };
+        /** @description GET /reports/broken-promises (1.62.0, FR-PRM-008) */
+        BrokenPromiseReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @enum {string} */
+            groupBy: "customer" | "staff";
+            totals: {
+                broken?: number;
+                partiallyKept?: number;
+                customers?: number;
+                staff?: number;
+            };
+            truncated: boolean;
+            items: {
+                /** @description groupBy=customer */
+                customer?: {
+                    id?: string;
+                    name?: components["schemas"]["I18nText"];
+                    code?: string;
+                    /** @description All time */
+                    breakCount?: number;
+                };
+                /** @description groupBy=customer: who owned the promises (with count); groupBy=staff: the person */
+                staff?: components["schemas"]["StaffRef"] | (components["schemas"]["StaffRef"] & {
+                    count?: number;
+                })[];
+                broken: number;
+                partiallyKept: number;
+                promisedPoisha: number;
+                paidTowardsPoisha: number;
+                /** Format: date */
+                lastPromisedDate: string;
+                lastPromiseId: string;
+                /** @description groupBy=staff: distinct customers */
+                customers?: number;
+                /** @description groupBy=staff: customers who broke more than once in the period */
+                repeatCustomers?: number;
+            }[];
+        };
+        /** @description Added in 1.63.0 (FR-DSH-004). GET /admin/summary. null = that module is off. */
+        AdminSummary: {
+            /**
+             * Format: date
+             * @description Dhaka business date
+             */
+            date: string;
+            branchId: string | null;
+            attendance: {
+                present: number;
+                late: number;
+                absent: number;
+                onLeave: number;
+                halfDay: number;
+                onDutyNow: number;
+            } | null;
+            approvals: {
+                /** @description Customer location proposals pending */
+                pins: number | null;
+                /** @description Leave requests pending */
+                leave: number | null;
+                /** @description New phones waiting for approval */
+                devices: number | null;
+                /** @description Cash deposits waiting for verification */
+                deposits: number | null;
+                /** @description Open requests in the area manager or super admin queue */
+                requests: number | null;
+            };
+            attention: {
+                /** @description Open exceptions inbox items */
+                open: number;
+                byType: {
+                    [key: string]: number;
+                };
+            } | null;
+            cash: {
+                /** @description Field cash on hand (FOS, poisha) */
+                onHandPoisha: number;
+                overLimitStaff: number;
+            } | null;
+            promises: {
+                dueToday: number;
+                keptToday: number;
+                brokenYesterday: number;
+            } | null;
+            erp: {
+                /** @enum {string} */
+                mode: "live" | "record_only" | "mock";
+                /** @enum {string} */
+                circuit: "closed" | "open" | "half_open";
+                lastSuccessAt: string | null;
+                lagSec: number | null;
+            };
+        };
+        /** @description A staff member as lists show them, "Karim · BRL01" (1.62.0) */
+        StaffRef: {
+            id: string;
+            name: components["schemas"]["I18nText"];
+            branchCode: string | null;
+            /** @description Sent by GET /attendance/overrides (1.63.0) */
+            employeeCode?: string | null;
+        };
+        CustomerRefCode: {
+            id: string;
+            name: components["schemas"]["I18nText"];
+            code: string;
+        };
+        /** @description GET /reports/staff-activity (1.62.0, FR-REP-012) */
+        StaffActivity: {
+            /** @enum {string} */
+            period: "day" | "month";
+            date: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            branchId: string | null;
+            erp: {
+                available: boolean;
+                stale: boolean;
+                /** Format: date-time */
+                erpFetchedAt: string | null;
+            };
+            items: components["schemas"]["StaffActivityRow"][];
+        };
+        StaffActivityRow: {
+            user: {
+                id: string;
+                name: components["schemas"]["I18nText"];
+                employeeCode: string;
+                branchCode: string | null;
+            };
+            visits: number;
+            uniqueCustomers: number;
+            coworkVisits: number;
+            /** @description made = by the day made; kept/broken/partiallyKept = own promises due in the period */
+            promises: {
+                made?: number;
+                kept?: number;
+                broken?: number;
+                partiallyKept?: number;
+            };
+            /** @description Top 5 customers promised more than once in the period */
+            repeatPromises: {
+                customer?: components["schemas"]["CustomerRefCode"];
+                count?: number;
+                broken?: number;
+            }[];
+            repeatCustomers: number;
+            /** @description Field collections recorded on phones */
+            collections: {
+                count?: number;
+                amountPoisha?: number;
+                postedPoisha?: number;
+                pendingInErpPoisha?: number;
+            };
+            erpLinked: boolean;
+            /** @description The ERP's own figure (as of erp.erpFetchedAt); null without an ERP employee or ERP answer */
+            erpPosted: null | {
+                amountPoisha?: number;
+                fieldAppPoisha?: number;
+                officePoisha?: number;
+                salesPoisha?: number;
+                salesCount?: number;
+            };
+            pins: {
+                proposed?: number;
+                approved?: number;
+                rejected?: number;
+                pending?: number;
+                autoApplied?: number;
+                setDirectly?: number;
+            };
+            placesCreated: number;
+            customerEdits: {
+                phonesAdded?: number;
+                phonesRemoved?: number;
+                tagRequests?: number;
+                notes?: number;
+            };
+            distanceKm: number;
+            presentDays: number;
+            lateDays: number;
+        };
+        /** @description GET /reports/staff-activity/items (1.62.0) */
+        StaffActivityItems: {
+            /** @enum {string} */
+            kind: "pins" | "places" | "phones" | "tag_requests" | "notes" | "repeat_promises";
+            userId: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            nextCursor: string | null;
+            items: {
+                id: string;
+                /** Format: date-time */
+                at?: string;
+                /**
+                 * @description pins
+                 * @enum {string}
+                 */
+                status?: "pending" | "approved" | "rejected" | "auto_applied" | "set";
+                customer?: components["schemas"]["CustomerRefCode"];
+                /** @description places, phones, tag_requests: the audit action */
+                action?: string;
+                label?: components["schemas"]["I18nText"];
+                summary?: components["schemas"]["I18nText"];
+                target?: components["schemas"]["AuditTarget"];
+                /** @description notes */
+                category?: string;
+                /** @description notes */
+                text?: string;
+                /** @description repeat_promises */
+                count?: number;
+                /** @description repeat_promises */
+                broken?: number;
+            }[];
+        };
         /** @description 1.59.0 (FR-HR-005). ERP monthly sales and collection targets (totals only) and what the ERP attributes to the person, per branch. Percentages are the ERP's. */
         HrPerformance: {
             userId: string;
@@ -4075,6 +4566,36 @@ export interface components {
             /** Format: date-time */
             lastLoginAt?: string | null;
             version?: number;
+            /** @description Added in 1.61.0 on GET /users, GET/PATCH /users/{id} and POST /users: the first branch (attendance, cash, targets) */
+            homeBranch?: components["schemas"]["HomeBranch"] | null;
+        };
+        /** @description Added in 1.61.0 (FR-USER-004) */
+        HomeBranch: {
+            id: string;
+            /** @example B-03 */
+            code: string;
+            name: components["schemas"]["I18nText"];
+        };
+        /** @description Added in 1.61.0 (FR-USER-004) */
+        UserDirectory: {
+            /**
+             * Format: date-time
+             * @description Send as `since` next time
+             */
+            serverTime: string;
+            items: components["schemas"]["UserDirectoryRow"][];
+        };
+        UserDirectoryRow: {
+            id: string;
+            name: components["schemas"]["I18nText"];
+            employeeCode: string;
+            role: components["schemas"]["Role"];
+            active: boolean;
+            homeBranch: components["schemas"]["HomeBranch"] | null;
+            /** @description Codes of every branch, home first */
+            branchCodes: string[];
+            /** Format: date-time */
+            updatedAt: string;
         };
         UserCreate: {
             name: components["schemas"]["I18nText"];
@@ -5578,10 +6099,14 @@ export interface components {
                 id?: string;
                 name?: components["schemas"]["I18nText"];
                 code?: string;
+                /** @description The customer's broken or partly kept promises, all time (1.62.0) */
+                breakCount?: number;
             };
             owner?: {
                 id?: string;
                 name?: string;
+                /** @description Home branch code (1.62.0) */
+                branchCode?: string | null;
             };
         };
         /** @description A pin proposal as seen by the staff member who made it (1.7.0) */
@@ -5971,6 +6496,11 @@ export interface components {
             byName: string;
             /** Format: date-time */
             at: string;
+            /**
+             * @description Added in 1.63.0 (FR-ATT-018). fos = set in FOS by an admin; erp = an ERP user corrected the day in the ERP (imported; `byName` is the ERP user).
+             * @enum {string}
+             */
+            source?: "fos" | "erp";
         };
         /** @description Added in 1.60.0 (FR-ATT-017). One change of a day override. */
         AttendanceOverrideChange: {
@@ -5988,6 +6518,57 @@ export interface components {
              */
             to: "absent" | "present" | "half_day" | "leave" | "holiday" | "weekly_off" | "auto";
             reason: string;
+            /**
+             * @description Added in 1.63.0 (FR-ATT-018). Where the change was made (older changes read fos).
+             * @enum {string}
+             */
+            source?: "fos" | "erp";
+        };
+        /**
+         * @description Added in 1.63.0 (FR-ATT-018). The latest correction an ERP user made to the day in the ERP, as read back after an
+         *     `attendance.changed` event; null when none. `status` is what FOS made of it (leave = absent with "Leave: " in the
+         *     ERP; auto = the ERP removed a status it had set; null = only the times were corrected). firstIn / lastOut are
+         *     the ERP's times (null when it sent none); FOS keeps its own punches as evidence.
+         */
+        AttendanceErpCorrection: {
+            /** @enum {string|null} */
+            status: "absent" | "present" | "half_day" | "leave" | "holiday" | "weekly_off" | "auto" | null;
+            /** Format: date-time */
+            firstIn: string | null;
+            /** Format: date-time */
+            lastOut: string | null;
+            reason: string;
+            byName: string;
+            /**
+             * Format: date-time
+             * @description When the ERP user saved it
+             */
+            at: string;
+        } | null;
+        /** @description Added in 1.63.0 (FR-ATT-018). GET /attendance/overrides. */
+        AttendanceOverrideLog: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @description Newest change first */
+            items: {
+                user: components["schemas"]["StaffRef"];
+                /** Format: date */
+                businessDate: string;
+                /** Format: date-time */
+                at: string;
+                byName: string;
+                /** @enum {string|null} */
+                from: "absent" | "present" | "half_day" | "leave" | "holiday" | "weekly_off" | null;
+                /** @enum {string} */
+                to: "absent" | "present" | "half_day" | "leave" | "holiday" | "weekly_off" | "auto";
+                reason: string;
+                /** @enum {string} */
+                source: "fos" | "erp";
+                /** @description The override of that day in force now */
+                current: components["schemas"]["AttendanceOverride"] | null;
+            }[];
         };
         /**
          * @description Added in 1.60.0 (FR-ATT-017). Where the last override change of the day stands in the ERP while `erp.hrSync` is on;
@@ -6010,6 +6591,7 @@ export interface components {
             businessDate: string;
             override: components["schemas"]["AttendanceOverride"] | null;
             erpSync: components["schemas"]["AttendanceErpSync"];
+            erpCorrection?: components["schemas"]["AttendanceErpCorrection"];
             /** @description Oldest first */
             items: components["schemas"]["AttendanceOverrideChange"][];
         };
@@ -6159,6 +6741,8 @@ export interface components {
             userId: string;
             name: string;
             branchId: string | null;
+            /** @description Added in 1.61.0: home branch code */
+            branchCode?: string | null;
             state: components["schemas"]["TrackingState"];
             onBreak: boolean;
             /** Format: date-time */
@@ -6260,6 +6844,7 @@ export interface components {
             /** @description Added in 1.60.0 (FR-ATT-017). Every override change of the day, oldest first; empty when never overridden. */
             overrideHistory?: components["schemas"]["AttendanceOverrideChange"][];
             erpSync?: components["schemas"]["AttendanceErpSync"];
+            erpCorrection?: components["schemas"]["AttendanceErpCorrection"];
         };
         /** @description A stored attendance event as managers see it (1.8.0). 1.57.0 (FR-ATT-016) adds why a location or photo is missing. */
         AttendanceEvent: {
@@ -6408,6 +6993,8 @@ export interface components {
         LatestLocation: {
             userId?: string;
             name?: string;
+            /** @description Added in 1.61.0: home branch code, shown as "Karim · B-03" */
+            branchCode?: string | null;
             lat?: number;
             lng?: number;
             accuracyM?: number;
@@ -6701,6 +7288,32 @@ export interface components {
             createdAt?: string;
             /** @example /collections/6750… */
             link?: string;
+            /** @description What admins read instead of `type` (1.62.0) */
+            typeLabel?: components["schemas"]["I18nText"];
+            context?: components["schemas"]["InboxContext"];
+        };
+        /**
+         * @description Added in 1.62.0 (FR-INB-004). Who and what the item is about, so a list reads "Karim · BRL01 — Rahim (C-1042),
+         *     ৳2,000 due 2026-11-20, 3rd break" without opening it. Every key is optional; an item about a staff member has
+         *     `staff` (name and branch code read when listed), a broken promise also `customer`, `amountPoisha` (promised),
+         *     `date` (promised date), `breakCount` (the customer's broken or partly kept promises so far) and `promiseId`.
+         */
+        InboxContext: {
+            customer?: {
+                id: string;
+                name?: components["schemas"]["I18nText"];
+                code?: string;
+            };
+            staff?: {
+                id: string;
+                name?: components["schemas"]["I18nText"];
+                branchCode?: string | null;
+            };
+            amountPoisha?: number;
+            /** Format: date */
+            date?: string;
+            breakCount?: number;
+            promiseId?: string;
         };
         DashboardOverview: {
             /** Format: date */
@@ -7448,11 +8061,20 @@ export interface components {
                 id?: string;
                 name?: string;
                 role?: string;
+                /** @description Added in 1.61.0: the actor's home branch code */
+                branchCode?: string | null;
             };
             /** @example rbac.override.set */
             action?: string;
+            /** @description Added in 1.61.0: the action in words (GET /audit/catalog; made from the code when not listed) */
+            label?: components["schemas"]["I18nText"];
+            /** @description Added in 1.61.0: catalog group key; `other` when not listed */
+            group?: string;
             entity?: string;
             entityId?: string;
+            target?: components["schemas"]["AuditTarget"];
+            /** @description Added in 1.61.0: one line, e.g. "Setting changed: Cash in hand limit: ৳50,000 → ৳60,000" or "Staff changed: Karim (FS014)" */
+            summary?: components["schemas"]["I18nText"];
             branchId?: string;
             before?: {
                 [key: string]: unknown;
@@ -7464,6 +8086,71 @@ export interface components {
             ip?: string;
             deviceId?: string;
             requestId?: string;
+        };
+        /** @description Added in 1.61.0 (FR-AUD-005). What the entry is about. `name` / `code` are filled for users (employee code), customers, branches and settings (the label; code = key), null otherwise or when the record is gone. */
+        AuditTarget: {
+            /** @description Same as entity */
+            type: string;
+            id: string;
+            name: components["schemas"]["I18nText"] | null;
+            code: string | null;
+        };
+        /** @description Added in 1.61.0 (FR-AUD-005) */
+        AuditCatalog: {
+            groups: components["schemas"]["CatalogGroup"][];
+            actions: {
+                /** @example settings.changed */
+                action: string;
+                label: components["schemas"]["I18nText"];
+                group: string;
+                entity: string;
+                module: string;
+            }[];
+        };
+        CatalogGroup: {
+            key: string;
+            label: components["schemas"]["I18nText"];
+        };
+        /** @description Added in 1.61.0 (FR-SET-004) */
+        SettingsCatalog: {
+            /** @description The branch whose values are shown; null = global */
+            branchId: string | null;
+            /** @description Groups in display order (only those with items) */
+            groups: components["schemas"]["CatalogGroup"][];
+            items: components["schemas"]["SettingsCatalogItem"][];
+        };
+        SettingsCatalogItem: {
+            /** @example cash.limitPoisha */
+            key: string;
+            module: string;
+            group: string;
+            label: components["schemas"]["I18nText"];
+            help: components["schemas"]["I18nText"];
+            /** @enum {string} */
+            type: "int" | "number" | "string" | "bool" | "enum" | "json";
+            /** @enum {string|null} */
+            unit: "min" | "h" | "d" | "s" | "m" | "km" | "km/h" | "poisha" | "count" | "fraction" | null;
+            min: number | null;
+            max: number | null;
+            options: {
+                value: string;
+                label: components["schemas"]["I18nText"];
+            }[];
+            branchOverridable: boolean;
+            exposeToApp: boolean;
+            sensitive: boolean;
+            /** @description No longer read; kept for old clients. Show greyed out or hide. */
+            deprecated: boolean;
+            /** @description Value in force (any JSON); null when sensitive and hidden */
+            value: unknown;
+            formatted: components["schemas"]["I18nText"];
+            /** @description Manifest default (any JSON) */
+            default: unknown;
+            defaultFormatted: components["schemas"]["I18nText"];
+            /** @enum {string} */
+            source: "default" | "global" | "branch";
+            /** Format: date-time */
+            updatedAt: string | null;
         };
     };
     responses: {
@@ -7986,6 +8673,43 @@ export interface operations {
             403: components["responses"]["Problem"];
         };
     };
+    userDirectory: {
+        parameters: {
+            query?: {
+                branchId?: components["parameters"]["BranchId"];
+                since?: string;
+            };
+            header?: {
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDirectory"];
+                };
+            };
+            /** @description Not modified (If-None-Match matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
     getUser: {
         parameters: {
             query?: never;
@@ -8487,6 +9211,31 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    getSettingsCatalog: {
+        parameters: {
+            query?: {
+                branchId?: components["parameters"]["BranchId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsCatalog"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     effectiveFlagsForBranch: {
@@ -12217,7 +12966,10 @@ export interface operations {
                 from: string;
                 to: string;
             };
-            header?: never;
+            header?: {
+                /** @description Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304 */
+                "If-None-Match"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -12226,11 +12978,19 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["AttendanceDay"][];
                 };
+            };
+            /** @description Not modified (If-None-Match matched; 1.63.0) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -12300,6 +13060,46 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    attendanceOverrideLog: {
+        parameters: {
+            query: {
+                branchId?: components["parameters"]["BranchId"];
+                userId?: string;
+                from: string;
+                to: string;
+                source?: "fos" | "erp";
+            };
+            header?: {
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceOverrideLog"];
+                };
+            };
+            /** @description Not modified (If-None-Match matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     attendanceSummary: {
@@ -13208,7 +14008,10 @@ export interface operations {
                 /** @description Added in 1.45.0 */
                 to?: string;
             };
-            header?: never;
+            header?: {
+                /** @description Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304 */
+                "If-None-Match"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -13217,11 +14020,19 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardOverview"];
                 };
+            };
+            /** @description Not modified (If-None-Match matched; 1.63.0) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
@@ -13252,15 +14063,14 @@ export interface operations {
             };
         };
     };
-    staffPerformance: {
+    adminSummary: {
         parameters: {
-            query: {
+            query?: {
                 branchId?: components["parameters"]["BranchId"];
-                period: "daily" | "monthly";
-                date: string;
-                userId?: string;
             };
-            header?: never;
+            header?: {
+                "If-None-Match"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -13269,11 +14079,59 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSummary"];
+                };
+            };
+            /** @description Not modified (If-None-Match matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    staffPerformance: {
+        parameters: {
+            query: {
+                branchId?: components["parameters"]["BranchId"];
+                period: "daily" | "monthly";
+                date: string;
+                userId?: string;
+            };
+            header?: {
+                /** @description Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304 */
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["StaffPerformanceRow"][];
                 };
+            };
+            /** @description Not modified (If-None-Match matched; 1.63.0) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -13285,7 +14143,10 @@ export interface operations {
                 to: string;
                 granularity?: "day" | "week" | "month";
             };
-            header?: never;
+            header?: {
+                /** @description Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304 */
+                "If-None-Match"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -13294,11 +14155,19 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["BranchTrends"];
                 };
+            };
+            /** @description Not modified (If-None-Match matched; 1.63.0) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -13308,7 +14177,10 @@ export interface operations {
                 branchId?: components["parameters"]["BranchId"];
                 date: string;
             };
-            header?: never;
+            header?: {
+                /** @description Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304 */
+                "If-None-Match"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -13317,11 +14189,19 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ReconciliationReport"];
                 };
+            };
+            /** @description Not modified (If-None-Match matched; 1.63.0) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -13399,12 +14279,17 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
-    dataQuality: {
+    brokenPromiseReport: {
         parameters: {
             query?: {
                 branchId?: components["parameters"]["BranchId"];
+                from?: string;
+                to?: string;
+                groupBy?: "customer" | "staff";
             };
-            header?: never;
+            header?: {
+                "If-None-Match"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -13413,11 +14298,137 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrokenPromiseReport"];
+                };
+            };
+            /** @description Not modified (If-None-Match matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    staffActivity: {
+        parameters: {
+            query: {
+                branchId?: components["parameters"]["BranchId"];
+                userId?: string;
+                period: "day" | "month";
+                date: string;
+            };
+            header?: {
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffActivity"];
+                };
+            };
+            /** @description Not modified (If-None-Match matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    staffActivityItems: {
+        parameters: {
+            query: {
+                userId: string;
+                period: "day" | "month";
+                date: string;
+                kind: "pins" | "places" | "phones" | "tag_requests" | "notes" | "repeat_promises";
+                limit?: number;
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /** @description Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304 */
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffActivityItems"];
+                };
+            };
+            /** @description Not modified (If-None-Match matched; 1.63.0) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    dataQuality: {
+        parameters: {
+            query?: {
+                branchId?: components["parameters"]["BranchId"];
+            };
+            header?: {
+                /** @description Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304 */
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["DataQualitySummary"];
                 };
+            };
+            /** @description Not modified (If-None-Match matched; 1.63.0) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -13429,7 +14440,10 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 cursor?: components["parameters"]["Cursor"];
             };
-            header?: never;
+            header?: {
+                /** @description Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304 */
+                "If-None-Match"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -13438,6 +14452,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -13446,6 +14461,13 @@ export interface operations {
                         nextCursor?: string | null;
                     };
                 };
+            };
+            /** @description Not modified (If-None-Match matched; 1.63.0) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -13519,6 +14541,8 @@ export interface operations {
                 branchId?: components["parameters"]["BranchId"];
                 actorId?: string;
                 action?: string;
+                /** @description Added in 1.61.0. A group key of GET /audit/catalog; `other` = codes the catalog does not name */
+                group?: string;
                 entity?: string;
                 entityId?: string;
                 /** @description Inclusive. A date-time, or (1.48.0) an Asia/Dhaka business date = from 00:00 Dhaka */
@@ -13547,6 +14571,28 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getAuditCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditCatalog"];
+                };
+            };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
         };
@@ -13979,6 +15025,92 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    hrTeamPerformance: {
+        parameters: {
+            query: {
+                branchId?: components["parameters"]["BranchId"];
+                /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+                month: components["parameters"]["Month"];
+            };
+            header?: {
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrTeamPerformance"];
+                };
+            };
+            /** @description Not modified (If-None-Match matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    hrSetTargets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example 2026-12 */
+                    month: string;
+                    items: {
+                        userId: string;
+                        salesTargetPoisha: number | null;
+                        collectionTargetPoisha: number | null;
+                        notes?: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        month: string;
+                        saved: number;
+                        /** @description In request order */
+                        results: {
+                            userId: string;
+                            /** @enum {string} */
+                            status: "saved" | "not_found" | "not_linked";
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
         };
