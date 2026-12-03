@@ -47,5 +47,16 @@
     "location.tracking_lost": "Open person",
     "default": "Open"
   },
-  "raised": "Raised on"
+  "raised": "Raised on",
+  "ctx": {
+    "customer": "Customer",
+    "unknownStaff": "Unknown staff",
+    "promisedBy": "Promised by",
+    "staff": "Staff",
+    "promisedAmount": "Promised",
+    "amount": "Amount",
+    "promisedDate": "due",
+    "date": "Date",
+    "breakCount": "Broken {{n}} times"
+  }
 }

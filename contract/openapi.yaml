@@ -1,11 +1,27 @@
 openapi: 3.1.0
 info:
   title: Howlader Field Operations API
-  version: 1.60.0
+  version: 1.63.0
   description: |
     Contract owned by field-api. Consumers (admin-web, staff-app) generate types from this file.
     Conventions (auth, pagination, idempotency, errors) are described in docs/05-api-contract.md.
     Money is integer poisha. Times are UTC ISO-8601; business dates are YYYY-MM-DD in Asia/Dhaka.
+    1.62.0 (additive; FR-INB-004, FR-PRM-008, FR-HR-012, FR-REP-012; staff-app admin tab overhaul): attention, targets
+    and staff activity. InboxItem adds `typeLabel` (bn/en) and `context` (customer, staff with branch code, amount,
+    date, breakCount); a broken promise's summary names the customer, amount, date and how often they broke.
+    PromiseListItem adds `customer.breakCount` and `owner.branchCode`. GET /reports/broken-promises (grouped by
+    customer or staff). GET /hr/performance (every person's ERP month in one ERP call, next to the field month) and
+    PUT /hr/targets (up to 200 targets in one ERP transaction). GET /reports/staff-activity and
+    /reports/staff-activity/items (per staff member: visits, promises, field collections vs the ERP's own figure with
+    `erpFetchedAt`, pins, places, customer edits, notes, distance, attendance). New report responses send an ETag.
+    1.61.0 (additive; FR-SET-004, FR-AUD-005, FR-USER-004, NFR-PERF-005; staff-app admin tab overhaul): readable admin
+    catalogs and staff directory. GET /settings/catalog (every setting the caller may read with bn/en label and help,
+    group, unit, bounds, option labels, value in force and that value in words). GET /audit/catalog (bn/en label and
+    group of every audit action code); GET /audit takes `group`; AuditEntry adds `label`, `group`, `target {type, id,
+    name, code}`, `actor.branchCode` and a one-line `summary`. GET /users/directory (user.view, scoped, `since`, ETag /
+    304): everyone in scope with home branch code. User adds `homeBranch {id, code, name}` (GET/POST/PATCH /users);
+    LatestLocation and TrackingStatusRow add `branchCode`. Responses with an ETag answer 304 to a matching
+    If-None-Match.
     1.59.0 (additive; FR-HR-001..006, ADR-077, owner request 2026-11-30): ERP HR attendance v2 + payroll v2, all behind
     the new setting `erp.hrSync` (default off: nothing changes). New tag `hr`: GET /hr/me/attendance and
     GET /hr/users/{id}/attendance (ERP day results and month summary, `source` erp | local fallback), GET
@@ -409,6 +425,30 @@ paths:
         '201': { description: Created, content: { application/json: { schema: { type: object, properties: { user: { $ref: '#/components/schemas/User' }, temporaryPassword: { type: string } } } } } }
         '400': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
+  /users/directory:
+    get:
+      tags: [users]
+      operationId: userDirectory
+      description: |
+        Added in 1.61.0 (FR-USER-004). user.view; branch scope like GET /users (super admin and area manager: every
+        branch). Everyone in scope, active or not, in one answer (no paging; up to 5000), for showing names as
+        "Karim · B-03" without paging through /users. `since` (date-time) = only users changed after it (use the
+        previous `serverTime`); a deactivated user comes back with `active: false`. Sends an ETag; a matching
+        If-None-Match is answered 304 with no body. A `branchId` outside the caller's scope is 404.
+      parameters:
+        - $ref: '#/components/parameters/BranchId'
+        - { name: since, in: query, schema: { type: string, format: date-time } }
+        - { name: If-None-Match, in: header, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          headers: { ETag: { schema: { type: string } } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/UserDirectory' } } }
+        '304': { description: Not modified (If-None-Match matched) }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /users/{id}:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     get:
@@ -630,6 +670,24 @@ paths:
                 reason: { type: string }
       responses:
         '200': { description: OK }
+  /settings/catalog:
+    get:
+      tags: [system]
+      operationId: getSettingsCatalog
+      description: |
+        Added in 1.61.0 (FR-SET-004). Same caller rules as GET /settings: with settings.manage every setting, else only the
+        ones sent to the app. Each item has what an admin reads instead of the raw key: bn/en `label` and `help`, `group`
+        (ordered `groups` list), `unit`, shown bounds, option labels, the value in force for the branch (`branchId`, else
+        the caller's home branch; super admin / area manager without one: global) and `formatted` (that value in words,
+        e.g. "৳50,000", "30 min", "On"). `source`: default | global | branch. A `sensitive` value is hidden (null,
+        formatted "Hidden") from callers without settings.manage. Read-only; changes still go through PATCH /settings.
+        A `branchId` outside the caller's scope is 404.
+      parameters: [ { $ref: '#/components/parameters/BranchId' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SettingsCatalog' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /feature-flags/effective:
     get:
       tags: [flags]
@@ -2326,9 +2384,10 @@ paths:
     get:
       tags: [attendance]
       operationId: listAttendanceDays
-      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: userId, in: query, schema: { type: string } }, { name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } } ]
+      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: userId, in: query, schema: { type: string } }, { name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }, { name: If-None-Match, in: header, schema: { type: string }, description: 'Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304' } ]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AttendanceDay' } } } } }
+        '200': { description: OK, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AttendanceDay' } } } } }
+        '304': { description: Not modified (If-None-Match matched; 1.63.0) }
   /attendance/days/{userId}/{date}/override:
     parameters:
       - { name: userId, in: path, required: true, schema: { type: string } }
@@ -2373,6 +2432,29 @@ paths:
       description: 'Added in 1.60.0 (FR-ATT-017). `attendance.override`. The override of the day in force, its ERP state and every change (oldest first). 404 out of scope; 400 bad date.'
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AttendanceOverrideHistory' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /attendance/overrides:
+    get:
+      tags: [attendance]
+      operationId: attendanceOverrideLog
+      description: |
+        Added in 1.63.0 (FR-ATT-018). `attendance.view`. Every override change (FOS admins and, imported, ERP users) of
+        staff in the caller's scope whose day is in [from, to] (at most 92 days), newest change first, with the override
+        in force on that day. `source` filters fos | erp. Weak ETag; If-None-Match is answered 304. Errors: 400 bad or
+        too long range; 404 `branchId` outside the scope or `userId` not a staff member in it.
+      parameters:
+        - $ref: '#/components/parameters/BranchId'
+        - { name: userId, in: query, schema: { type: string } }
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: source, in: query, schema: { type: string, enum: [fos, erp] } }
+        - { name: If-None-Match, in: header, schema: { type: string } }
+      responses:
+        '200': { description: OK, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/AttendanceOverrideLog' } } } }
+        '304': { description: Not modified (If-None-Match matched) }
         '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
@@ -2786,9 +2868,10 @@ paths:
         Nothing here is an official ERP balance (cached ERP values carry erpFetchedAt in `erp`).
         1.48.0: `requestStats` (module.requests): requests not resolved or closed, by the queue they wait in now, and the
         important ones; not limited by the range. Each links to GET /requests in the caller's request scope.
-      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: date, in: query, schema: { type: string, format: date } }, { name: from, in: query, schema: { type: string, format: date }, description: 'Added in 1.45.0' }, { name: to, in: query, schema: { type: string, format: date }, description: 'Added in 1.45.0' } ]
+      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: date, in: query, schema: { type: string, format: date } }, { name: from, in: query, schema: { type: string, format: date }, description: 'Added in 1.45.0' }, { name: to, in: query, schema: { type: string, format: date }, description: 'Added in 1.45.0' }, { name: If-None-Match, in: header, schema: { type: string }, description: 'Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304' } ]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DashboardOverview' } } } }
+        '200': { description: OK, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/DashboardOverview' } } } }
+        '304': { description: Not modified (If-None-Match matched; 1.63.0) }
         '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
@@ -2800,29 +2883,52 @@ paths:
       parameters: [ { name: q, in: query, required: true, schema: { type: string, minLength: 2 } }, { name: types, in: query, schema: { type: string, example: 'customer,user,receipt' } } ]
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SearchResult' } } } } }
+  /admin/summary:
+    get:
+      tags: [reports]
+      operationId: adminSummary
+      description: |
+        Added in 1.63.0 (FR-DSH-004). `report.view`. The counts behind the admin hub in one cheap call, in the caller's
+        scope (or one branch): today's attendance, what waits for approval (pins, leave, devices, deposits, requests),
+        open exceptions by type, cash and promises, and the ERP link. A part whose module is off is null. FOS activity
+        only, never an ERP balance. Weak ETag: poll with If-None-Match, unchanged → 304. Errors: 404 `branchId` outside
+        the scope.
+      parameters:
+        - $ref: '#/components/parameters/BranchId'
+        - { name: If-None-Match, in: header, schema: { type: string } }
+      responses:
+        '200': { description: OK, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/AdminSummary' } } } }
+        '304': { description: Not modified (If-None-Match matched) }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /reports/staff-performance:
     get:
       tags: [reports]
       operationId: staffPerformance
-      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: period, in: query, required: true, schema: { type: string, enum: [daily, monthly] } }, { name: date, in: query, required: true, schema: { type: string, description: 'YYYY-MM-DD or YYYY-MM' } }, { name: userId, in: query, schema: { type: string } } ]
+      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: period, in: query, required: true, schema: { type: string, enum: [daily, monthly] } }, { name: date, in: query, required: true, schema: { type: string, description: 'YYYY-MM-DD or YYYY-MM' } }, { name: userId, in: query, schema: { type: string } }, { name: If-None-Match, in: header, schema: { type: string }, description: 'Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304' } ]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/StaffPerformanceRow' } } } } }
+        '200': { description: OK, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/StaffPerformanceRow' } } } } }
+        '304': { description: Not modified (If-None-Match matched; 1.63.0) }
   /reports/branch-trends:
     get:
       tags: [reports]
       operationId: branchTrends
-      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }, { name: granularity, in: query, schema: { type: string, enum: [day, week, month], default: day } } ]
+      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: from, in: query, required: true, schema: { type: string, format: date } }, { name: to, in: query, required: true, schema: { type: string, format: date } }, { name: granularity, in: query, schema: { type: string, enum: [day, week, month], default: day } }, { name: If-None-Match, in: header, schema: { type: string }, description: 'Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304' } ]
       description: 'At most 366 days, ending today or earlier. Weeks start on Saturday. (Response schema declared in 1.6.0.)'
       responses:
-        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/BranchTrends' } } } }
+        '200': { description: OK, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/BranchTrends' } } } }
+        '304': { description: Not modified (If-None-Match matched; 1.63.0) }
   /reports/reconciliation:
     get:
       tags: [reports]
       operationId: reconciliation
-      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: date, in: query, required: true, schema: { type: string, format: date } } ]
+      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: date, in: query, required: true, schema: { type: string, format: date } }, { name: If-None-Match, in: header, schema: { type: string }, description: 'Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304' } ]
       description: 'FOS collections of one business date against the field payments the ERP reported (cached copy; see erpFetchedAt). (Response schema declared in 1.6.0.)'
       responses:
-        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ReconciliationReport' } } } }
+        '200': { description: OK, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/ReconciliationReport' } } } }
+        '304': { description: Not modified (If-None-Match matched; 1.63.0) }
   /reports/me/performance:
     get:
       tags: [reports]
@@ -2864,6 +2970,86 @@ paths:
         '400': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /reports/broken-promises:
+    get:
+      tags: [reports]
+      operationId: brokenPromiseReport
+      description: |
+        Added in 1.62.0 (FR-PRM-008). report.view; branch scope (a `branchId` outside it → 404). Broken and partly kept
+        promises whose promised date is in [from, to] (default the last 30 days; at most 366), grouped by customer (who
+        keeps breaking, and with which staff) or by staff (whose customers break, how many repeat). Largest groups
+        first, at most 500 (`truncated`). `promisedPoisha` / `paidTowardsPoisha` are what the promises said and what
+        the ERP had counted when they were judged — not a balance. ETag / 304.
+      parameters:
+        - $ref: '#/components/parameters/BranchId'
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: groupBy, in: query, schema: { type: string, enum: [customer, staff], default: customer } }
+        - { name: If-None-Match, in: header, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          headers: { ETag: { schema: { type: string } } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/BrokenPromiseReport' } } }
+        '304': { description: Not modified (If-None-Match matched) }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /reports/staff-activity:
+    get:
+      tags: [reports]
+      operationId: staffActivity
+      description: |
+        Added in 1.62.0 (FR-REP-012). report.view; branch scope (a `branchId` outside it → 404; an unknown or
+        out-of-scope `userId` → 404). One row per field staff member for a day (`date` YYYY-MM-DD) or month (YYYY-MM;
+        a running month ends today). `collections` = field collections recorded on phones, split into what the ERP
+        has (`postedPoisha`) and what it does not yet (`pendingInErpPoisha`). `erpPosted` = the ERP's own figure for
+        the person (GET /performance in the ERP: collections by collecting employee, by channel, and sales by
+        referrer); null when the person has no ERP employee or the ERP could not be reached and nothing is cached
+        (`erp.available`). ERP figures carry `erp.erpFetchedAt` and are never added to field money. Pins, places,
+        customer edits and notes are what the person did in the period. ETag / 304.
+      parameters:
+        - $ref: '#/components/parameters/BranchId'
+        - { name: userId, in: query, schema: { type: string } }
+        - { name: period, in: query, required: true, schema: { type: string, enum: [day, month] } }
+        - { name: date, in: query, required: true, schema: { type: string, description: 'YYYY-MM-DD or YYYY-MM' } }
+        - { name: If-None-Match, in: header, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          headers: { ETag: { schema: { type: string } } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/StaffActivity' } } }
+        '304': { description: Not modified (If-None-Match matched) }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /reports/staff-activity/items:
+    get:
+      tags: [reports]
+      operationId: staffActivityItems
+      description: |
+        Added in 1.62.0 (FR-REP-012). report.view. The rows behind one counter of GET /reports/staff-activity for one
+        person (out of scope → 404), newest first: `pins` (status pending | approved | rejected | auto_applied | set),
+        `places` (places created), `phones` (phone numbers added or removed), `tag_requests`, `notes`,
+        `repeat_promises` (customers promised more than once, no paging). Visits, collections and promises have their
+        own lists (GET /visits?userId, /collections, /promises?createdBy or ownerId with dates).
+      parameters:
+        - { name: userId, in: query, required: true, schema: { type: string } }
+        - { name: period, in: query, required: true, schema: { type: string, enum: [day, month] } }
+        - { name: date, in: query, required: true, schema: { type: string } }
+        - { name: kind, in: query, required: true, schema: { type: string, enum: [pins, places, phones, tag_requests, notes, repeat_promises] } }
+        - { name: limit, in: query, schema: { type: integer, default: 50, minimum: 1, maximum: 200 } }
+        - $ref: '#/components/parameters/Cursor'
+        - { name: If-None-Match, in: header, schema: { type: string }, description: 'Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304' }
+      responses:
+        '200': { description: OK, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/StaffActivityItems' } } } }
+        '304': { description: Not modified (If-None-Match matched; 1.63.0) }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /reports/data-quality:
     get:
       tags: [reports]
@@ -2874,17 +3060,19 @@ paths:
         setting reports.dataQualityMaxBranchKm, default 30 km, from the branch), missing_phone, invalid_phone (not an 11-digit Bangladesh mobile),
         shared_phone (same number on another customer of the branch), plan_without_schedule (an open plan with no installment schedule),
         unassigned (no field staff). Permission report.view.
-      parameters: [ { $ref: '#/components/parameters/BranchId' } ]
+      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: If-None-Match, in: header, schema: { type: string }, description: 'Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304' } ]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DataQualitySummary' } } } }
+        '200': { description: OK, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/DataQualitySummary' } } } }
+        '304': { description: Not modified (If-None-Match matched; 1.63.0) }
   /reports/data-quality/items:
     get:
       tags: [reports]
       operationId: dataQualityItems
       description: 'Customers with one issue, paged (1.10.0). Permission report.view.'
-      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: issue, in: query, required: true, schema: { $ref: '#/components/schemas/DataQualityIssue' } }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' } ]
+      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: issue, in: query, required: true, schema: { $ref: '#/components/schemas/DataQualityIssue' } }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }, { name: If-None-Match, in: header, schema: { type: string }, description: 'Added in 1.63.0 (NFR-PERF-005): the ETag of an earlier answer; unchanged → 304' } ]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/DataQualityItem' } }, nextCursor: { type: [string, 'null'] } } } } } }
+        '200': { description: OK, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/DataQualityItem' } }, nextCursor: { type: [string, 'null'] } } } } } }
+        '304': { description: Not modified (If-None-Match matched; 1.63.0) }
   /reports/exports:
     post:
       tags: [reports]
@@ -2922,6 +3110,7 @@ paths:
         - { $ref: '#/components/parameters/BranchId' }
         - { name: actorId, in: query, schema: { type: string } }
         - { name: action, in: query, schema: { type: string } }
+        - { name: group, in: query, schema: { type: string, maxLength: 40 }, description: 'Added in 1.61.0. A group key of GET /audit/catalog; `other` = codes the catalog does not name' }
         - { name: entity, in: query, schema: { type: string } }
         - { name: entityId, in: query, schema: { type: string } }
         - { name: from, in: query, schema: { anyOf: [ { type: string, format: date-time }, { type: string, format: date } ] }, description: 'Inclusive. A date-time, or (1.48.0) an Asia/Dhaka business date = from 00:00 Dhaka' }
@@ -2931,6 +3120,18 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }, nextCursor: { type: [string, 'null'] } } } } } }
         '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /audit/catalog:
+    get:
+      tags: [audit]
+      operationId: getAuditCatalog
+      description: |
+        Added in 1.61.0 (FR-AUD-005). audit.view. Every audit action code the modules write, with bn/en `label`, `group`,
+        `entity` and owning `module`, and the ordered `groups`. A code missing here (older entries) is shown by GET /audit
+        with a label made from the code and group `other`; clients never need to show a raw code.
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AuditCatalog' } } } }
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
 
@@ -3189,6 +3390,85 @@ paths:
         '409': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
         '503': { $ref: '#/components/responses/Problem' }
+  /hr/performance:
+    get:
+      tags: [hr]
+      operationId: hrTeamPerformance
+      description: |
+        Added in 1.62.0 (FR-HR-012). target.view; branch scope (a `branchId` outside it → 404). Every field staff,
+        branch and area manager in scope with their ERP monthly sales and collection targets and achievement, from ONE
+        ERP call for the whole month (cached like every HR read: `erpFetchedAt`, `stale`). `linked: false` = no ERP
+        employee (ERP figures null/0). `fos` = the field month (daily targets summed to date, field collections,
+        achievement as GET /reports/staff-performance; null for a future month or a non-field role); field and ERP
+        money are never added together. `expectedToDatePct` = share of the month gone (past month 100). ETag / 304.
+        403 FEATURE_DISABLED while `erp.hrSync` is off; 503 ERP_UNAVAILABLE when the ERP cannot be reached and
+        nothing is cached.
+      parameters:
+        - $ref: '#/components/parameters/BranchId'
+        - $ref: '#/components/parameters/Month'
+        - { name: If-None-Match, in: header, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          headers: { ETag: { schema: { type: string } } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/HrTeamPerformance' } } }
+        '304': { description: Not modified (If-None-Match matched) }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /hr/targets:
+    put:
+      tags: [hr]
+      operationId: hrSetTargets
+      description: |
+        Added in 1.62.0 (FR-HR-012). target.manage. Up to 200 people's monthly ERP targets of one month in ONE ERP
+        request (the ERP saves all or none). Each `userId` at most once. A person outside the caller's scope
+        (`not_found`) or without an ERP employee (`not_linked`) is reported in `results` and left out of the ERP
+        request; the others are `saved`, each audited as `hr.target_set`. Both null removes a target. An ERP refusal
+        is 422 ERP_REJECTED and an outage 503 ERP_UNAVAILABLE, and then nothing was saved. 403 FEATURE_DISABLED while
+        `erp.hrSync` is off.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [month, items]
+              properties:
+                month: { type: string, example: 2026-12 }
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [userId, salesTargetPoisha, collectionTargetPoisha]
+                    properties:
+                      userId: { type: string }
+                      salesTargetPoisha: { type: [integer, 'null'], minimum: 0 }
+                      collectionTargetPoisha: { type: [integer, 'null'], minimum: 0 }
+                      notes: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [month, saved, results]
+                properties:
+                  month: { type: string }
+                  saved: { type: integer }
+                  results: { type: array, description: 'In request order', items: { type: object, required: [userId, status], properties: { userId: { type: string }, status: { type: string, enum: [saved, not_found, not_linked] } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
   /hr/data-quality:
     get:
       tags: [hr]
@@ -3414,6 +3694,197 @@ components:
             recoveredPoisha: { type: integer }
             plannedNextDeductionPoisha: { type: integer }
             items: { type: array, items: { type: object, required: [id, date, amountPoisha, plannedMonthlyDeductionPoisha, notes], properties: { id: { type: string }, date: { type: string, format: date }, amountPoisha: { type: integer }, plannedMonthlyDeductionPoisha: { type: integer }, notes: { type: [string, 'null'] } } } }
+    HrTeamPerformance:
+      type: object
+      description: 'GET /hr/performance (1.62.0, FR-HR-012)'
+      required: [month, branchId, expectedToDatePct, erpFetchedAt, stale, linked, items]
+      properties:
+        month: { type: string }
+        branchId: { type: [string, 'null'] }
+        expectedToDatePct: { type: number, description: 'Share of the month gone, 0..100 (the "expected by today" marker)' }
+        erpFetchedAt: { type: [string, 'null'], format: date-time }
+        stale: { type: boolean, description: 'The ERP could not be reached; the last answer is shown' }
+        linked: { type: integer }
+        items:
+          type: array
+          items:
+            type: object
+            required: [user, linked, salesTargetPoisha, collectionTargetPoisha, salesPoisha, collectionsPoisha, salesAchievementPct, collectionAchievementPct, fos]
+            properties:
+              user: { type: object, required: [id, name, employeeCode, role, branchCode], properties: { id: { type: string }, name: { $ref: '#/components/schemas/I18nText' }, employeeCode: { type: string }, role: { type: string }, branchCode: { type: [string, 'null'] } } }
+              linked: { type: boolean }
+              salesTargetPoisha: { type: [integer, 'null'] }
+              collectionTargetPoisha: { type: [integer, 'null'] }
+              salesPoisha: { type: integer }
+              collectionsPoisha: { type: integer }
+              salesAchievementPct: { type: [number, 'null'] }
+              collectionAchievementPct: { type: [number, 'null'] }
+              fos:
+                oneOf:
+                  - { type: 'null' }
+                  - type: object
+                    description: 'Field (FOS) month: daily targets summed to date, field collections, achievement'
+                    properties: { targetToDatePoisha: { type: integer }, collectedPoisha: { type: integer }, amountAchievement: { type: [number, 'null'], description: 'Ratio, null without a target' }, visitAchievement: { type: [number, 'null'] } }
+    BrokenPromiseReport:
+      type: object
+      description: 'GET /reports/broken-promises (1.62.0, FR-PRM-008)'
+      required: [from, to, groupBy, totals, items, truncated]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        groupBy: { type: string, enum: [customer, staff] }
+        totals: { type: object, properties: { broken: { type: integer }, partiallyKept: { type: integer }, customers: { type: integer }, staff: { type: integer } } }
+        truncated: { type: boolean }
+        items:
+          type: array
+          items:
+            type: object
+            required: [broken, partiallyKept, promisedPoisha, paidTowardsPoisha, lastPromisedDate, lastPromiseId]
+            properties:
+              customer: { type: object, description: 'groupBy=customer', properties: { id: { type: string }, name: { $ref: '#/components/schemas/I18nText' }, code: { type: string }, breakCount: { type: integer, description: 'All time' } } }
+              staff:
+                description: 'groupBy=customer: who owned the promises (with count); groupBy=staff: the person'
+                oneOf:
+                  - { $ref: '#/components/schemas/StaffRef' }
+                  - { type: array, items: { allOf: [ { $ref: '#/components/schemas/StaffRef' }, { type: object, properties: { count: { type: integer } } } ] } }
+              broken: { type: integer }
+              partiallyKept: { type: integer }
+              promisedPoisha: { type: integer }
+              paidTowardsPoisha: { type: integer }
+              lastPromisedDate: { type: string, format: date }
+              lastPromiseId: { type: string }
+              customers: { type: integer, description: 'groupBy=staff: distinct customers' }
+              repeatCustomers: { type: integer, description: 'groupBy=staff: customers who broke more than once in the period' }
+    AdminSummary:
+      type: object
+      description: 'Added in 1.63.0 (FR-DSH-004). GET /admin/summary. null = that module is off.'
+      required: [date, branchId, attendance, approvals, attention, cash, promises, erp]
+      properties:
+        date: { type: string, format: date, description: Dhaka business date }
+        branchId: { type: [string, 'null'] }
+        attendance:
+          type: [object, 'null']
+          required: [present, late, absent, onLeave, halfDay, onDutyNow]
+          properties:
+            present: { type: integer }
+            late: { type: integer }
+            absent: { type: integer }
+            onLeave: { type: integer }
+            halfDay: { type: integer }
+            onDutyNow: { type: integer }
+        approvals:
+          type: object
+          required: [pins, leave, devices, deposits, requests]
+          properties:
+            pins: { type: [integer, 'null'], description: Customer location proposals pending }
+            leave: { type: [integer, 'null'], description: Leave requests pending }
+            devices: { type: [integer, 'null'], description: New phones waiting for approval }
+            deposits: { type: [integer, 'null'], description: Cash deposits waiting for verification }
+            requests: { type: [integer, 'null'], description: Open requests in the area manager or super admin queue }
+        attention:
+          type: [object, 'null']
+          required: [open, byType]
+          properties:
+            open: { type: integer, description: Open exceptions inbox items }
+            byType: { type: object, additionalProperties: { type: integer } }
+        cash:
+          type: [object, 'null']
+          required: [onHandPoisha, overLimitStaff]
+          properties:
+            onHandPoisha: { type: integer, description: 'Field cash on hand (FOS, poisha)' }
+            overLimitStaff: { type: integer }
+        promises:
+          type: [object, 'null']
+          required: [dueToday, keptToday, brokenYesterday]
+          properties:
+            dueToday: { type: integer }
+            keptToday: { type: integer }
+            brokenYesterday: { type: integer }
+        erp:
+          type: object
+          required: [mode, circuit, lastSuccessAt, lagSec]
+          properties:
+            mode: { type: string, enum: [live, record_only, mock] }
+            circuit: { type: string, enum: [closed, open, half_open] }
+            lastSuccessAt: { type: [string, 'null'] }
+            lagSec: { type: [number, 'null'] }
+    StaffRef:
+      type: object
+      description: 'A staff member as lists show them, "Karim · BRL01" (1.62.0)'
+      required: [id, name, branchCode]
+      properties:
+        id: { type: string }
+        name: { $ref: '#/components/schemas/I18nText' }
+        branchCode: { type: [string, 'null'] }
+        employeeCode: { type: [string, 'null'], description: 'Sent by GET /attendance/overrides (1.63.0)' }
+    CustomerRefCode:
+      type: object
+      required: [id, name, code]
+      properties: { id: { type: string }, name: { $ref: '#/components/schemas/I18nText' }, code: { type: string } }
+    StaffActivity:
+      type: object
+      description: 'GET /reports/staff-activity (1.62.0, FR-REP-012)'
+      required: [period, date, from, to, branchId, erp, items]
+      properties:
+        period: { type: string, enum: [day, month] }
+        date: { type: string }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        branchId: { type: [string, 'null'] }
+        erp: { type: object, required: [available, stale, erpFetchedAt], properties: { available: { type: boolean }, stale: { type: boolean }, erpFetchedAt: { type: [string, 'null'], format: date-time } } }
+        items: { type: array, items: { $ref: '#/components/schemas/StaffActivityRow' } }
+    StaffActivityRow:
+      type: object
+      required: [user, visits, uniqueCustomers, coworkVisits, promises, repeatPromises, repeatCustomers, collections, erpLinked, erpPosted, pins, placesCreated, customerEdits, distanceKm, presentDays, lateDays]
+      properties:
+        user: { type: object, required: [id, name, employeeCode, branchCode], properties: { id: { type: string }, name: { $ref: '#/components/schemas/I18nText' }, employeeCode: { type: string }, branchCode: { type: [string, 'null'] } } }
+        visits: { type: integer }
+        uniqueCustomers: { type: integer }
+        coworkVisits: { type: integer }
+        promises: { type: object, description: 'made = by the day made; kept/broken/partiallyKept = own promises due in the period', properties: { made: { type: integer }, kept: { type: integer }, broken: { type: integer }, partiallyKept: { type: integer } } }
+        repeatPromises: { type: array, description: 'Top 5 customers promised more than once in the period', items: { type: object, properties: { customer: { $ref: '#/components/schemas/CustomerRefCode' }, count: { type: integer }, broken: { type: integer } } } }
+        repeatCustomers: { type: integer }
+        collections: { type: object, description: 'Field collections recorded on phones', properties: { count: { type: integer }, amountPoisha: { type: integer }, postedPoisha: { type: integer }, pendingInErpPoisha: { type: integer } } }
+        erpLinked: { type: boolean }
+        erpPosted:
+          description: "The ERP's own figure (as of erp.erpFetchedAt); null without an ERP employee or ERP answer"
+          oneOf:
+            - { type: 'null' }
+            - { type: object, properties: { amountPoisha: { type: integer }, fieldAppPoisha: { type: integer }, officePoisha: { type: integer }, salesPoisha: { type: integer }, salesCount: { type: integer } } }
+        pins: { type: object, properties: { proposed: { type: integer }, approved: { type: integer }, rejected: { type: integer }, pending: { type: integer }, autoApplied: { type: integer }, setDirectly: { type: integer } } }
+        placesCreated: { type: integer }
+        customerEdits: { type: object, properties: { phonesAdded: { type: integer }, phonesRemoved: { type: integer }, tagRequests: { type: integer }, notes: { type: integer } } }
+        distanceKm: { type: number }
+        presentDays: { type: integer }
+        lateDays: { type: integer }
+    StaffActivityItems:
+      type: object
+      description: 'GET /reports/staff-activity/items (1.62.0)'
+      required: [kind, userId, from, to, items, nextCursor]
+      properties:
+        kind: { type: string, enum: [pins, places, phones, tag_requests, notes, repeat_promises] }
+        userId: { type: string }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        nextCursor: { type: [string, 'null'] }
+        items:
+          type: array
+          items:
+            type: object
+            required: [id]
+            properties:
+              id: { type: string }
+              at: { type: string, format: date-time }
+              status: { type: string, enum: [pending, approved, rejected, auto_applied, set], description: pins }
+              customer: { $ref: '#/components/schemas/CustomerRefCode' }
+              action: { type: string, description: 'places, phones, tag_requests: the audit action' }
+              label: { $ref: '#/components/schemas/I18nText' }
+              summary: { $ref: '#/components/schemas/I18nText' }
+              target: { $ref: '#/components/schemas/AuditTarget' }
+              category: { type: string, description: notes }
+              text: { type: string, description: notes }
+              count: { type: integer, description: repeat_promises }
+              broken: { type: integer, description: repeat_promises }
     HrPerformance:
       type: object
       description: '1.59.0 (FR-HR-005). ERP monthly sales and collection targets (totals only) and what the ERP attributes to the person, per branch. Percentages are the ERP''s.'
@@ -3561,6 +4032,34 @@ components:
         locale: { type: string, enum: [bn, en] }
         lastLoginAt: { type: [string, 'null'], format: date-time }
         version: { type: integer }
+        homeBranch: { oneOf: [ { $ref: '#/components/schemas/HomeBranch' }, { type: 'null' } ], description: 'Added in 1.61.0 on GET /users, GET/PATCH /users/{id} and POST /users: the first branch (attendance, cash, targets)' }
+    HomeBranch:
+      type: object
+      description: 'Added in 1.61.0 (FR-USER-004)'
+      required: [id, code, name]
+      properties:
+        id: { type: string }
+        code: { type: string, example: B-03 }
+        name: { $ref: '#/components/schemas/I18nText' }
+    UserDirectory:
+      type: object
+      description: 'Added in 1.61.0 (FR-USER-004)'
+      required: [items, serverTime]
+      properties:
+        serverTime: { type: string, format: date-time, description: 'Send as `since` next time' }
+        items: { type: array, items: { $ref: '#/components/schemas/UserDirectoryRow' } }
+    UserDirectoryRow:
+      type: object
+      required: [id, name, employeeCode, role, active, homeBranch, branchCodes, updatedAt]
+      properties:
+        id: { type: string }
+        name: { $ref: '#/components/schemas/I18nText' }
+        employeeCode: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        active: { type: boolean }
+        homeBranch: { oneOf: [ { $ref: '#/components/schemas/HomeBranch' }, { type: 'null' } ] }
+        branchCodes: { type: array, items: { type: string }, description: 'Codes of every branch, home first' }
+        updatedAt: { type: string, format: date-time }
     UserCreate:
       type: object
       required: [name, phone, role, branchIds, employeeCode]
@@ -4540,7 +5039,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/Promise'
         - type: object
-          properties: { customer: { type: object, properties: { id: { type: string }, name: { $ref: '#/components/schemas/I18nText' }, code: { type: string } } }, owner: { type: object, properties: { id: { type: string }, name: { type: string } } } }
+          properties: { customer: { type: object, properties: { id: { type: string }, name: { $ref: '#/components/schemas/I18nText' }, code: { type: string }, breakCount: { type: integer, description: 'The customer''s broken or partly kept promises, all time (1.62.0)' } } }, owner: { type: object, properties: { id: { type: string }, name: { type: string }, branchCode: { type: [string, 'null'], description: 'Home branch code (1.62.0)' } } } }
     OwnLocationProposal:
       type: object
       description: A pin proposal as seen by the staff member who made it (1.7.0)
@@ -4813,6 +5312,7 @@ components:
         reason: { type: string }
         byName: { type: string, description: 'Who set it (name at the time)' }
         at: { type: string, format: date-time }
+        source: { type: string, enum: [fos, erp], description: 'Added in 1.63.0 (FR-ATT-018). fos = set in FOS by an admin; erp = an ERP user corrected the day in the ERP (imported; `byName` is the ERP user).' }
     AttendanceOverrideChange:
       type: object
       description: 'Added in 1.60.0 (FR-ATT-017). One change of a day override.'
@@ -4823,6 +5323,45 @@ components:
         from: { type: [string, 'null'], enum: [absent, present, half_day, leave, holiday, weekly_off, null], description: 'The override before (null = none)' }
         to: { type: string, enum: [absent, present, half_day, leave, holiday, weekly_off, auto], description: 'auto = the override was removed' }
         reason: { type: string }
+        source: { type: string, enum: [fos, erp], description: 'Added in 1.63.0 (FR-ATT-018). Where the change was made (older changes read fos).' }
+    AttendanceErpCorrection:
+      type: [object, 'null']
+      description: |
+        Added in 1.63.0 (FR-ATT-018). The latest correction an ERP user made to the day in the ERP, as read back after an
+        `attendance.changed` event; null when none. `status` is what FOS made of it (leave = absent with "Leave: " in the
+        ERP; auto = the ERP removed a status it had set; null = only the times were corrected). firstIn / lastOut are
+        the ERP's times (null when it sent none); FOS keeps its own punches as evidence.
+      required: [status, firstIn, lastOut, reason, byName, at]
+      properties:
+        status: { type: [string, 'null'], enum: [absent, present, half_day, leave, holiday, weekly_off, auto, null] }
+        firstIn: { type: [string, 'null'], format: date-time }
+        lastOut: { type: [string, 'null'], format: date-time }
+        reason: { type: string }
+        byName: { type: string }
+        at: { type: string, format: date-time, description: 'When the ERP user saved it' }
+    AttendanceOverrideLog:
+      type: object
+      description: 'Added in 1.63.0 (FR-ATT-018). GET /attendance/overrides.'
+      required: [from, to, items]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        items:
+          type: array
+          description: Newest change first
+          items:
+            type: object
+            required: [user, businessDate, at, byName, from, to, reason, source, current]
+            properties:
+              user: { $ref: '#/components/schemas/StaffRef' }
+              businessDate: { type: string, format: date }
+              at: { type: string, format: date-time }
+              byName: { type: string }
+              from: { type: [string, 'null'], enum: [absent, present, half_day, leave, holiday, weekly_off, null] }
+              to: { type: string, enum: [absent, present, half_day, leave, holiday, weekly_off, auto] }
+              reason: { type: string }
+              source: { type: string, enum: [fos, erp] }
+              current: { oneOf: [ { $ref: '#/components/schemas/AttendanceOverride' }, { type: 'null' } ], description: 'The override of that day in force now' }
     AttendanceErpSync:
       type: [object, 'null']
       description: |
@@ -4845,6 +5384,7 @@ components:
         businessDate: { type: string, format: date }
         override: { oneOf: [ { $ref: '#/components/schemas/AttendanceOverride' }, { type: 'null' } ] }
         erpSync: { $ref: '#/components/schemas/AttendanceErpSync' }
+        erpCorrection: { $ref: '#/components/schemas/AttendanceErpCorrection' }
         items: { type: array, items: { $ref: '#/components/schemas/AttendanceOverrideChange' }, description: 'Oldest first' }
     LeaveRequest:
       type: object
@@ -4912,6 +5452,7 @@ components:
         userId: { type: string }
         name: { type: string }
         branchId: { type: [string, 'null'] }
+        branchCode: { type: [string, 'null'], description: 'Added in 1.61.0: home branch code' }
         state: { $ref: '#/components/schemas/TrackingState' }
         onBreak: { type: boolean }
         lastPointAt: { type: [string, 'null'], format: date-time }
@@ -4970,6 +5511,7 @@ components:
         override: { oneOf: [ { $ref: '#/components/schemas/AttendanceOverride' }, { type: 'null' } ], description: 'Added in 1.60.0 (FR-ATT-017). The admin override in force; it wins over the derived status (status, late, half day, counts). firstIn / lastOut / breaks stay the recorded ones (evidence). Flag `overridden`.' }
         overrideHistory: { type: array, items: { $ref: '#/components/schemas/AttendanceOverrideChange' }, description: 'Added in 1.60.0 (FR-ATT-017). Every override change of the day, oldest first; empty when never overridden.' }
         erpSync: { $ref: '#/components/schemas/AttendanceErpSync' }
+        erpCorrection: { $ref: '#/components/schemas/AttendanceErpCorrection' }
     AttendanceEvent:
       type: object
       description: A stored attendance event as managers see it (1.8.0). 1.57.0 (FR-ATT-016) adds why a location or photo is missing.
@@ -5058,7 +5600,7 @@ components:
       properties: { fastSec: { type: integer, default: 15 }, slowSec: { type: integer, default: 45 }, stillSec: { type: integer, default: 180 }, distanceFilterM: { type: integer, default: 25 }, maxAccuracyM: { type: integer, default: 50 } }
     LatestLocation:
       type: object
-      properties: { userId: { type: string }, name: { type: string }, lat: { type: number }, lng: { type: number }, accuracyM: { type: number }, recordedAt: { type: string }, freshness: { type: string, enum: [fresh, stale, lost] }, battery: { type: number }, onBreak: { type: boolean }, mock: { type: boolean }, activity: { type: string }, todayVisits: { type: integer }, todayCollectedPoisha: { type: integer }, trackingProvider: { type: string, enum: [free, paid], description: 'From the last heartbeat (1.5.0)' }, trackingProviderFallback: { type: boolean }, source: { type: string, enum: [track, attendance], description: 'Added in 1.22.0. attendance = no tracked point yet today: the position of the last attendance event (work-in), ADR-041' }, lowAccuracy: { type: boolean, description: 'Added in 1.22.0. Less accurate than location.maxAccuracyM (indoors); draw as approximate' } }
+      properties: { userId: { type: string }, name: { type: string }, branchCode: { type: [string, 'null'], description: 'Added in 1.61.0: home branch code, shown as "Karim · B-03"' }, lat: { type: number }, lng: { type: number }, accuracyM: { type: number }, recordedAt: { type: string }, freshness: { type: string, enum: [fresh, stale, lost] }, battery: { type: number }, onBreak: { type: boolean }, mock: { type: boolean }, activity: { type: string }, todayVisits: { type: integer }, todayCollectedPoisha: { type: integer }, trackingProvider: { type: string, enum: [free, paid], description: 'From the last heartbeat (1.5.0)' }, trackingProviderFallback: { type: boolean }, source: { type: string, enum: [track, attendance], description: 'Added in 1.22.0. attendance = no tracked point yet today: the position of the last attendance event (work-in), ADR-041' }, lowAccuracy: { type: boolean, description: 'Added in 1.22.0. Less accurate than location.maxAccuracyM (indoors); draw as approximate' } }
     Stop:
       type: object
       properties: { start: { type: string }, end: { type: string }, dwellMin: { type: integer }, lat: { type: number }, lng: { type: number }, customerId: { type: [string, 'null'] }, customerName: { type: [string, 'null'] }, distanceToPinM: { type: [integer, 'null'] }, visitId: { type: [string, 'null'] } }
@@ -5230,7 +5772,21 @@ components:
         nextCursor: { type: [string, 'null'] }
     InboxItem:
       type: object
-      properties: { id: { type: string }, type: { type: string, example: collection.conflict }, severity: { type: string, enum: [low, medium, high, critical] }, branchId: { type: string, description: '1.42.0: a `place.move_request` item is shown to every place.manage holder in any branch (ADR-054), whatever this branch is' }, entity: { type: string }, entityId: { type: string }, summary: { $ref: '#/components/schemas/I18nText' }, status: { type: string, enum: [open, snoozed, resolved] }, createdAt: { type: string }, link: { type: string, example: '/collections/6750…' } }
+      properties: { id: { type: string }, type: { type: string, example: collection.conflict }, severity: { type: string, enum: [low, medium, high, critical] }, branchId: { type: string, description: '1.42.0: a `place.move_request` item is shown to every place.manage holder in any branch (ADR-054), whatever this branch is' }, entity: { type: string }, entityId: { type: string }, summary: { $ref: '#/components/schemas/I18nText' }, status: { type: string, enum: [open, snoozed, resolved] }, createdAt: { type: string }, link: { type: string, example: '/collections/6750…' }, typeLabel: { allOf: [ { $ref: '#/components/schemas/I18nText' } ], description: 'What admins read instead of `type` (1.62.0)' }, context: { $ref: '#/components/schemas/InboxContext' } }
+    InboxContext:
+      type: object
+      description: |
+        Added in 1.62.0 (FR-INB-004). Who and what the item is about, so a list reads "Karim · BRL01 — Rahim (C-1042),
+        ৳2,000 due 2026-11-20, 3rd break" without opening it. Every key is optional; an item about a staff member has
+        `staff` (name and branch code read when listed), a broken promise also `customer`, `amountPoisha` (promised),
+        `date` (promised date), `breakCount` (the customer's broken or partly kept promises so far) and `promiseId`.
+      properties:
+        customer: { type: object, required: [id], properties: { id: { type: string }, name: { $ref: '#/components/schemas/I18nText' }, code: { type: string } } }
+        staff: { type: object, required: [id], properties: { id: { type: string }, name: { $ref: '#/components/schemas/I18nText' }, branchCode: { type: [string, 'null'] } } }
+        amountPoisha: { type: integer }
+        date: { type: string, format: date }
+        breakCount: { type: integer }
+        promiseId: { type: string }
     DashboardOverview:
       type: object
       properties:
@@ -5729,4 +6285,85 @@ components:
               collector: { type: [object, 'null'], properties: { id: { type: string }, name: { type: string } } }
     AuditEntry:
       type: object
-      properties: { id: { type: string }, at: { type: string }, actor: { type: object, properties: { id: { type: string }, name: { type: string }, role: { type: string } } }, action: { type: string, example: rbac.override.set }, entity: { type: string }, entityId: { type: string }, branchId: { type: string }, before: { type: object, additionalProperties: true }, after: { type: object, additionalProperties: true }, reason: { type: string }, ip: { type: string }, deviceId: { type: string }, requestId: { type: string } }
+      properties:
+        id: { type: string }
+        at: { type: string }
+        actor: { type: object, properties: { id: { type: string }, name: { type: string }, role: { type: string }, branchCode: { type: [string, 'null'], description: 'Added in 1.61.0: the actor''s home branch code' } } }
+        action: { type: string, example: rbac.override.set }
+        label: { allOf: [ { $ref: '#/components/schemas/I18nText' } ], description: 'Added in 1.61.0: the action in words (GET /audit/catalog; made from the code when not listed)' }
+        group: { type: string, description: 'Added in 1.61.0: catalog group key; `other` when not listed' }
+        entity: { type: string }
+        entityId: { type: string }
+        target: { $ref: '#/components/schemas/AuditTarget' }
+        summary: { allOf: [ { $ref: '#/components/schemas/I18nText' } ], description: 'Added in 1.61.0: one line, e.g. "Setting changed: Cash in hand limit: ৳50,000 → ৳60,000" or "Staff changed: Karim (FS014)"' }
+        branchId: { type: string }
+        before: { type: object, additionalProperties: true }
+        after: { type: object, additionalProperties: true }
+        reason: { type: string }
+        ip: { type: string }
+        deviceId: { type: string }
+        requestId: { type: string }
+    AuditTarget:
+      type: object
+      description: 'Added in 1.61.0 (FR-AUD-005). What the entry is about. `name` / `code` are filled for users (employee code), customers, branches and settings (the label; code = key), null otherwise or when the record is gone.'
+      required: [type, id, name, code]
+      properties:
+        type: { type: string, description: 'Same as entity' }
+        id: { type: string }
+        name: { oneOf: [ { $ref: '#/components/schemas/I18nText' }, { type: 'null' } ] }
+        code: { type: [string, 'null'] }
+    AuditCatalog:
+      type: object
+      description: 'Added in 1.61.0 (FR-AUD-005)'
+      required: [groups, actions]
+      properties:
+        groups: { type: array, items: { $ref: '#/components/schemas/CatalogGroup' } }
+        actions:
+          type: array
+          items:
+            type: object
+            required: [action, label, group, entity, module]
+            properties:
+              action: { type: string, example: settings.changed }
+              label: { $ref: '#/components/schemas/I18nText' }
+              group: { type: string }
+              entity: { type: string }
+              module: { type: string }
+    CatalogGroup:
+      type: object
+      required: [key, label]
+      properties:
+        key: { type: string }
+        label: { $ref: '#/components/schemas/I18nText' }
+    SettingsCatalog:
+      type: object
+      description: 'Added in 1.61.0 (FR-SET-004)'
+      required: [branchId, groups, items]
+      properties:
+        branchId: { type: [string, 'null'], description: 'The branch whose values are shown; null = global' }
+        groups: { type: array, items: { $ref: '#/components/schemas/CatalogGroup' }, description: 'Groups in display order (only those with items)' }
+        items: { type: array, items: { $ref: '#/components/schemas/SettingsCatalogItem' } }
+    SettingsCatalogItem:
+      type: object
+      required: [key, module, group, label, help, type, unit, min, max, options, branchOverridable, exposeToApp, sensitive, deprecated, value, formatted, default, defaultFormatted, source, updatedAt]
+      properties:
+        key: { type: string, example: cash.limitPoisha }
+        module: { type: string }
+        group: { type: string }
+        label: { $ref: '#/components/schemas/I18nText' }
+        help: { $ref: '#/components/schemas/I18nText' }
+        type: { type: string, enum: [int, number, string, bool, enum, json] }
+        unit: { type: [string, 'null'], enum: [min, h, d, s, m, km, km/h, poisha, count, fraction, null] }
+        min: { type: [number, 'null'] }
+        max: { type: [number, 'null'] }
+        options: { type: array, items: { type: object, required: [value, label], properties: { value: { type: string }, label: { $ref: '#/components/schemas/I18nText' } } } }
+        branchOverridable: { type: boolean }
+        exposeToApp: { type: boolean }
+        sensitive: { type: boolean }
+        deprecated: { type: boolean, description: 'No longer read; kept for old clients. Show greyed out or hide.' }
+        value: { description: 'Value in force (any JSON); null when sensitive and hidden' }
+        formatted: { $ref: '#/components/schemas/I18nText' }
+        default: { description: 'Manifest default (any JSON)' }
+        defaultFormatted: { $ref: '#/components/schemas/I18nText' }
+        source: { type: string, enum: [default, global, branch] }
+        updatedAt: { type: [string, 'null'], format: date-time }

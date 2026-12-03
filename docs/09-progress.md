@@ -44,6 +44,7 @@ Status (2026-11-17): ◐ brought forward on owner request: leave approvals (`/at
 
 ## Status notes (2026-12-02, contract 1.60.0: admin overrides an attendance day)
 - ☑ Contract **1.60.0** pinned (field-api branch `feat/attendance-override-1.60.0` 92845b4, PR #60; FR-ATT-017, ADR-079). Permission catalog 74 keys (`attendance.override`).
+- ☑ Inbox context: broken promise shows customer, promised by (name · branch), promised amount and date, break count; contract 1.63.0 (FR-W-083).
 - ☑ Override from the day list, the day drawer and the month matrix cell menu; Admin override badge, reason, by, when, ERP state and history; `countedPresent` / `manualHalfDays`; FUTURE_DATE, own attendance and LOCKED in words; refused overrides on ERP HR data (FR-W-082, ADR-W39). Unit, component and e2e (390 / 1440 px, axe) green.
 - ☐ Re-pin to field-api `main` once PR #60 is merged (contract unchanged expected).
 
