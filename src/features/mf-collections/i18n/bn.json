@@ -1,0 +1,57 @@
+{
+  "title": "আদায়",
+  "subtitle": "মাঠে নেওয়া আদায়",
+  "from": "শুরুর তারিখ",
+  "to": "শেষ তারিখ",
+  "method": "মাধ্যম",
+  "allMethods": "সব মাধ্যম",
+  "status": "অবস্থা",
+  "allStatuses": "সব অবস্থা",
+  "counted": "গণনাকৃত",
+  "void": "বাতিল",
+  "empty": "কোনো আদায় মেলেনি।",
+  "conflictsLink": "সমস্যাযুক্ত আদায়",
+  "conflictsTitle": "আদায়ের সমস্যা",
+  "conflictsSubtitle": "যে আদায় প্রয়োগ করা যায়নি; কোনোটি বাদ যায় না",
+  "noConflicts": "কোনো খোলা সমস্যা নেই।",
+  "cols": {
+    "receipt": "রসিদ",
+    "when": "নেওয়ার সময়",
+    "collector": "আদায়কারী",
+    "method": "মাধ্যম",
+    "amount": "টাকা",
+    "flags": "সতর্কতা",
+    "status": "অবস্থা"
+  },
+  "s": {
+    "received": "গৃহীত",
+    "verified": "যাচাইকৃত",
+    "voided": "বাতিল",
+    "conflict": "সমস্যা",
+    "resolved_applied": "প্রয়োগ হয়েছে",
+    "resolved_refunded": "ফেরত",
+    "resolved_voided": "বাতিল"
+  },
+  "flag": {
+    "far_from_pin": "পিন থেকে দূরে",
+    "mock_location": "নকল লোকেশন",
+    "no_location": "লোকেশন নেই",
+    "clock_skew": "ঘড়ির গরমিল",
+    "late_sync": "দেরিতে সিঙ্ক",
+    "duplicate_txn_ref": "একই লেনদেন নম্বর",
+    "large_amount": "বড় অঙ্ক",
+    "same_day_repeat": "আজ আবার",
+    "overpaid": "বেশি দেওয়া"
+  },
+  "code": {
+    "LOAN_CLOSED": "ঋণ বন্ধ",
+    "LOAN_NOT_FOUND": "ঋণ পাওয়া যায়নি",
+    "CUSTOMER_CLOSED": "গ্রাহক বন্ধ",
+    "NOT_IN_SCOPE_AT_RECORD_TIME": "আওতার বাইরে"
+  },
+  "action": {
+    "apply_anyway": "তবুও প্রয়োগ",
+    "refund": "ফেরত",
+    "void": "বাতিল"
+  }
+}

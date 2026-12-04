@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Ashar Alo collections (roadmap W3, FR-MF-073…080)
+- Feature `mf-collections`: Microfinance → Collections (date range, method, status, totals by method, flags as chips, void dialog naming the receipt and amount) and Collections → Conflicts (apply anyway / refund / void with a note). Gated by `mf.collection.view|void|resolve` and `mf.module.collections`; money actions are not optimistic. bn/en parity, manifest test.
+- Not in this PR: drawer with map/photo/audit trail and receipt print (the receipt data endpoint exists), apply-to-another-loan picker.
 ### Added — Microfinance customers and loans (roadmap W2; FR-W-087; contract field-api 1.66.0, server routes from field-api A4; sub-flag `mf.module.customers`)
 - **Customers** (`mf-customers`): list with search (name, father's name, mobile, loan no., NID last 4), pay-state and quick filters, sort, 100-row pages with exact totals, bulk **assign to staff**; **customer page** with Overview, Loans, Timeline and Edits tabs, close / reopen (reason, typed codes) and transfer to another branch; **New customer** form with live duplicate warnings (NID blocks, same mobile warns), money typed in taka and sent as poisha, a review step that names the customer and the amount, one Idempotency-Key per opening of the form.
 - **Loans** (`mf-loans`): list with matured-unpaid / due-today / overdue filters, loan page with instalments, adjustments, advance shown as "অগ্রিম", **adjustment dialog** (signed taka, kind, reason ≥ 10 characters, amount in the confirm button, one key per dialog) and close / write-off / cancel / reopen with reason. Money actions are not optimistic.
