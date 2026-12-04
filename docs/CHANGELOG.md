@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Ashar Alo dashboard and reports (roadmap W6, first slice, FR-MF-200…202)
+- Feature `mf-reports`: Microfinance → Dashboard (outstanding, collected today, broken promises, pins waiting, collection conflicts, active loans; every tile opens the list it counts) and Reports (portfolio by branch, collections by day / staff / method for a date range). Gated by `mf.report.view` and the master flag (there is no sub-flag for reports). bn/en parity, manifest test.
+- Not in this PR: ageing, snapshots, collection sheet, staff performance, promises and me reports, exports, inbox, notices, search (their server routes are not built yet). Needs field-api #84 (overview field names).
 ### Added — Ashar Alo attendance and live duty (roadmap W5, FR-MF-160–170)
 - Feature `mf-attendance`: Microfinance → Attendance (day grid, status override with a reason ≥ 5 characters), Leave requests (approve / reject with a reason) and Live duty (staff on duty now, last seen, battery, map link, refreshes every 30 s). Gated by `mf.attendance.view|manage`, `mf.location.view` and `mf.module.attendance|location`. bn/en parity, manifest test.
 - Not in this PR: month view, events with selfies, correction dialog, real map, route replay, tracking health.

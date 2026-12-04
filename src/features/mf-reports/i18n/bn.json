@@ -1,0 +1,4 @@
+{
+  "dashboard": { "title": "ক্ষুদ্রঋণ ড্যাশবোর্ড", "subtitle": "আজ", "outstanding": "বকেয়া", "collectedToday": "আজ আদায়", "brokenPromises": "ভাঙা ওয়াদা", "pinsWaiting": "অপেক্ষমাণ পিন", "conflicts": "আদায়ের দ্বন্দ্ব", "loans": "চালু ঋণ" },
+  "reports": { "title": "রিপোর্ট", "subtitle": "পোর্টফোলিও ও আদায়", "portfolio": "পোর্টফোলিও", "collections": "আদায়", "from": "থেকে", "to": "পর্যন্ত", "groupBy": "ভাগ করুন", "total": "মোট", "g": { "day": "দিন", "staff": "কর্মী", "method": "মাধ্যম" }, "cols": { "branch": "শাখা", "loans": "ঋণ", "principal": "আসল", "outstanding": "বকেয়া", "key": "ভাগ", "count": "রসিদ", "total": "টাকা" } }
+}
