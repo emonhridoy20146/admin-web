@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Ashar Alo field work pages (roadmap W4, FR-MF-106, 120–124, 142)
+- Feature `mf-field`: Microfinance → Visits (date range, outcome, distance to pin, flags, photo count), Promises (status filter and "broken, no follow-up", promised vs paid toward, attempt) and Pin approvals (queue of pending moves with distance, map link, approve / reject with a reason). Gated by `mf.visit.view`, `mf.promise.view`, `mf.pin.approve` and the `mf.module.*` flags; decisions are not optimistic. bn/en parity, manifest test.
+- Not in this PR: the visits map and photo viewer, side-by-side map compare of a pin (a map link for now).
 ### Added — Ashar Alo collections (roadmap W3, FR-MF-073…080)
 - Feature `mf-collections`: Microfinance → Collections (date range, method, status, totals by method, flags as chips, void dialog naming the receipt and amount) and Collections → Conflicts (apply anyway / refund / void with a note). Gated by `mf.collection.view|void|resolve` and `mf.module.collections`; money actions are not optimistic. bn/en parity, manifest test.
 - Not in this PR: drawer with map/photo/audit trail and receipt print (the receipt data endpoint exists), apply-to-another-loan picker.
