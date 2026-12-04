@@ -15,6 +15,8 @@ import { Button } from '@/shared/ui/button';
 import { Avatar, DropdownContent, DropdownItem, DropdownLabel, DropdownMenu, DropdownSeparator, DropdownTrigger, Kbd, Popover, PopoverContent, PopoverTrigger, Switch } from '@/shared/ui/primitives';
 import { logout } from '@/features/auth';
 import { BranchSwitcher } from './branch-switcher';
+import { BusinessBadge } from '@/features/mf-session';
+import { mfLogout } from '@/shared/auth/mf-session';
 import { ErpFreshnessChip } from './erp-freshness-chip';
 import { useErpStatus } from '../api/queries';
 import { hardNavigate, loginUrl } from '@/shared/lib/hard-nav';
@@ -28,6 +30,7 @@ export function Header({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
       <Button variant="ghost" size="icon" className="md:hidden" onClick={onMenu} aria-label={ts('openMenu')}>
         <Menu className="size-5" />
       </Button>
+      <BusinessBadge />
       <BranchSwitcher />
       <button
         type="button"
@@ -174,7 +177,7 @@ function UserMenu() {
           <KeyRound className="size-4 text-fg-tertiary" aria-hidden />
           {t('user.changePassword')}
         </DropdownItem>
-        <DropdownItem onSelect={() => void logout().then(() => hardNavigate(loginUrl()))} className="text-danger">
+        <DropdownItem onSelect={() => void Promise.all([logout().catch(() => undefined), mfLogout()]).then(() => hardNavigate(loginUrl()))} className="text-danger">
           <LogOut className="size-4" aria-hidden />
           {t('user.logout')}
         </DropdownItem>

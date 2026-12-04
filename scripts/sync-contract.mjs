@@ -38,4 +38,23 @@ const catalog = rows.map((l) => {
   };
 });
 fs.writeFileSync('contract/permission-catalog.json', JSON.stringify(catalog, null, 2) + '\n');
+
+// Ashar Alo (microfinance) catalog: field-api docs/02-requirements.md §4.17.1, columns SA AM BM FS VW (mf_* roles).
+const mfSection = (md.split('#### 4.17.1')[1] ?? '').split('#### 4.17.2')[0];
+const mfRoles = ['mf_super_admin', 'mf_area_manager', 'mf_branch_manager', 'mf_field_staff', 'mf_viewer'];
+const mfCatalog = mfSection
+  .split('\n')
+  .filter((l) => l.startsWith('| `mf.'))
+  .map((l) => {
+    const c = l.split('|').map((s) => s.trim());
+    const marks = c.slice(-(mfRoles.length + 1), -1);
+    return {
+      key: c[1].match(/`([^`]+)`/)[1],
+      description: c[2],
+      defaults: Object.fromEntries(mfRoles.map((r, i) => [r, marks[i].includes('●') ? true : marks[i].includes('○') || marks[i].includes('—') ? false : null])),
+      neverFor: mfRoles.filter((r, i) => marks[i].includes('—')),
+    };
+  });
+fs.writeFileSync('contract/mf-permission-catalog.json', JSON.stringify(mfCatalog, null, 2) + '\n');
+console.log(`contract synced: ${mfCatalog.length} MF permission keys`);
 console.log(`contract synced: ${catalog.length} permission keys`);

@@ -4115,6 +4115,2473 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mf/meta/app-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public MF app configuration (enabled even when the module is off) */
+        get: operations["mfAppConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** MF login (phone or username) */
+        post: operations["mfLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate the MF refresh token (body for app, mf_rt cookie for web) */
+        post: operations["mfRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/auth/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange a Howlader (aud fos) access token for an MF session of the linked MF account; sets mf_rt cookie
+         * @description Bearer is a Howlader access token (aud fos), the one route that accepts it. 404 NOT_LINKED when the Howlader user has no active linked MF account. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfExchange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log out the MF session
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfLogout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/auth/password/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change own MF password
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfPasswordChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current MF user, branches, permissions and flags
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/auth/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Own sessions (or any with mf.device.manage)
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/auth/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke a session
+         * @description Permission: `own / mf.device.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        delete: operations["mfSessionRevoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List MF users in scope
+         * @description Permission: `mf.user.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfUsers"];
+        put?: never;
+        /**
+         * Create an MF user
+         * @description Permission: `mf.user.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfUserCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an MF user
+         * @description Permission: `mf.user.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfUserGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit an MF user (linkedFosUserId: super admin only)
+         * @description Permission: `mf.user.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        patch: operations["mfUserPatch"];
+        trace?: never;
+    };
+    "/mf/users/{id}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset password; returns a temporary password
+         * @description Permission: `mf.user.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfUserResetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/users/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deactivate an MF user
+         * @description Permission: `mf.user.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfUserDeactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/users/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate an MF user
+         * @description Permission: `mf.user.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfUserActivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/rbac/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * MF permission catalog
+         * @description Permission: `mf.rbac.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfRbacPermissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/rbac/users/{id}/effective": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Effective permissions of an MF user with their source
+         * @description Permission: `mf.rbac.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfRbacEffective"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/rbac/overrides/branch/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a branch permission override
+         * @description Permission: `mf.rbac.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        put: operations["mfRbacOverrideBranch"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/rbac/overrides/user/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a user permission override
+         * @description Permission: `mf.rbac.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        put: operations["mfRbacOverrideUser"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List MF branches in scope
+         * @description Permission: `mf.branch.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfBranches"];
+        put?: never;
+        /**
+         * Create an MF branch
+         * @description Permission: `mf.branch.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfBranchCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/branches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an MF branch
+         * @description Permission: `mf.branch.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfBranchGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit or deactivate a branch (409 BRANCH_IN_USE, BRANCH_CODE_LOCKED)
+         * @description Permission: `mf.branch.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        patch: operations["mfBranchPatch"];
+        trace?: never;
+    };
+    "/mf/branches/{id}/location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the branch map point
+         * @description Permission: `mf.branch.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        put: operations["mfBranchLocation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * MF settings (subset for non-admins)
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change MF settings
+         * @description Permission: `mf.settings.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        patch: operations["mfSettingsPatch"];
+        trace?: never;
+    };
+    "/mf/feature-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * MF feature flags
+         * @description Permission: `mf.flag.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfFlags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/feature-flags/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set an MF sub-flag (global or per branch)
+         * @description Permission: `mf.flag.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        put: operations["mfFlagSet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List holidays
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfHolidays"];
+        put?: never;
+        /**
+         * Add a holiday
+         * @description Permission: `mf.settings.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfHolidayCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/holidays/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a holiday
+         * @description Permission: `mf.settings.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        delete: operations["mfHolidayDelete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List shifts
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfShifts"];
+        put?: never;
+        /**
+         * Create a shift
+         * @description Permission: `mf.settings.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfShiftCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/shifts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a shift
+         * @description Permission: `mf.settings.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        patch: operations["mfShiftPatch"];
+        trace?: never;
+    };
+    "/mf/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List MF devices
+         * @description Permission: `mf.device.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/devices/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a device
+         * @description Permission: `mf.device.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfDeviceApprove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/devices/{id}/unbind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unbind a device and revoke its sessions
+         * @description Permission: `mf.device.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfDeviceUnbind"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/system/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * MF health, jobs and change-feed head
+         * @description Permission: `mf.settings.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfSystemHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List customers in scope with filters
+         * @description Permission: `mf.customer.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfCustomers"];
+        put?: never;
+        /**
+         * Create a customer with a first loan (409 NID_DUPLICATE)
+         * @description Permission: `mf.customer.create`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfCustomerCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/customers/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Map pins
+         * @description Permission: `mf.customer.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfCustomersMap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Customer detail (full NID only with mf.customer.nid.view; viewing is audited)
+         * @description Permission: `mf.customer.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfCustomerGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a customer
+         * @description Permission: `mf.customer.edit`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        patch: operations["mfCustomerPatch"];
+        trace?: never;
+    };
+    "/mf/customers/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a customer
+         * @description Permission: `mf.customer.edit`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfCustomerClose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/customers/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen a customer
+         * @description Permission: `mf.customer.edit`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfCustomerReopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/customers/{id}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transfer to another branch
+         * @description Permission: `mf.customer.edit`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfCustomerTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/customers/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Customer timeline
+         * @description Permission: `mf.customer.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfCustomerTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/customers/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Field change history
+         * @description Permission: `mf.customer.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfCustomerHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/customers/{id}/phones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add phone numbers
+         * @description Permission: `mf.customer.phone.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfCustomerPhonesAdd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/customers/{id}/phones/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a phone number
+         * @description Permission: `mf.customer.phone.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        delete: operations["mfCustomerPhoneDelete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/customers/duplicates-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check NID and phone duplicates
+         * @description Permission: `mf.customer.create`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfCustomerDuplicates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/customers/{id}/assignee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the assignee
+         * @description Permission: `mf.customer.edit`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        put: operations["mfCustomerAssignee"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/customers/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk assign
+         * @description Permission: `mf.customer.edit`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfCustomerAssignBulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a customer import (XLSX/CSV; proposed FR-MF-050)
+         * @description Permission: `mf.customer.import`. multipart/form-data with a file part. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfImportCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Import status and validation result
+         * @description Permission: `mf.customer.import`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfImportGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/imports/{id}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Commit a validated import
+         * @description Permission: `mf.customer.import`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfImportCommit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request an export
+         * @description Permission: `mf.customer.export / mf.report.export`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfExportCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/exports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export status
+         * @description Permission: `mf.customer.export / mf.report.export`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfExportGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List loans
+         * @description Permission: `mf.loan.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfLoans"];
+        put?: never;
+        /**
+         * Create a loan (422 ACTIVE_LOAN_LIMIT)
+         * @description Permission: `mf.loan.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfLoanCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/loans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Loan detail with adjustments and last 50 collections
+         * @description Permission: `mf.loan.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfLoanGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a loan (the receivable is never edited here)
+         * @description Permission: `mf.loan.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        patch: operations["mfLoanPatch"];
+        trace?: never;
+    };
+    "/mf/loans/{id}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add an adjustment
+         * @description Permission: `mf.loan.adjust`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfLoanAdjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/loans/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Loan: close
+         * @description Permission: `mf.loan.adjust`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfLoanClose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/loans/{id}/write-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Loan: write-off
+         * @description Permission: `mf.loan.adjust`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfLoanWriteOff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/loans/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Loan: cancel
+         * @description Permission: `mf.loan.adjust`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfLoanCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/loans/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Loan: reopen
+         * @description Permission: `mf.loan.adjust`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfLoanReopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/loans/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Instalment schedule
+         * @description Permission: `mf.loan.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfLoanSchedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List collections
+         * @description Permission: `mf.collection.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfCollections"];
+        put?: never;
+        /**
+         * Record a collection (official only once answered applied/replayed; conflicts are 201 with status conflict)
+         * @description Permission: `mf.collection.record`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfCollectionCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/collections/conflicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Collections in conflict
+         * @description Permission: `mf.collection.resolve`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfCollectionConflicts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/collections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Collection with audit trail
+         * @description Permission: `mf.collection.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfCollectionGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/collections/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Void a collection
+         * @description Permission: `mf.collection.void`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfCollectionVoid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/collections/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve a conflict
+         * @description Permission: `mf.collection.resolve`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfCollectionResolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/receipt-blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a receipt number block
+         * @description Permission: `mf.collection.record`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfReceiptBlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/collections/{id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Receipt data for printing
+         * @description Permission: `mf.collection.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfCollectionReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List visits
+         * @description Permission: `mf.visit.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfVisits"];
+        put?: never;
+        /**
+         * Record a visit (online fallback; the app uses sync)
+         * @description Permission: `mf.visit.record`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfVisitCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/visits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Visit detail
+         * @description Permission: `mf.visit.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfVisitGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/visits/{id}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check out of a visit
+         * @description Permission: `mf.visit.record`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfVisitCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/customers/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Customer notes
+         * @description Permission: `mf.note.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfNotes"];
+        put?: never;
+        /**
+         * Add a note
+         * @description Permission: `mf.note.create`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfNoteCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/notes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a note
+         * @description Permission: `mf.note.create`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        patch: operations["mfNotePatch"];
+        trace?: never;
+    };
+    "/mf/promises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List promises
+         * @description Permission: `mf.promise.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfPromises"];
+        put?: never;
+        /**
+         * Create a promise
+         * @description Permission: `mf.promise.create`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfPromiseCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/promises/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a promise
+         * @description Permission: `mf.promise.create`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfPromiseCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/pin-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pin proposals waiting or decided
+         * @description Permission: `mf.pin.approve`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfPinProposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/pin-proposals/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Own pin proposals
+         * @description Permission: `mf.pin.propose`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfPinProposalsMine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/customers/{id}/pin-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose a customer pin
+         * @description Permission: `mf.pin.propose`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfPinProposalCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/pin-proposals/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or reject a pin proposal
+         * @description Permission: `mf.pin.approve`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfPinProposalDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/customers/{id}/location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set the customer pin directly
+         * @description Permission: `mf.pin.approve`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfCustomerLocationSet"];
+        /**
+         * Remove the customer pin
+         * @description Permission: `mf.pin.approve`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        delete: operations["mfCustomerLocationClear"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/attendance/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Raw attendance events
+         * @description Permission: `mf.attendance.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfAttendanceEvents"];
+        put?: never;
+        /**
+         * Record an attendance event
+         * @description Permission: `mf.attendance.record`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfAttendanceEventCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/attendance/me/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Own attendance today
+         * @description Permission: `mf.attendance.record`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfAttendanceToday"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/attendance/me/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Own attendance month
+         * @description Permission: `mf.attendance.record`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfAttendanceMonth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/attendance/me/shift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Own shift
+         * @description Permission: `mf.attendance.record`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfAttendanceShift"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/attendance/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Attendance days
+         * @description Permission: `mf.attendance.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfAttendanceDays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/attendance/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct an attendance day
+         * @description Permission: `mf.attendance.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfAttendanceCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/attendance/days/{userId}/{date}/override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Override a day status
+         * @description Permission: `mf.attendance.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        put: operations["mfAttendanceOverride"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/leave-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List leave requests
+         * @description Permission: `mf.leave.request / mf.attendance.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfLeaveRequests"];
+        put?: never;
+        /**
+         * Request leave
+         * @description Permission: `mf.leave.request`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfLeaveCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/leave-requests/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide a leave request
+         * @description Permission: `mf.attendance.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfLeaveDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/leave-requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a leave request
+         * @description Permission: `mf.leave.request`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfLeaveCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/location/tracking-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mint a tracking token (on duty, device-bound)
+         * @description Permission: `mf.attendance.record`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfTrackingToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/location/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload location points (gzip; Tracking or Bearer; only while on duty, 422 OFF_DUTY)
+         * @description Auth: Tracking token or Bearer. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfLocationPoints"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/location/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report tracking state events
+         * @description Auth: Tracking token or Bearer. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfLocationState"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/location/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Heartbeat
+         * @description Auth: Tracking token or Bearer. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfLocationHeartbeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/location/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest staff markers
+         * @description Permission: `mf.location.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfLocationLatest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/location/route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A staff day route
+         * @description Permission: `mf.location.history.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfLocationRoute"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/tracking/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tracking health
+         * @description Permission: `mf.location.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfTrackingStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/tracking/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tracking gaps
+         * @description Permission: `mf.location.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfTrackingGaps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/sync/bootstrap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * First-install snapshot (staged)
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfSyncBootstrap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/sync/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Incremental change feed (410 CURSOR_EXPIRED)
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfSyncPull"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/sync/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Push up to 50 mutations; idempotent by mutationId
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfSyncPush"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/media/upload-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Presigned PUT URL (5 min)
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfMediaUploadUrl"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/media/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm an upload
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfMediaConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/media/{id}/url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Presigned GET URL (5 min)
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfMediaUrl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/media/retention-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview a monthly media purge
+         * @description Permission: `mf.media.delete`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfMediaRetentionPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/media/purge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Purge a month of media
+         * @description Permission: `mf.media.delete`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfMediaPurge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/devices/push-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register an FCM token
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfPushToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Own notifications
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark notifications read
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfNotificationsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Notices for me
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfNotices"];
+        put?: never;
+        /**
+         * Broadcast a notice
+         * @description Permission: `mf.notice.broadcast`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfNoticeCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/notices/{id}/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Notice recipients and acks
+         * @description Permission: `mf.notice.broadcast`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfNoticeRecipients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Office inbox
+         * @description Permission: `mf.inbox.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfInbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/inbox/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve an inbox item
+         * @description Permission: `mf.inbox.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfInboxResolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/inbox/{id}/snooze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Snooze an inbox item
+         * @description Permission: `mf.inbox.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfInboxSnooze"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/dashboard/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dashboard overview
+         * @description Permission: `mf.report.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfDashboardOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/reports/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portfolio and ageing
+         * @description Permission: `mf.report.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfReportPortfolio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/reports/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Collections by day, staff or method
+         * @description Permission: `mf.report.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfReportCollections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/reports/collection-sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One staff day collection sheet
+         * @description Permission: `mf.report.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfReportCollectionSheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/reports/staff-performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Staff performance
+         * @description Permission: `mf.report.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfReportStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/reports/promises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Promise fulfilment
+         * @description Permission: `mf.report.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfReportPromises"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/reports/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Own month report
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfReportMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search customers, staff and receipts in scope
+         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * MF audit log
+         * @description Permission: `mf.audit.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8552,6 +11019,1144 @@ export interface components {
             /** Format: date-time */
             updatedAt: string | null;
         };
+        /** @description Poisha (1 taka = 100 poisha) */
+        MfMoney: number;
+        MfPoint: {
+            lat: number;
+            lng: number;
+        };
+        MfGeoFix: {
+            lat: number;
+            lng: number;
+            accuracyM: number;
+            mock: boolean;
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            provider?: "gps" | "network" | "fused";
+        };
+        MfName: {
+            bn: string;
+            en?: string;
+        };
+        MfUserRef: {
+            id: string;
+            name: components["schemas"]["MfName"];
+            employeeCode: string;
+        };
+        MfBranchRef: {
+            id: string;
+            code: string;
+            name: components["schemas"]["MfName"];
+        };
+        /** @enum {string} */
+        MfPayState: "bad" | "missedMany" | "missedOne" | "dueToday" | "onTrack" | "paidOff";
+        MfCustomerListItem: {
+            id: string;
+            code: string;
+            memberNo?: string;
+            branch: components["schemas"]["MfBranchRef"];
+            name: components["schemas"]["MfName"];
+            fatherName: string;
+            /** @description +8801…; masked only in logs, never in the API */
+            phone: string;
+            nidLast4?: string | null;
+            location?: {
+                /** @enum {string} */
+                status: "ok" | "missing";
+                point?: components["schemas"]["MfPoint"];
+            };
+            /** @enum {string} */
+            status: "active" | "inactive" | "closed";
+            payState: components["schemas"]["MfPayState"];
+            totals: {
+                activeLoans: number;
+                outstandingPoisha: components["schemas"]["MfMoney"];
+                arrearsPoisha: components["schemas"]["MfMoney"];
+                daysOverdue: number;
+                maturedUnpaid: boolean;
+                /** Format: date */
+                nextDueDate?: string | null;
+                dueTodayPoisha: components["schemas"]["MfMoney"];
+            };
+            promiseCycle: {
+                /** @enum {string} */
+                state: "none" | "open" | "broken" | "partial" | "resolved";
+                promiseId?: string;
+                /** Format: date */
+                promisedDate?: string;
+                promisedAmountPoisha?: components["schemas"]["MfMoney"];
+            };
+            activity: {
+                visitedToday: boolean;
+                /** Format: date-time */
+                lastVisitAt?: string;
+                lastVisitByName?: string;
+                paidThisMonthPoisha: components["schemas"]["MfMoney"];
+                /** Format: date */
+                lastPaidDate?: string;
+                lastPaidByName?: string;
+            };
+            assignee?: components["schemas"]["MfUserRef"];
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        MfAddress: {
+            line: string;
+            village?: string;
+            union?: string;
+            upazila?: string;
+            district?: string;
+        };
+        MfGuarantor: {
+            name: string;
+            phone: string;
+            address: string;
+            relation?: string;
+        };
+        MfPhone: {
+            number: string;
+            /** @enum {string} */
+            label: "self" | "spouse" | "child" | "parent" | "shop" | "other";
+            /** @enum {string} */
+            of: "customer" | "guarantor";
+            addedBy?: components["schemas"]["MfUserRef"];
+            /** Format: date-time */
+            addedAt?: string;
+        };
+        MfLoanPlan: {
+            instalmentAmountPoisha: components["schemas"]["MfMoney"];
+            /** @enum {string} */
+            frequency: "daily" | "weekly" | "monthly";
+            /** Format: date */
+            firstDueDate: string;
+            /** @enum {string} */
+            weeklyDay?: "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
+        };
+        MfLoan: {
+            id: string;
+            loanNo: string;
+            bookLoanNo?: string;
+            customerId: string;
+            branchId: string;
+            openingReceivablePoisha: components["schemas"]["MfMoney"];
+            /** Format: date */
+            receivableAsOf: string;
+            principalPoisha?: components["schemas"]["MfMoney"];
+            /** Format: date */
+            takenOn: string;
+            /** Format: date */
+            maturityDate: string;
+            plan?: components["schemas"]["MfLoanPlan"];
+            lines?: {
+                seq: number;
+                /** Format: date */
+                dueDate: string;
+                amountPoisha: components["schemas"]["MfMoney"];
+                paidPoisha: components["schemas"]["MfMoney"];
+                /** @enum {string} */
+                status: "paid" | "partial" | "due" | "overdue" | "upcoming";
+            }[];
+            adjustmentsPoisha: components["schemas"]["MfMoney"];
+            paidPoisha: components["schemas"]["MfMoney"];
+            /** @description Official figure comes from the server; < 0 = advance */
+            outstandingPoisha: number;
+            arrearsPoisha: components["schemas"]["MfMoney"];
+            missedCount: number;
+            daysOverdue: number;
+            dueToday: boolean;
+            matured: boolean;
+            maturedUnpaid: boolean;
+            /** @enum {string} */
+            status: "active" | "paid_off" | "closed" | "written_off" | "cancelled";
+            statusReason?: string;
+            writtenOffPoisha?: components["schemas"]["MfMoney"];
+            /** Format: date-time */
+            lastCollectionAt?: string;
+            version: number;
+        };
+        MfCustomer: components["schemas"]["MfCustomerListItem"] & {
+            motherName: string;
+            address: components["schemas"]["MfAddress"];
+            /** @description Full NID only with mf.customer.nid.view; null otherwise */
+            nid?: string | null;
+            phones: components["schemas"]["MfPhone"][];
+            guarantor: components["schemas"]["MfGuarantor"];
+            photo?: {
+                mediaId: string;
+            };
+            note?: string;
+            closedReason?: string;
+            loans: components["schemas"]["MfLoan"][];
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: components["schemas"]["MfUserRef"];
+        };
+        MfLoanCreate: {
+            customerId: string;
+            openingReceivablePoisha: components["schemas"]["MfMoney"];
+            /** Format: date */
+            receivableAsOf?: string;
+            /** Format: date */
+            takenOn: string;
+            /** Format: date */
+            maturityDate: string;
+            principalPoisha?: components["schemas"]["MfMoney"];
+            plan?: components["schemas"]["MfLoanPlan"];
+            bookLoanNo?: string;
+            note?: string;
+        };
+        MfCustomerCreate: {
+            branchId: string;
+            name: components["schemas"]["MfName"];
+            fatherName: string;
+            motherName: string;
+            phone: string;
+            address: components["schemas"]["MfAddress"];
+            nid?: string;
+            guarantor: components["schemas"]["MfGuarantor"];
+            memberNo?: string;
+            note?: string;
+            assigneeId?: string;
+            loan: {
+                openingReceivablePoisha: components["schemas"]["MfMoney"];
+                /** Format: date */
+                receivableAsOf?: string;
+                /** Format: date */
+                takenOn: string;
+                /** Format: date */
+                maturityDate: string;
+                principalPoisha?: components["schemas"]["MfMoney"];
+                plan?: components["schemas"]["MfLoanPlan"];
+                bookLoanNo?: string;
+            };
+        };
+        /** @enum {string} */
+        MfCollectionStatus: "received" | "verified" | "voided" | "conflict" | "resolved_applied" | "resolved_refunded" | "resolved_voided";
+        /** @enum {string} */
+        MfCollectionFlag: "far_from_pin" | "mock_location" | "no_location" | "clock_skew" | "late_sync" | "duplicate_txn_ref" | "large_amount" | "same_day_repeat" | "overpaid";
+        MfCollectionCreate: {
+            clientId: string;
+            customerId: string;
+            loanId?: string;
+            amountPoisha: components["schemas"]["MfMoney"];
+            method: string;
+            transactionRef?: string;
+            payerName?: string;
+            note?: string;
+            receiptNo: string;
+            physicalReceiptNo?: string;
+            /** Format: date-time */
+            recordedAt: string;
+            /** Format: date-time */
+            deviceTime: string;
+            geo?: components["schemas"]["MfGeoFix"];
+            /** @enum {string} */
+            geoUnavailableReason?: "permission_denied" | "location_off" | "timeout" | "no_fix";
+            visitClientId?: string;
+            photoMediaId?: string;
+        };
+        MfCollection: {
+            id: string;
+            clientId: string;
+            customerId: string;
+            loanId: string;
+            branchId: string;
+            collector: components["schemas"]["MfUserRef"];
+            amountPoisha: components["schemas"]["MfMoney"];
+            method: string;
+            transactionRef?: string;
+            payerName?: string;
+            note?: string;
+            receiptNo: string;
+            physicalReceiptNo?: string;
+            /** Format: date-time */
+            recordedAt: string;
+            /** Format: date-time */
+            deviceTime: string;
+            /** Format: date-time */
+            receivedAt: string;
+            /** Format: date */
+            businessDate: string;
+            geo?: components["schemas"]["MfGeoFix"];
+            geoUnavailableReason?: string;
+            visitId?: string;
+            photoMediaId?: string;
+            status: components["schemas"]["MfCollectionStatus"];
+            counted: boolean;
+            /** @enum {string} */
+            conflictCode?: "LOAN_CLOSED" | "LOAN_NOT_FOUND" | "CUSTOMER_CLOSED" | "NOT_IN_SCOPE_AT_RECORD_TIME";
+            resolution?: {
+                action: string;
+                by: components["schemas"]["MfUserRef"];
+                /** Format: date-time */
+                at: string;
+                note?: string;
+            };
+            flags: components["schemas"]["MfCollectionFlag"][];
+            /** @description Estimate at record time; the official outstanding comes from the loan */
+            outstandingAfterPoisha: number;
+            void?: {
+                by: components["schemas"]["MfUserRef"];
+                /** Format: date-time */
+                at: string;
+                reason: string;
+            };
+        };
+        MfMe: {
+            id: string;
+            name: components["schemas"]["MfName"];
+            /** @enum {string} */
+            role: "mf_super_admin" | "mf_area_manager" | "mf_branch_manager" | "mf_field_staff" | "mf_viewer";
+            branches: components["schemas"]["MfBranchRef"][];
+            homeBranchId: string;
+            permissions: string[];
+            flags: {
+                [key: string]: boolean;
+            };
+            attendanceRequired: boolean;
+            mustChangePassword: boolean;
+            /** @enum {string} */
+            locale: "bn" | "en";
+            /** @enum {string} */
+            digits?: "bn" | "en";
+            linkedFos: boolean;
+        };
+        MfAuthResponse: {
+            accessToken: string;
+            /** @description App clients only; web uses the mf_rt cookie */
+            refreshToken?: string;
+            expiresIn: number;
+            user: components["schemas"]["MfMe"];
+        };
+        MfLoginRequest: {
+            /** @description Phone or username */
+            login: string;
+            password: string;
+            deviceId?: string;
+            device?: {
+                model?: string;
+                os?: string;
+                appVersion?: string;
+            };
+        };
+        MfRefreshRequest: {
+            refreshToken?: string;
+        };
+        MfPasswordChange: {
+            current: string;
+            next: string;
+        };
+        MfAppConfig: {
+            enabled: boolean;
+            minVersion?: string;
+            latestVersion?: string;
+            downloadUrl?: string;
+            tileProvider?: string;
+            privacyNoticeVersion?: string;
+            org?: {
+                nameBn?: string;
+                nameEn?: string;
+            };
+        };
+        MfSession: {
+            id: string;
+            client: string;
+            device?: string;
+            /** Format: date-time */
+            lastUsedAt: string;
+            current: boolean;
+        };
+        MfUser: {
+            id: string;
+            name: components["schemas"]["MfName"];
+            phone: string;
+            username?: string;
+            role: string;
+            branchIds: string[];
+            employeeCode: string;
+            active: boolean;
+            linkedFosUserId?: string | null;
+            /** Format: date-time */
+            lastLoginAt?: string | null;
+            device?: {
+                status?: string;
+                model?: string;
+                /** Format: date-time */
+                lastSeenAt?: string;
+            };
+        };
+        MfUserCreate: {
+            name: components["schemas"]["MfName"];
+            phone: string;
+            username?: string;
+            role: string;
+            branchIds: string[];
+            employeeCode: string;
+        };
+        MfUserPatch: {
+            name?: components["schemas"]["MfName"];
+            phone?: string;
+            username?: string;
+            role?: string;
+            branchIds?: string[];
+            employeeCode?: string;
+            /** @description Super admin only; audited in both audit logs */
+            linkedFosUserId?: string | null;
+        };
+        MfTemporaryPassword: {
+            temporaryPassword: string;
+        };
+        MfReason: {
+            reason?: string;
+        };
+        MfReasonRequired: {
+            reason: string;
+        };
+        MfPermissionDef: {
+            key: string;
+            description?: components["schemas"]["MfName"];
+            defaults?: {
+                [key: string]: unknown;
+            };
+            neverFor?: string[];
+        };
+        MfEffectivePermission: {
+            key: string;
+            allowed: boolean;
+            /** @enum {string} */
+            source: "role" | "branch" | "user" | "neverFor";
+        };
+        MfOverride: {
+            role?: string;
+            key: string;
+            /** @enum {string} */
+            effect: "allow" | "deny" | "inherit";
+            reason: string;
+        };
+        MfBranch: {
+            id: string;
+            code: string;
+            name: components["schemas"]["MfName"];
+            address?: string;
+            phone?: string;
+            district?: string;
+            upazila?: string;
+            location?: components["schemas"]["MfPoint"];
+            defaultShiftId?: string;
+            weeklyOffDays?: string[];
+            active: boolean;
+            codeLocked: boolean;
+            version?: number;
+        };
+        MfBranchCreate: {
+            code: string;
+            name: components["schemas"]["MfName"];
+            address?: string;
+            phone?: string;
+            district?: string;
+            upazila?: string;
+            defaultShiftId?: string;
+            weeklyOffDays?: string[];
+        };
+        MfBranchPatch: {
+            code?: string;
+            name?: components["schemas"]["MfName"];
+            address?: string;
+            phone?: string;
+            district?: string;
+            upazila?: string;
+            defaultShiftId?: string;
+            weeklyOffDays?: string[];
+            active?: boolean;
+        };
+        MfSettings: {
+            values: {
+                [key: string]: unknown;
+            };
+            branchOverrides?: {
+                branchId: string;
+                key: string;
+                value: unknown;
+            }[];
+            version: number;
+        };
+        MfSettingsPatch: {
+            values?: {
+                [key: string]: unknown;
+            };
+            branchOverrides?: {
+                branchId: string;
+                key: string;
+                value: unknown;
+            }[];
+            reason?: string;
+        };
+        MfFlag: {
+            key: string;
+            enabled: boolean;
+            branchId?: string | null;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        MfFlagSet: {
+            enabled: boolean;
+            branchId?: string;
+            reason: string;
+        };
+        MfHoliday: {
+            id: string;
+            /** Format: date */
+            date: string;
+            name: components["schemas"]["MfName"];
+            branchIds: string[];
+        };
+        MfHolidayCreate: {
+            /** Format: date */
+            date: string;
+            name: components["schemas"]["MfName"];
+            branchIds?: string[];
+        };
+        MfShift: {
+            id: string;
+            name: components["schemas"]["MfName"];
+            startTime?: string;
+            endTime?: string;
+            graceMin?: number;
+            breakMin?: number;
+            active?: boolean;
+        };
+        MfShiftWrite: {
+            name?: components["schemas"]["MfName"];
+            startTime?: string;
+            endTime?: string;
+            graceMin?: number;
+            breakMin?: number;
+            active?: boolean;
+        };
+        MfDevice: {
+            id: string;
+            userId: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "unbound";
+            model?: string;
+            os?: string;
+            appVersion?: string;
+            /** Format: date-time */
+            lastSeenAt?: string;
+        };
+        MfSystemHealth: {
+            db: string;
+            changefeedSeq: number;
+            jobs?: {
+                name: string;
+                /** Format: date-time */
+                lastRunAt?: string | null;
+                ok: boolean;
+            }[];
+            counts?: {
+                [key: string]: unknown;
+            };
+        };
+        MfCustomerPatch: {
+            name?: components["schemas"]["MfName"];
+            fatherName?: string;
+            motherName?: string;
+            phone?: string;
+            address?: components["schemas"]["MfAddress"];
+            nid?: string;
+            guarantor?: components["schemas"]["MfGuarantor"];
+            memberNo?: string;
+            note?: string;
+            /** @description Required for name, father name and NID changes */
+            reason?: string;
+        };
+        MfCustomerClose: {
+            reason: string;
+            /** @enum {string} */
+            code: "entered_by_mistake" | "left_area" | "deceased" | "other";
+        };
+        MfTransfer: {
+            toBranchId: string;
+            reason: string;
+        };
+        MfTimelineItem: {
+            /** @enum {string} */
+            kind: "collection" | "visit" | "note" | "promise" | "pin" | "loan_event" | "adjustment" | "edit" | "contact";
+            /** Format: date-time */
+            at: string;
+            by?: components["schemas"]["MfUserRef"];
+            summary: string;
+            ref?: string;
+        };
+        MfPhonesWrite: {
+            numbers: {
+                number: string;
+                label: string;
+                of: string;
+            }[];
+        };
+        MfDuplicatesCheck: {
+            nid?: string;
+            phone?: string;
+            guarantorPhone?: string;
+        };
+        MfDuplicatesResult: {
+            nidTaken: boolean;
+            phoneMatches: components["schemas"]["MfCustomerListItem"][];
+        };
+        MfAssignee: {
+            assigneeId: string | null;
+        };
+        MfBulkAssign: {
+            customerIds: string[];
+            assigneeId: string | null;
+        };
+        MfCustomerPage: {
+            items: components["schemas"]["MfCustomerListItem"][];
+            nextCursor?: string | null;
+            total?: number;
+            totals?: {
+                outstandingPoisha?: components["schemas"]["MfMoney"];
+                arrearsPoisha?: components["schemas"]["MfMoney"];
+                customers?: number;
+            };
+        };
+        MfMapPins: {
+            pins: {
+                id: string;
+                point: components["schemas"]["MfPoint"];
+                payState: components["schemas"]["MfPayState"];
+                name: string;
+                outstandingPoisha?: components["schemas"]["MfMoney"];
+            }[];
+            clusters?: {
+                [key: string]: unknown;
+            }[];
+        };
+        MfExportRequest: {
+            kind: string;
+            params?: {
+                [key: string]: unknown;
+            };
+        };
+        MfJob: {
+            id: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "done" | "failed";
+            url?: string;
+            rows?: number;
+            valid?: number;
+            errors?: {
+                [key: string]: unknown;
+            }[];
+            duplicates?: {
+                [key: string]: unknown;
+            }[];
+        };
+        MfAdjustment: {
+            id: string;
+            /** @description Signed poisha */
+            amountPoisha: number;
+            kind: string;
+            reason: string;
+            by: components["schemas"]["MfUserRef"];
+            /** Format: date-time */
+            at: string;
+        };
+        MfAdjustmentCreate: {
+            amountPoisha: number;
+            kind: string;
+            reason: string;
+        };
+        MfLoanListItem: components["schemas"]["MfLoan"] & {
+            customer: {
+                id: string;
+                name: components["schemas"]["MfName"];
+                fatherName: string;
+                code: string;
+            };
+        };
+        MfLoanDetail: components["schemas"]["MfLoan"] & {
+            adjustments: components["schemas"]["MfAdjustment"][];
+            collections: components["schemas"]["MfCollection"][];
+        };
+        MfLoanPatch: {
+            /** Format: date */
+            maturityDate?: string;
+            plan?: components["schemas"]["MfLoanPlan"];
+            bookLoanNo?: string;
+            note?: string;
+            reason: string;
+        };
+        MfSchedule: {
+            lines: {
+                [key: string]: unknown;
+            }[];
+            expectedByTodayPoisha?: components["schemas"]["MfMoney"];
+            arrearsPoisha: components["schemas"]["MfMoney"];
+            missedCount: number;
+        };
+        MfCollectionPage: {
+            items: components["schemas"]["MfCollection"][];
+            nextCursor?: string | null;
+            totals?: {
+                countedPoisha?: components["schemas"]["MfMoney"];
+                byMethod?: {
+                    [key: string]: unknown;
+                };
+                byCollector?: {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        MfCollectionResolve: {
+            /** @enum {string} */
+            action: "apply_to_loan" | "apply_anyway" | "refund" | "void";
+            loanId?: string;
+            proofMediaId?: string;
+            note: string;
+        };
+        MfReceiptBlockRequest: {
+            deviceId: string;
+            /** Format: date */
+            businessDate: string;
+            /** @default 100 */
+            size: number;
+        };
+        MfReceiptBlock: {
+            prefix: string;
+            fromSeq: number;
+            toSeq: number;
+        };
+        MfVisit: {
+            id: string;
+            clientId: string;
+            customerId: string;
+            user: components["schemas"]["MfUserRef"];
+            /** Format: date-time */
+            checkInAt: string;
+            /** Format: date-time */
+            checkOutAt?: string;
+            outcome: string;
+            note?: string;
+            geo: components["schemas"]["MfGeoFix"];
+            distanceToPinM?: number;
+            flags?: string[];
+            photos?: {
+                mediaId: string;
+            }[];
+        };
+        MfVisitWrite: {
+            clientId: string;
+            customerId: string;
+            /** Format: date-time */
+            checkInAt?: string;
+            /** Format: date-time */
+            checkOutAt?: string;
+            outcome?: string;
+            note?: string;
+            geo?: components["schemas"]["MfGeoFix"];
+        };
+        MfNote: {
+            id: string;
+            clientId: string;
+            customerId: string;
+            category: string;
+            text: string;
+            createdBy?: components["schemas"]["MfUserRef"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        MfNoteWrite: {
+            clientId: string;
+            category: string;
+            text: string;
+        };
+        MfPromise: {
+            id: string;
+            clientId: string;
+            customerId: string;
+            loanId: string;
+            createdBy?: components["schemas"]["MfUserRef"];
+            /** Format: date */
+            promisedDate: string;
+            promisedAmountPoisha: components["schemas"]["MfMoney"];
+            status: string;
+            paidTowardPoisha: components["schemas"]["MfMoney"];
+            followUpOf?: string;
+            attempt: number;
+            note?: string;
+        };
+        MfPromiseCreate: {
+            clientId: string;
+            customerId: string;
+            loanId: string;
+            /** Format: date */
+            promisedDate: string;
+            promisedAmountPoisha: components["schemas"]["MfMoney"];
+            note?: string;
+            followUpOf?: string;
+            geo?: components["schemas"]["MfGeoFix"];
+        };
+        MfPinProposal: {
+            id: string;
+            customerId: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "superseded";
+            /** @enum {string} */
+            method: "gps" | "map";
+            point: components["schemas"]["MfPoint"];
+            accuracyM?: number;
+            mock?: boolean;
+            currentPoint?: components["schemas"]["MfPoint"] | null;
+            distanceM?: number;
+            proposedBy?: components["schemas"]["MfUserRef"];
+            /** Format: date-time */
+            createdAt?: string;
+            decidedBy?: components["schemas"]["MfUserRef"];
+            /** Format: date-time */
+            decidedAt?: string;
+            reason?: string;
+        };
+        MfPinProposalCreate: {
+            clientId: string;
+            /** @enum {string} */
+            method: "gps" | "map";
+            lat: number;
+            lng: number;
+            accuracyM?: number;
+            mock: boolean;
+            deviceGeo?: components["schemas"]["MfGeoFix"];
+            photoMediaId?: string;
+            note?: string;
+        };
+        MfPinProposalResult: {
+            proposal: components["schemas"]["MfPinProposal"];
+            applied: boolean;
+            direct: boolean;
+        };
+        MfPinDecision: {
+            /** @enum {string} */
+            decision: "approve" | "reject";
+            reason?: string;
+        };
+        MfAttendanceEventCreate: {
+            clientId: string;
+            type: string;
+            /** Format: date-time */
+            at: string;
+            /** Format: date-time */
+            deviceTime: string;
+            geo?: components["schemas"]["MfGeoFix"];
+            mock: boolean;
+            selfiePending?: boolean;
+            geoUnavailableReason?: string;
+        };
+        MfAttendanceEvent: {
+            id: string;
+            userId: string;
+            type: string;
+            /** Format: date-time */
+            at: string;
+            geo?: components["schemas"]["MfGeoFix"];
+            flags?: string[];
+            photoMediaId?: string;
+        };
+        MfAttendanceDay: {
+            userId: string;
+            /** Format: date */
+            date: string;
+            status: string;
+            late?: boolean;
+            lateMin?: number;
+            breaks?: {
+                [key: string]: unknown;
+            }[];
+            override?: {
+                [key: string]: unknown;
+            };
+            events?: components["schemas"]["MfAttendanceEvent"][];
+        };
+        MfAttendanceCorrection: {
+            userId: string;
+            /** Format: date */
+            date: string;
+            type?: string;
+            /** Format: date-time */
+            at?: string;
+            reason: string;
+        };
+        MfAttendanceOverride: {
+            status: string;
+            reason: string;
+        };
+        MfLeaveRequest: {
+            id: string;
+            userId: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "cancelled";
+            reason?: string;
+        };
+        MfLeaveCreate: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            reason?: string;
+            clientId?: string;
+        };
+        MfDecision: {
+            /** @enum {string} */
+            decision: "approve" | "reject";
+            reason?: string;
+        };
+        MfTrackingToken: {
+            token: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        MfLocationPoints: {
+            deviceId: string;
+            points: {
+                /** Format: date-time */
+                t: string;
+                lat: number;
+                lng: number;
+                acc: number;
+                spd?: number;
+                hdg?: number;
+                alt?: number;
+                act?: string;
+                bat?: number;
+                chg?: boolean;
+                mock: boolean;
+            }[];
+            states?: {
+                [key: string]: unknown;
+            }[];
+        };
+        MfLocationResult: {
+            accepted: number;
+            rejected: {
+                index: number;
+                reason: string;
+            }[];
+        };
+        /** @enum {string} */
+        MfSyncMutationEntity: "collection" | "visit" | "visit_checkout" | "note" | "promise" | "promise_cancel" | "pin_proposal" | "customer_phone" | "contact_attempt" | "attendance_event" | "attendance_selfie" | "media_link" | "notice_ack" | "leave_request";
+        /** @enum {string} */
+        MfSyncItemEntity: "customer" | "loan" | "collection" | "visit" | "note" | "promise" | "pin_proposal" | "attendance_day" | "leave_request" | "notice" | "notification" | "branch" | "staff" | "shift" | "holiday";
+        MfSyncItem: {
+            entity: components["schemas"]["MfSyncItemEntity"];
+            id: string;
+            data?: {
+                [key: string]: unknown;
+            };
+        };
+        MfSyncBootstrap: {
+            stage: string;
+            items: components["schemas"]["MfSyncItem"][];
+            nextCursor?: string | null;
+            done: boolean;
+            /** Format: date-time */
+            serverTime: string;
+        };
+        MfSyncPull: {
+            changes: {
+                seq: number;
+                entity: components["schemas"]["MfSyncItemEntity"];
+                /** @enum {string} */
+                op: "upsert" | "delete";
+                id: string;
+                data?: {
+                    [key: string]: unknown;
+                };
+            }[];
+            nextCursor?: string;
+            hasMore: boolean;
+            /** Format: date-time */
+            serverTime: string;
+            me: components["schemas"]["MfMe"];
+            settings?: {
+                [key: string]: unknown;
+            };
+            flags?: {
+                [key: string]: boolean;
+            };
+        };
+        MfSyncMutation: {
+            /** @description UUIDv7; equals the entity clientId and the idempotency key */
+            mutationId: string;
+            entity: components["schemas"]["MfSyncMutationEntity"];
+            op: string;
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            clientTime: string;
+        };
+        MfSyncPush: {
+            deviceState?: {
+                [key: string]: unknown;
+            };
+            mutations: components["schemas"]["MfSyncMutation"][];
+        };
+        MfSyncPushResponse: {
+            results: {
+                mutationId: string;
+                /** @enum {string} */
+                status: "applied" | "replayed" | "conflict" | "rejected";
+                entityId?: string;
+                code?: string;
+                message?: string;
+                data?: {
+                    [key: string]: unknown;
+                };
+            }[];
+            /** Format: date-time */
+            serverTime: string;
+        };
+        MfMediaUploadRequest: {
+            kind: string;
+            contentType: string;
+            sizeBytes: number;
+            sha256: string;
+            /** Format: date-time */
+            capturedAt: string;
+        };
+        MfMediaUpload: {
+            mediaId: string;
+            url: string;
+            headers?: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        MfMediaUrl: {
+            url: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        MfMediaPurge: {
+            month: string;
+            /** @description "DELETE YYYY-MM" */
+            confirm: string;
+        };
+        MfPushToken: {
+            deviceId: string;
+            fcmToken: string;
+        };
+        MfNotification: {
+            id: string;
+            type: string;
+            title: string;
+            body?: string;
+            link?: string;
+            read?: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        MfNotificationsRead: {
+            ids?: string[];
+            all?: boolean;
+        };
+        MfNotice: {
+            id: string;
+            title: components["schemas"]["MfName"];
+            body: components["schemas"]["MfName"];
+            branchIds?: string[];
+            roles?: string[];
+            requireAck: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            acked?: boolean;
+        };
+        MfNoticeCreate: {
+            title: components["schemas"]["MfName"];
+            body: components["schemas"]["MfName"];
+            branchIds?: string[];
+            roles?: string[];
+            requireAck?: boolean;
+        };
+        MfInboxItem: {
+            id: string;
+            type: string;
+            severity: string;
+            status: string;
+            title?: string;
+            link?: string;
+            branchId?: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        MfInboxSnooze: {
+            /** Format: date-time */
+            until: string;
+        };
+        MfReportRows: {
+            rows: {
+                [key: string]: unknown;
+            }[];
+            totals?: {
+                [key: string]: unknown;
+            };
+        };
+        MfDashboardOverview: {
+            collections: {
+                [key: string]: unknown;
+            };
+            portfolio: {
+                [key: string]: unknown;
+            };
+            dueToday?: {
+                [key: string]: unknown;
+            };
+            promises?: {
+                [key: string]: unknown;
+            };
+            visits?: {
+                [key: string]: unknown;
+            };
+            attendance?: {
+                [key: string]: unknown;
+            };
+            pinsWaiting?: number;
+            conflicts?: number;
+            topStaff?: {
+                [key: string]: unknown;
+            }[];
+        };
+        MfSearchResult: {
+            customers: components["schemas"]["MfCustomerListItem"][];
+            staff: components["schemas"]["MfUserRef"][];
+            receipts: components["schemas"]["MfCollection"][];
+        };
+        MfAuditEntry: {
+            id: string;
+            /** Format: date-time */
+            at: string;
+            actor?: components["schemas"]["MfUserRef"];
+            action: string;
+            entity: string;
+            entityId?: string;
+            before?: {
+                [key: string]: unknown;
+            };
+            after?: {
+                [key: string]: unknown;
+            };
+        };
+        MfEtag: string;
+        MfLogoutRequest: {
+            revokeTracking?: boolean;
+        };
     };
     responses: {
         /** @description Error (RFC 9457) */
@@ -8565,6 +12170,10 @@ export interface components {
         };
     };
     parameters: {
+        MfKey: string;
+        MfNumber: string;
+        MfUserIdPath: string;
+        MfDatePath: string;
         Id: string;
         BranchId: string;
         /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0; a value after `to` is 400 */
@@ -15872,6 +19481,3804 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    mfAppConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfAppConfig"];
+                };
+            };
+        };
+    };
+    mfLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfAuthResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            423: components["responses"]["Problem"];
+        };
+    };
+    mfRefresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfRefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfAuthResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    mfExchange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfAuthResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfLogout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfLogoutRequest"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfPasswordChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfPasswordChange"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfMe"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfSession"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfSessionRevoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfUsers: {
+        parameters: {
+            query?: {
+                branchId?: components["parameters"]["BranchId"];
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                role?: string;
+                active?: boolean;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfUser"][];
+                        nextCursor?: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfUserCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfUserCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["MfUser"];
+                        temporaryPassword: string;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfUserGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfUser"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfUserPatch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfUserPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfUser"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+        };
+    };
+    mfUserResetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfReason"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfTemporaryPassword"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfUserDeactivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfReason"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfUserActivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfReason"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfRbacPermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfPermissionDef"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfRbacEffective: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfEffectivePermission"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfRbacOverrideBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfOverride"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfRbacOverrideUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfOverride"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfBranches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfBranch"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfBranchCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfBranchCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfBranch"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfBranchGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfBranch"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfBranchPatch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfBranchPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfBranch"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+        };
+    };
+    mfBranchLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfPoint"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfBranch"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfSettings"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfSettingsPatch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfSettings"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+        };
+    };
+    mfFlags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfFlag"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfFlagSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: components["parameters"]["MfKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfFlagSet"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfFlag"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfHolidays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfHoliday"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfHolidayCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfHolidayCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfHoliday"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfHolidayDelete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfShifts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfShift"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfShiftCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfShiftWrite"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfShift"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfShiftPatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfShiftWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfShift"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfDevices: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfDevice"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfDeviceApprove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfDevice"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfDeviceUnbind: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfDevice"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfSystemHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfSystemHealth"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfCustomers: {
+        parameters: {
+            query?: {
+                branchId?: components["parameters"]["BranchId"];
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                status?: string;
+                /** @description Added in 1.14.0 (FR-CUS-012). Pin colours, combined with OR; other parameters narrow with AND */
+                payState?: components["parameters"]["PayStateFilter"];
+                dueToday?: boolean;
+                overdue?: boolean;
+                maturedUnpaid?: boolean;
+                promisedToday?: boolean;
+                brokenPromise?: boolean;
+                noLocation?: boolean;
+                /** @description Added in 1.29.0 (FR-CUS-019). `yes` = paid something in the current Asia/Dhaka month: an ERP payment dated this month (removed ones left out; since 1.53.0 also payments to a returned invoice, FR-CUS-024) or a field collection of this month still waiting for the ERP; `no` = neither. The same two sources as the row's `activity.paidPoisha` / `activity.pendingPoisha`, so the filter agrees with the row's money mark. Narrows with AND like the other parameters */
+                paidThisMonth?: components["parameters"]["PaidThisMonth"];
+                assigneeId?: string;
+                q?: string;
+                near?: string;
+                sort?: string;
+                offset?: number;
+                includeTotal?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfCustomerPage"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfCustomerCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfCustomerCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfCustomer"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    mfCustomersMap: {
+        parameters: {
+            query?: {
+                bbox?: string;
+                branchId?: components["parameters"]["BranchId"];
+                /** @description Added in 1.14.0 (FR-CUS-012). Pin colours, combined with OR; other parameters narrow with AND */
+                payState?: components["parameters"]["PayStateFilter"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfMapPins"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfCustomerGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfCustomer"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfCustomerPatch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfCustomerPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfCustomer"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+        };
+    };
+    mfCustomerClose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfCustomerClose"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfCustomer"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfCustomerReopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfReasonRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfCustomer"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfCustomerTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfTransfer"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfCustomer"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfCustomerTimeline: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfTimelineItem"][];
+                        nextCursor?: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfCustomerHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfAuditEntry"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfCustomerPhonesAdd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfPhonesWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        phones: components["schemas"]["MfPhone"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfCustomerPhoneDelete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                number: components["parameters"]["MfNumber"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        phones: components["schemas"]["MfPhone"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfCustomerDuplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfDuplicatesCheck"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfDuplicatesResult"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfCustomerAssignee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfAssignee"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfCustomer"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfCustomerAssignBulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfBulkAssign"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfImportCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfJob"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfImportGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfJob"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfImportCommit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfJob"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfExportCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfJob"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfExportGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfJob"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfLoans: {
+        parameters: {
+            query?: {
+                branchId?: components["parameters"]["BranchId"];
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                status?: string;
+                maturedUnpaid?: boolean;
+                maturityFrom?: string;
+                maturityTo?: string;
+                overdue?: boolean;
+                q?: string;
+                sort?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfLoanListItem"][];
+                        nextCursor?: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfLoanCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfLoanCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfLoan"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    mfLoanGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfLoanDetail"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfLoanPatch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfLoanPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfLoan"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+        };
+    };
+    mfLoanAdjust: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfAdjustmentCreate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfLoan"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfLoanClose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfReasonRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfLoan"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    mfLoanWriteOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfReasonRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfLoan"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    mfLoanCancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfReasonRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfLoan"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    mfLoanReopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfReasonRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfLoan"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    mfLoanSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfSchedule"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfCollections: {
+        parameters: {
+            query?: {
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0; a value after `to` is 400 */
+                from?: components["parameters"]["FromDate"];
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0 */
+                to?: components["parameters"]["ToDate"];
+                branchId?: components["parameters"]["BranchId"];
+                collectorId?: string;
+                method?: string;
+                status?: string;
+                flag?: string;
+                customerId?: string;
+                loanId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfCollectionPage"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfCollectionCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfCollectionCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfCollection"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    mfCollectionConflicts: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfCollection"][];
+                        nextCursor?: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfCollectionGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfCollection"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfCollectionVoid: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfReasonRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfCollection"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfCollectionResolve: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfCollectionResolve"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfCollection"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfReceiptBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfReceiptBlockRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfReceiptBlock"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfCollectionReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfVisits: {
+        parameters: {
+            query?: {
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0; a value after `to` is 400 */
+                from?: components["parameters"]["FromDate"];
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0 */
+                to?: components["parameters"]["ToDate"];
+                branchId?: components["parameters"]["BranchId"];
+                userId?: string;
+                outcome?: string;
+                customerId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfVisit"][];
+                        nextCursor?: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfVisitCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfVisitWrite"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfVisit"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfVisitGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfVisit"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfVisitCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfVisitWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfVisit"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfNotes: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfNote"][];
+                        nextCursor?: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfNoteCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfNoteWrite"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfNote"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfNotePatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfNoteWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfNote"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfPromises: {
+        parameters: {
+            query?: {
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0; a value after `to` is 400 */
+                from?: components["parameters"]["FromDate"];
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0 */
+                to?: components["parameters"]["ToDate"];
+                status?: string;
+                state?: string;
+                branchId?: components["parameters"]["BranchId"];
+                userId?: string;
+                customerId?: string;
+                withoutFollowUp?: boolean;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfPromise"][];
+                        nextCursor?: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfPromiseCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfPromiseCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfPromise"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfPromiseCancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfReason"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfPromise"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfPinProposals: {
+        parameters: {
+            query?: {
+                status?: string;
+                branchId?: components["parameters"]["BranchId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfPinProposal"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfPinProposalsMine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfPinProposal"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfPinProposalCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfPinProposalCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfPinProposalResult"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfPinProposalDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfPinDecision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfPinProposal"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfCustomerLocationSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfPoint"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        location: components["schemas"]["MfPoint"];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfCustomerLocationClear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfReasonRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        location: components["schemas"]["MfPoint"] | null;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfAttendanceEvents: {
+        parameters: {
+            query?: {
+                userId?: string;
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfAttendanceEvent"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfAttendanceEventCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfAttendanceEventCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        event: components["schemas"]["MfAttendanceEvent"];
+                        day?: components["schemas"]["MfAttendanceDay"];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfAttendanceToday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfAttendanceDay"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfAttendanceMonth: {
+        parameters: {
+            query: {
+                /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+                month: components["parameters"]["Month"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfAttendanceDay"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfAttendanceShift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfShift"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfAttendanceDays: {
+        parameters: {
+            query?: {
+                date?: string;
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0; a value after `to` is 400 */
+                from?: components["parameters"]["FromDate"];
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0 */
+                to?: components["parameters"]["ToDate"];
+                branchId?: components["parameters"]["BranchId"];
+                userId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfAttendanceDay"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfAttendanceCorrection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfAttendanceCorrection"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfAttendanceDay"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfAttendanceOverride: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["MfUserIdPath"];
+                date: components["parameters"]["MfDatePath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfAttendanceOverride"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfAttendanceDay"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfLeaveRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfLeaveRequest"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfLeaveCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfLeaveCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfLeaveRequest"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfLeaveDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfDecision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfLeaveRequest"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfLeaveCancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfLeaveRequest"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfTrackingToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfTrackingToken"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfLocationPoints: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfLocationPoints"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfLocationResult"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    mfLocationState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    states: {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    mfLocationHeartbeat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfLocationLatest: {
+        parameters: {
+            query?: {
+                branchId?: components["parameters"]["BranchId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfLocationRoute: {
+        parameters: {
+            query?: {
+                userId?: string;
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfTrackingStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfTrackingGaps: {
+        parameters: {
+            query?: {
+                userId?: string;
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfSyncBootstrap: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfSyncBootstrap"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfSyncPull: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfSyncPull"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            410: components["responses"]["Problem"];
+        };
+    };
+    mfSyncPush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfSyncPush"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfSyncPushResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfMediaUploadUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfMediaUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfMediaUpload"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfMediaConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfMediaUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfMediaUrl"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfMediaRetentionPreview: {
+        parameters: {
+            query: {
+                /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+                month: components["parameters"]["Month"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfMediaPurge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfMediaPurge"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfPushToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfPushToken"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfNotifications: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfNotification"][];
+                        nextCursor?: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfNotificationsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfNotificationsRead"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfNotices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfNotice"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfNoticeCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfNoticeCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfNotice"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfNoticeRecipients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfInbox: {
+        parameters: {
+            query?: {
+                status?: string;
+                severity?: string;
+                type?: string;
+                branchId?: components["parameters"]["BranchId"];
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0; a value after `to` is 400 */
+                from?: components["parameters"]["FromDate"];
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0 */
+                to?: components["parameters"]["ToDate"];
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfInboxItem"][];
+                        nextCursor?: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfInboxResolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfInboxItem"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfInboxSnooze: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfInboxSnooze"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfInboxItem"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfDashboardOverview: {
+        parameters: {
+            query?: {
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0; a value after `to` is 400 */
+                from?: components["parameters"]["FromDate"];
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0 */
+                to?: components["parameters"]["ToDate"];
+                branchId?: components["parameters"]["BranchId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfDashboardOverview"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfReportPortfolio: {
+        parameters: {
+            query?: {
+                date?: string;
+                branchId?: components["parameters"]["BranchId"];
+                groupBy?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfReportRows"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfReportCollections: {
+        parameters: {
+            query?: {
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0; a value after `to` is 400 */
+                from?: components["parameters"]["FromDate"];
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0 */
+                to?: components["parameters"]["ToDate"];
+                branchId?: components["parameters"]["BranchId"];
+                groupBy?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfReportRows"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfReportCollectionSheet: {
+        parameters: {
+            query?: {
+                userId?: string;
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfReportRows"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfReportStaff: {
+        parameters: {
+            query: {
+                /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+                month: components["parameters"]["Month"];
+                branchId?: components["parameters"]["BranchId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfReportRows"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfReportPromises: {
+        parameters: {
+            query: {
+                /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+                month: components["parameters"]["Month"];
+                branchId?: components["parameters"]["BranchId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfReportRows"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfReportMe: {
+        parameters: {
+            query: {
+                /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+                month: components["parameters"]["Month"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfReportRows"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfSearch: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfSearchResult"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfAudit: {
+        parameters: {
+            query?: {
+                actorId?: string;
+                action?: string;
+                entity?: string;
+                entityId?: string;
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0; a value after `to` is 400 */
+                from?: components["parameters"]["FromDate"];
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0 */
+                to?: components["parameters"]["ToDate"];
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfAuditEntry"][];
+                        nextCursor?: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
 }

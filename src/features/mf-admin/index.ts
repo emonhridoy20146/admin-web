@@ -1,0 +1,10 @@
+export { mfAdminManifest } from './manifest';
+export { BranchesPage } from './pages/branches-page';
+export { UsersPage } from './pages/users-page';
+export { PermissionsPage } from './pages/permissions-page';
+export { DevicesPage } from './pages/devices-page';
+export { SettingsPage } from './pages/settings-page';
+export { CalendarPage } from './pages/calendar-page';
+export { FlagsPage } from './pages/flags-page';
+export { AuditPage } from './pages/audit-page';
+export { SystemPage } from './pages/system-page';

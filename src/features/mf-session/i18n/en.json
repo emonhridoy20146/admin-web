@@ -1,0 +1,28 @@
+{
+  "section": "Microfinance",
+  "business": "Ashar Alo",
+  "notLinked": {
+    "title": "No Ashar Alo account linked",
+    "body": "Your Howlader account is not linked to an Ashar Alo account. Ask the Ashar Alo super admin to link it, or sign in with the Ashar Alo choice on the login page."
+  },
+  "signedOut": {
+    "title": "Ashar Alo session not available",
+    "body": "Sign in again and choose Ashar Alo."
+  },
+  "forbidden": {
+    "title": "You do not have access to this page",
+    "body": "Ask a super admin for the permission."
+  },
+  "flagOff": {
+    "title": "This part is not turned on yet",
+    "body": "A super admin can turn it on in Microfinance → Feature flags."
+  },
+  "password": {
+    "title": "Set a new password",
+    "body": "You signed in with a temporary password. Choose your own before you continue.",
+    "current": "Temporary password",
+    "next": "New password",
+    "rule": "At least 8 characters.",
+    "submit": "Save password"
+  }
+}

@@ -1,6 +1,14 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Microfinance administration for Ashar Alo (roadmap W1; FR-W-086, ADR-W42; contract field-api **1.66.0**)
+- Contract: field-api 1.66.0 (`node scripts/sync-contract.mjs <field-api docs>` + `pnpm gen:api`); `contract/mf-permission-catalog.json` is new (the 47 `mf.*` keys, field-api §4.17.1). `pnpm check:permissions` accepts keys from either catalog.
+- **Second session** `mf-session` (`shared/auth/mf-session.ts`, `shared/api/mf-client.ts`): the MF access token lives in memory, the refresh is the HttpOnly cookie `mf_rt`. A Howlader admin with a linked MF account gets it silently by **`POST /mf/auth/exchange`** when `module.microfinance` is on (`NOT_LINKED` shows a plain message); an MF-only admin signs in with the new **business choice** on the login page (Howlader / আশার আলো, remembered as a preference only, `?biz=mf`). Logging out clears both sessions.
+- **Gating:** `mf.*` keys and `mf.module.*` sub-flags are read from the MF session (`useGate`), everything else from Howlader's; Howlader pages stay hidden for an MF-only admin. A first-login temporary password must be changed before any MF page works.
+- **Sidebar section "Microfinance"** (new nav group `business`, before Administration) and **header badge "আশার আলো"** (new tokens `biz.mf.fg/bg/line`, light and dark; design guide §2 and `design-tokens.json` 1.5.0).
+- **Nine Administration pages** (feature `mf-admin`): Branches, Users (multi-branch chips, temporary password shown once, link to a Howlader user for super admins), Permissions (role matrix, effective view with source, user override with reason), Devices (approve/unbind), Settings (every key, diff + reason, ETag), Holidays & shifts, Feature flags (reason), Audit log (filters, before/after), System (health, jobs).
+- Tests: `settings-model`, `mf-session` (token only in memory, MF-only session, preference only), navigation (9 sections). Not run here: Playwright journeys (too slow in this environment; CI runs them) and a click-through of the new pages against staging — to be done by the owner when staging has `module.microfinance` on.
+
 ### Added (owner question 2026-12-03: where is ERP record-only switched?)
 - **Settings → ERP data → "ERP record-only mode"** (`erp.recordOnly`, already in the field-api settings catalog): on = collections stay here and nothing is posted to the ERP; off with the server in live ERP mode = deposited collections are posted, including those that waited. It was only reachable through the API before. bn/en strings.
 

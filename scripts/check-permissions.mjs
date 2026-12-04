@@ -5,7 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const catalog = JSON.parse(fs.readFileSync('contract/permission-catalog.json', 'utf8'));
-const known = new Map(catalog.map((p) => [p.key, p]));
+// Ashar Alo keys (mf.*) come from the MF catalog, a separate list (ADR-MF-002); the two never share a key.
+const mfCatalog = fs.existsSync('contract/mf-permission-catalog.json') ? JSON.parse(fs.readFileSync('contract/mf-permission-catalog.json', 'utf8')) : [];
+const known = new Map([...catalog, ...mfCatalog].map((p) => [p.key, p]));
 const PATTERNS = [
   /\bpermission[s]?\s*[:=]\s*['"]([a-z][a-z0-9_.]+)['"]/g, // permission: 'x' / permission="x"
   /\buseCan\(\s*['"]([a-z][a-z0-9_.]+)['"]/g,

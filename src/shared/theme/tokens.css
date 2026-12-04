@@ -79,6 +79,10 @@
   --danger-bg: #fdecec;
   --info-fg: #0369a1;
   --info-bg: #e6f4fb;
+  /* Ashar Alo business badge (biz.mf.*, roadmap W1): the only Microfinance tokens in this panel */
+  --biz-mf-fg: #13784c;
+  --biz-mf-bg: #eaf7f0;
+  --biz-mf-line: #b7e4cc;
   --st-overdue-fg: #c62828;
   --st-overdue-bg: #fdecec;
   --st-due-today-fg: #92400e;
@@ -199,6 +203,9 @@
   --danger-bg: #2d1212;
   --info-fg: #38bdf8;
   --info-bg: #0b2230;
+  --biz-mf-fg: #6fd3a0;
+  --biz-mf-bg: #0f2a1a;
+  --biz-mf-line: #1f5a3a;
   --st-overdue-fg: #f87171;
   --st-overdue-bg: #2d1212;
   --st-due-today-fg: #fbbf24;
