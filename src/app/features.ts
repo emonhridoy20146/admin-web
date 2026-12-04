@@ -42,8 +42,9 @@ import { mfCustomersManifest } from '@/features/mf-customers';
 import { mfLoansManifest } from '@/features/mf-loans';
 import { mfCollectionsManifest } from '@/features/mf-collections';
 import { mfFieldManifest } from '@/features/mf-field';
+import { mfAttendanceManifest } from '@/features/mf-attendance';
 
-export const features: FeatureManifest[] = [authManifest, shellManifest, dashboardManifest, inboxManifest, requestsManifest, activityManifest, noticesManifest, customersManifest, prospectsManifest, tagsManifest, collectionsManifest, cashManifest, promisesManifest, visitsManifest, coworkManifest, tasksManifest, placesManifest, assignmentsManifest, locationManifest, handoversManifest, staffManifest, targetsManifest, hrManifest, attendanceManifest, reportsManifest, adminUsersManifest, adminDevicesManifest, adminRbacManifest, adminSettingsManifest, adminFlagsManifest, systemManifest, auditManifest, mfSessionManifest, mfCustomersManifest, mfLoansManifest, mfCollectionsManifest, mfFieldManifest, mfAdminManifest];
+export const features: FeatureManifest[] = [authManifest, shellManifest, dashboardManifest, inboxManifest, requestsManifest, activityManifest, noticesManifest, customersManifest, prospectsManifest, tagsManifest, collectionsManifest, cashManifest, promisesManifest, visitsManifest, coworkManifest, tasksManifest, placesManifest, assignmentsManifest, locationManifest, handoversManifest, staffManifest, targetsManifest, hrManifest, attendanceManifest, reportsManifest, adminUsersManifest, adminDevicesManifest, adminRbacManifest, adminSettingsManifest, adminFlagsManifest, systemManifest, auditManifest, mfSessionManifest, mfCustomersManifest, mfLoansManifest, mfCollectionsManifest, mfFieldManifest, mfAttendanceManifest, mfAdminManifest];
 
 registerFeatures(features);
 
