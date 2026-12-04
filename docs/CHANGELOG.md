@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Ashar Alo attendance and live duty (roadmap W5, FR-MF-160–170)
+- Feature `mf-attendance`: Microfinance → Attendance (day grid, status override with a reason ≥ 5 characters), Leave requests (approve / reject with a reason) and Live duty (staff on duty now, last seen, battery, map link, refreshes every 30 s). Gated by `mf.attendance.view|manage`, `mf.location.view` and `mf.module.attendance|location`. bn/en parity, manifest test.
+- Not in this PR: month view, events with selfies, correction dialog, real map, route replay, tracking health.
 ### Added — Ashar Alo field work pages (roadmap W4, FR-MF-106, 120–124, 142)
 - Feature `mf-field`: Microfinance → Visits (date range, outcome, distance to pin, flags, photo count), Promises (status filter and "broken, no follow-up", promised vs paid toward, attempt) and Pin approvals (queue of pending moves with distance, map link, approve / reject with a reason). Gated by `mf.visit.view`, `mf.promise.view`, `mf.pin.approve` and the `mf.module.*` flags; decisions are not optimistic. bn/en parity, manifest test.
 - Not in this PR: the visits map and photo viewer, side-by-side map compare of a pin (a map link for now).
