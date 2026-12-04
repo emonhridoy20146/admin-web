@@ -1,0 +1,149 @@
+{
+  "title": "Customers",
+  "subtitle": "Ashar Alo members and their loans",
+  "new": "New customer",
+  "newTitle": "New customer and first loan",
+  "search": "Search name, father's name, mobile, loan no., NID last 4",
+  "branch": "Branch",
+  "allBranches": "All branches",
+  "sort": "Sort",
+  "sorts": {
+    "default": "Newest first",
+    "overdue": "Most days overdue",
+    "outstanding": "Largest outstanding",
+    "name": "Name"
+  },
+  "pay": {
+    "bad": "Matured, unpaid",
+    "missedMany": "Missed 2 or more",
+    "missedOne": "Missed 1",
+    "dueToday": "Due today",
+    "onTrack": "On track",
+    "paidOff": "Paid off"
+  },
+  "filters": {
+    "dueToday": "Due today",
+    "overdue": "Overdue",
+    "maturedUnpaid": "Matured, unpaid",
+    "noLocation": "No location"
+  },
+  "cols": {
+    "code": "Code",
+    "name": "Name",
+    "branch": "Branch",
+    "phone": "Mobile",
+    "outstanding": "Outstanding",
+    "arrears": "Arrears",
+    "overdue": "Days overdue",
+    "state": "State"
+  },
+  "empty": "No customers match.",
+  "page": "{{from}}–{{to}} of {{total}}",
+  "prev": "Previous",
+  "next": "Next",
+  "selected": "{{count}} selected",
+  "assign": "Assign to staff",
+  "assignee": "Staff",
+  "unassign": "No assignee",
+  "clear": "Clear",
+  "tabs": {
+    "overview": "Overview",
+    "loans": "Loans",
+    "timeline": "Timeline",
+    "history": "Edits"
+  },
+  "status": {
+    "closed": "Closed"
+  },
+  "close": "Close customer",
+  "reopen": "Reopen customer",
+  "transfer": "Transfer to another branch",
+  "transferTo": "New branch",
+  "reason": "Reason (at least 5 characters)",
+  "cancel": "Cancel",
+  "back": "Back",
+  "maturity": "Maturity",
+  "closeCodes": {
+    "entered_by_mistake": "Entered by mistake",
+    "left_area": "Left the area",
+    "deceased": "Deceased",
+    "other": "Other"
+  },
+  "loanStatus": {
+    "active": "Active",
+    "paid_off": "Paid off",
+    "closed": "Closed",
+    "written_off": "Written off",
+    "cancelled": "Cancelled"
+  },
+  "kind": {
+    "collection": "Collection",
+    "visit": "Visit",
+    "note": "Note",
+    "promise": "Promise",
+    "pin": "Pin",
+    "loan_event": "Loan",
+    "adjustment": "Adjustment",
+    "edit": "Edit",
+    "contact": "Contact"
+  },
+  "f": {
+    "branch": "Branch",
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English)",
+    "father": "Father's name",
+    "mother": "Mother's name",
+    "phone": "Mobile",
+    "nid": "NID",
+    "address": "Address",
+    "addressLine": "Address line",
+    "village": "Village / para",
+    "union": "Union",
+    "upazila": "Upazila",
+    "district": "District",
+    "gName": "Guarantor name",
+    "gPhone": "Guarantor mobile",
+    "gAddress": "Guarantor address",
+    "guarantor": "Guarantor",
+    "guarantorAddress": "Guarantor address",
+    "receivable": "Amount receivable (taka)",
+    "takenOn": "Loan taken on",
+    "maturity": "Maturity date",
+    "planOn": "Instalment plan",
+    "instalment": "Instalment (taka)",
+    "frequency": "How often",
+    "firstDue": "First due date",
+    "outstanding": "Outstanding",
+    "arrears": "Arrears"
+  },
+  "freq": {
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "monthly": "Monthly"
+  },
+  "sections": {
+    "customer": "Customer",
+    "guarantor": "Guarantor",
+    "loan": "First loan"
+  },
+  "reviewBtn": "Review",
+  "review": {
+    "title": "Save this customer?",
+    "body": "Check the name and the amount before saving. The loan number is made when you save.",
+    "save": "Save {{name}} · {{amount}}"
+  },
+  "dup": {
+    "nid": "This NID already belongs to another customer.",
+    "phone": "This mobile is already used by: {{names}}. You can still save."
+  },
+  "errors": {
+    "required": "Required",
+    "mobile": "Enter a Bangladesh mobile number",
+    "sameMobile": "Must differ from the customer's mobile",
+    "nid": "10, 13 or 17 digits",
+    "amount": "Enter an amount in taka",
+    "future": "Cannot be in the future",
+    "afterTaken": "Must be after the loan taken date",
+    "afterMaturity": "Is after the maturity date"
+  }
+}

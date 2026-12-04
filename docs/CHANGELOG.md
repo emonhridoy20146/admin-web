@@ -1,6 +1,12 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Microfinance customers and loans (roadmap W2; FR-W-087; contract field-api 1.66.0, server routes from field-api A4; sub-flag `mf.module.customers`)
+- **Customers** (`mf-customers`): list with search (name, father's name, mobile, loan no., NID last 4), pay-state and quick filters, sort, 100-row pages with exact totals, bulk **assign to staff**; **customer page** with Overview, Loans, Timeline and Edits tabs, close / reopen (reason, typed codes) and transfer to another branch; **New customer** form with live duplicate warnings (NID blocks, same mobile warns), money typed in taka and sent as poisha, a review step that names the customer and the amount, one Idempotency-Key per opening of the form.
+- **Loans** (`mf-loans`): list with matured-unpaid / due-today / overdue filters, loan page with instalments, adjustments, advance shown as "অগ্রিম", **adjustment dialog** (signed taka, kind, reason ≥ 10 characters, amount in the confirm button, one key per dialog) and close / write-off / cancel / reopen with reason. Money actions are not optimistic.
+- Nav: Microfinance section now starts with Customers and Loans; routes gained an optional `flag` so a tab hides when its `mf.module.*` sub-flag is off.
+- Not done in W2: the customers map (FR-MF-144) and the bulk import (OQ-25, proposed). Tests: `new-customer`, `adjustment` model tests; Playwright journeys and a live staging click-through are still to do.
+
 ### Added — Microfinance administration for Ashar Alo (roadmap W1; FR-W-086, ADR-W42; contract field-api **1.66.0**)
 - Contract: field-api 1.66.0 (`node scripts/sync-contract.mjs <field-api docs>` + `pnpm gen:api`); `contract/mf-permission-catalog.json` is new (the 47 `mf.*` keys, field-api §4.17.1). `pnpm check:permissions` accepts keys from either catalog.
 - **Second session** `mf-session` (`shared/auth/mf-session.ts`, `shared/api/mf-client.ts`): the MF access token lives in memory, the refresh is the HttpOnly cookie `mf_rt`. A Howlader admin with a linked MF account gets it silently by **`POST /mf/auth/exchange`** when `module.microfinance` is on (`NOT_LINKED` shows a plain message); an MF-only admin signs in with the new **business choice** on the login page (Howlader / আশার আলো, remembered as a preference only, `?biz=mf`). Logging out clears both sessions.

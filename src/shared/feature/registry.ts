@@ -49,7 +49,7 @@ export function navRoutes(g: Gate): NavRoute[] {
   return manifests
     .filter((m) => enabled(m, g))
     .flatMap((m) => m.routes.map((r) => ({ ...r, feature: m.name })))
-    .filter((r) => r.navGroup && !r.hidden && g.can(r.permission))
+    .filter((r) => r.navGroup && !r.hidden && g.can(r.permission) && g.flag(r.flag))
     .sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
 }
 
