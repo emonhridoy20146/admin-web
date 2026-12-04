@@ -43,5 +43,23 @@
     "confirm": "Send this notice to all staff of your branches?",
     "ack": "Acknowledge",
     "empty": "No notices yet."
+  },
+  "inbox": {
+    "title": "Inbox",
+    "subtitle": "Things that need attention",
+    "status": "Status",
+    "snooze": "Snooze 1 day",
+    "resolve": "Resolve",
+    "empty": "Nothing needs attention.",
+    "s": {
+      "open": "Open",
+      "snoozed": "Snoozed",
+      "resolved": "Resolved"
+    },
+    "sev": {
+      "info": "Info",
+      "warning": "Warning",
+      "critical": "Critical"
+    }
   }
 }
