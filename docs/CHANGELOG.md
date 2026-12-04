@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Ashar Alo inbox page; contract 1.68.0 (roadmap W6, FR-MF-208)
+- Microfinance → Inbox (`mf.inbox.view`, `mf.module.inbox`): open / snoozed / resolved items with severity, a link to the thing to fix, snooze for one day and resolve. The pinned contract is refreshed to field-api 1.68.0 (notice ack, additive). Not yet: per-notice acknowledgement view.
 ### Added — Ashar Alo notices page (roadmap W6, FR-MF-186)
 - Microfinance → Notices (`mf.notice.broadcast`): write a notice (Bangla title and message, optional "ask staff to acknowledge"), confirm, and send to the staff of your branches; list of notices. Part of the `mf-reports` feature. Not yet: per-notice recipient/ack view (the ack route is not in the contract yet), English text field.
 ### Added — Ashar Alo dashboard and reports (roadmap W6, first slice, FR-MF-200…202)

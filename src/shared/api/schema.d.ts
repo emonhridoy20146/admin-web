@@ -6322,6 +6322,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mf/notices/{id}/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge a notice
+         * @description Any signed-in MF user the notice is addressed to. Idempotent: a second call answers 200 with the same notice. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfNoticeAck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mf/notices/{id}/recipients": {
         parameters: {
             query?: never;
@@ -11964,6 +11984,8 @@ export interface components {
             items: components["schemas"]["MfSyncItem"][];
             nextCursor?: string | null;
             done: boolean;
+            /** @description Position of the change feed when the snapshot started (1.67.0); the first pull starts here. */
+            feedSeq?: number;
             /** Format: date-time */
             serverTime: string;
         };
@@ -22915,6 +22937,31 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    mfNoticeAck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfNotice"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     mfNoticeRecipients: {

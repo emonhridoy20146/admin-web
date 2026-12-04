@@ -40,7 +40,7 @@ export const sections: SectionDef[] = [
   // Ashar Alo (roadmap W1): one section for the other business; tabs appear only with an MF session and `mf.*` keys.
   {
     id: 'microfinance', title: 'mf-session:section', icon: Landmark, group: 'business', order: 55,
-    tabs: ['/mf/dashboard', '/mf/reports', '/mf/notices', '/mf/customers', '/mf/loans', '/mf/collections', '/mf/visits', '/mf/promises', '/mf/pins', '/mf/attendance', '/mf/leave', '/mf/live', '/mf/admin/branches', '/mf/admin/users', '/mf/admin/permissions', '/mf/admin/devices', '/mf/admin/settings', '/mf/admin/calendar', '/mf/admin/flags', '/mf/admin/audit', '/mf/admin/system'],
+    tabs: ['/mf/dashboard', '/mf/inbox', '/mf/reports', '/mf/notices', '/mf/customers', '/mf/loans', '/mf/collections', '/mf/visits', '/mf/promises', '/mf/pins', '/mf/attendance', '/mf/leave', '/mf/live', '/mf/admin/branches', '/mf/admin/users', '/mf/admin/permissions', '/mf/admin/devices', '/mf/admin/settings', '/mf/admin/calendar', '/mf/admin/flags', '/mf/admin/audit', '/mf/admin/system'],
   },
   {
     id: 'admin', title: 'shell:sections.admin', icon: Settings2, group: 'admin', order: 60,
