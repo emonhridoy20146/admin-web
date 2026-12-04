@@ -1,0 +1,72 @@
+{
+  "from": "From",
+  "to": "To",
+  "outcome": {
+    "paid": "Paid",
+    "partial_paid": "Part paid",
+    "promised": "Promised",
+    "not_home": "Not home",
+    "refused": "Refused",
+    "shifted_address": "Shifted",
+    "customer_sick": "Customer sick",
+    "customer_dead": "Customer deceased",
+    "runaway": "Absconded",
+    "guarantor_contacted": "Guarantor contacted",
+    "other": "Other"
+  },
+  "flag": {
+    "far_from_pin": "Far from pin",
+    "mock_location": "Mock location",
+    "no_location": "No location",
+    "same_day_repeat": "Repeat today"
+  },
+  "visits": {
+    "title": "Visits",
+    "subtitle": "Customer visits in the field",
+    "outcome": "Outcome",
+    "allOutcomes": "All outcomes",
+    "empty": "No visits match.",
+    "cols": {
+      "when": "Checked in",
+      "staff": "Staff",
+      "outcome": "Outcome",
+      "distance": "From pin",
+      "flags": "Flags",
+      "photos": "Photos"
+    }
+  },
+  "promises": {
+    "title": "Promises",
+    "subtitle": "Promises to pay and how they ended",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "withoutFollowUp": "Broken, no follow-up",
+    "empty": "No promises match.",
+    "s": {
+      "open": "Open",
+      "kept": "Kept",
+      "partially_kept": "Partly kept",
+      "broken": "Broken",
+      "cancelled": "Cancelled",
+      "superseded": "Replaced"
+    },
+    "cols": {
+      "date": "Promised for",
+      "by": "By",
+      "promised": "Promised",
+      "paid": "Paid toward",
+      "attempt": "Attempt",
+      "status": "Status"
+    }
+  },
+  "pins": {
+    "title": "Pin approvals",
+    "subtitle": "Proposed moves of a customer's location pin",
+    "map": "Map",
+    "moves": "moves {{m}} m",
+    "compare": "Open on map",
+    "approve": "Approve",
+    "reject": "Reject",
+    "empty": "No pin proposals waiting."
+  }
+}
