@@ -1,0 +1,57 @@
+{
+  "title": "Collections",
+  "subtitle": "Collections recorded in the field",
+  "from": "From",
+  "to": "To",
+  "method": "Method",
+  "allMethods": "All methods",
+  "status": "Status",
+  "allStatuses": "All statuses",
+  "counted": "Counted",
+  "void": "Void",
+  "empty": "No collections match.",
+  "conflictsLink": "Conflicts",
+  "conflictsTitle": "Collection conflicts",
+  "conflictsSubtitle": "Collections that could not be applied; none is dropped",
+  "noConflicts": "No open conflicts.",
+  "cols": {
+    "receipt": "Receipt",
+    "when": "Recorded",
+    "collector": "Collector",
+    "method": "Method",
+    "amount": "Amount",
+    "flags": "Flags",
+    "status": "Status"
+  },
+  "s": {
+    "received": "Received",
+    "verified": "Verified",
+    "voided": "Voided",
+    "conflict": "Conflict",
+    "resolved_applied": "Applied",
+    "resolved_refunded": "Refunded",
+    "resolved_voided": "Voided"
+  },
+  "flag": {
+    "far_from_pin": "Far from pin",
+    "mock_location": "Mock location",
+    "no_location": "No location",
+    "clock_skew": "Clock skew",
+    "late_sync": "Late sync",
+    "duplicate_txn_ref": "Duplicate txn ref",
+    "large_amount": "Large amount",
+    "same_day_repeat": "Repeat today",
+    "overpaid": "Overpaid"
+  },
+  "code": {
+    "LOAN_CLOSED": "Loan closed",
+    "LOAN_NOT_FOUND": "Loan not found",
+    "CUSTOMER_CLOSED": "Customer closed",
+    "NOT_IN_SCOPE_AT_RECORD_TIME": "Out of scope"
+  },
+  "action": {
+    "apply_anyway": "Apply anyway",
+    "refund": "Refund",
+    "void": "Void"
+  }
+}
