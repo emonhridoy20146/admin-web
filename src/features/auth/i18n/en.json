@@ -26,5 +26,8 @@
   "rules": "At least 8 characters, including a number.",
   "changeSubmit": "Update password",
   "changed": "Password updated",
-  "firstLogin": "first sign-in"
+  "firstLogin": "first sign-in",
+  "business": "Business",
+  "bizFos": "Howlader",
+  "bizMf": "Ashar Alo"
 }

@@ -83,6 +83,9 @@
   --color-danger-bg: var(--danger-bg);
   --color-info: var(--info-fg);
   --color-info-bg: var(--info-bg);
+  --color-biz-mf-fg: var(--biz-mf-fg);
+  --color-biz-mf-bg: var(--biz-mf-bg);
+  --color-biz-mf-line: var(--biz-mf-line);
   --color-st-overdue: var(--st-overdue-fg);
   --color-st-overdue-bg: var(--st-overdue-bg);
   --color-st-due-today: var(--st-due-today-fg);

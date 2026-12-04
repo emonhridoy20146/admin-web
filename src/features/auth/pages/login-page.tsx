@@ -13,6 +13,8 @@ import { useUi } from '@/shared/lib/ui-store';
 import { formatMoney, formatNumber } from '@/shared/lib/format';
 import { BrandMark } from '../components/brand';
 import { login } from '../api/auth';
+import { getBizPreference, mfLogin, setBizPreference, type Biz } from '@/shared/auth/mf-session';
+import { Segmented } from '@/shared/ui/primitives';
 
 const DEMO = [
   { user: 'admin', role: 'super_admin' },
@@ -37,6 +39,8 @@ export function LoginPage() {
   const locale = useUi((s) => s.locale);
   const setUi = useUi((s) => s.set);
   const reason = sp.get('reason');
+  // Business choice (ADR-MF-002): Howlader (default) or Ashar Alo; remembered per browser as a preference, never a token.
+  const [biz, setBiz] = useState<Biz>(() => (sp.get('biz') === 'mf' ? 'mf' : getBizPreference()));
 
   // Already signed in (cookie still valid)? Go straight in.
   useEffect(() => {
@@ -53,6 +57,12 @@ export function LoginPage() {
     setBusy(true);
     setError(null);
     try {
+      if (biz === 'mf') {
+        await mfLogin(username, password);
+        router.replace(next === '/' ? '/mf/admin/users/' : next);
+        return;
+      }
+      setBizPreference('fos');
       const r = await login(username, password);
       // The panel keeps this browser's language (English by default, owner 2026-11-22). The server profile's `locale`
       // is the staff app's and notifications' language and is 'bn' for everyone, so it must not switch the panel.
@@ -85,6 +95,7 @@ export function LoginPage() {
           {reason && <p className="mt-5 rounded-md border border-warning/30 bg-warning-bg px-3 py-2.5 text-sm text-warning">{tc(reason === 'reused' ? 'session.reused' : 'session.expired')}</p>}
 
           <form onSubmit={submit} className="mt-7 space-y-4" noValidate>
+            <Segmented<Biz> label={t('business')} value={biz} onChange={setBiz} options={[{ value: 'fos', label: t('bizFos') }, { value: 'mf', label: t('bizMf') }]} />
             <Field label={t('username')} required>
               {(id) => <Input id={id} autoComplete="username" autoFocus value={username} onChange={(e) => setUsername(e.target.value)} inputMode="text" spellCheck={false} />}
             </Field>

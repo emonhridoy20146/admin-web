@@ -161,3 +161,5 @@ All answered in contract 1.3.0 (2026-11-15):
 4. `Deposit.userName` added and used (cash positions remain the fallback).
 5. Person names stay plain strings in v1 (changing would break clients). Accepted.
 6. "50 keys" was a miscount in the spec text; the catalog table (46 keys) is the source of truth. Closed.
+
+**2026-12-04 (contract 1.66.0):** Ashar Alo W1 done in code: MF session (exchange / MF login), `mf.*` gating, Microfinance section and badge, nine administration pages (FR-W-086, ADR-W42). Not yet exercised against a live staging API; Playwright journey for it is still to be written.

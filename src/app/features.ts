@@ -36,8 +36,10 @@ import { placesManifest } from '@/features/places';
 import { prospectsManifest } from '@/features/prospects';
 import { requestsManifest } from '@/features/requests';
 import { hrManifest } from '@/features/hr';
+import { mfSessionManifest } from '@/features/mf-session';
+import { mfAdminManifest } from '@/features/mf-admin';
 
-export const features: FeatureManifest[] = [authManifest, shellManifest, dashboardManifest, inboxManifest, requestsManifest, activityManifest, noticesManifest, customersManifest, prospectsManifest, tagsManifest, collectionsManifest, cashManifest, promisesManifest, visitsManifest, coworkManifest, tasksManifest, placesManifest, assignmentsManifest, locationManifest, handoversManifest, staffManifest, targetsManifest, hrManifest, attendanceManifest, reportsManifest, adminUsersManifest, adminDevicesManifest, adminRbacManifest, adminSettingsManifest, adminFlagsManifest, systemManifest, auditManifest];
+export const features: FeatureManifest[] = [authManifest, shellManifest, dashboardManifest, inboxManifest, requestsManifest, activityManifest, noticesManifest, customersManifest, prospectsManifest, tagsManifest, collectionsManifest, cashManifest, promisesManifest, visitsManifest, coworkManifest, tasksManifest, placesManifest, assignmentsManifest, locationManifest, handoversManifest, staffManifest, targetsManifest, hrManifest, attendanceManifest, reportsManifest, adminUsersManifest, adminDevicesManifest, adminRbacManifest, adminSettingsManifest, adminFlagsManifest, systemManifest, auditManifest, mfSessionManifest, mfAdminManifest];
 
 registerFeatures(features);
 

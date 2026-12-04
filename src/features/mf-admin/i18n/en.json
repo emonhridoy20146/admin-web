@@ -1,0 +1,170 @@
+{
+  "common": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "edit": "Edit",
+    "save": "Save",
+    "delete": "Delete",
+    "done": "Done"
+  },
+  "roles": {
+    "mf_super_admin": "Super admin",
+    "mf_area_manager": "Area manager",
+    "mf_branch_manager": "Branch manager",
+    "mf_field_staff": "Field staff",
+    "mf_viewer": "Viewer"
+  },
+  "nav": {
+    "branches": "Branches",
+    "users": "Users",
+    "permissions": "Permissions",
+    "devices": "Devices",
+    "settings": "Settings",
+    "calendar": "Holidays & shifts",
+    "flags": "Feature flags",
+    "audit": "Audit log",
+    "system": "System"
+  },
+  "branches": {
+    "title": "Branches",
+    "subtitle": "Ashar Alo branches. A code cannot change once users or numbers use it.",
+    "new": "New branch",
+    "edit": "Edit branch",
+    "code": "Code",
+    "name": "Name",
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English)",
+    "address": "Address",
+    "status": "Status",
+    "empty": "No branches yet.",
+    "codeLocked": "Locked: already used in numbers."
+  },
+  "users": {
+    "title": "Users",
+    "subtitle": "Ashar Alo staff. A user can work in more than one branch; the first branch is the home branch.",
+    "new": "New user",
+    "edit": "Edit user",
+    "name": "Name",
+    "phone": "Phone",
+    "employeeCode": "Employee code",
+    "role": "Role",
+    "allRoles": "All roles",
+    "allBranches": "All branches",
+    "branches": "Branches",
+    "firstIsHome": "(the first you tick is the home branch)",
+    "lastLogin": "Last login",
+    "status": "Status",
+    "empty": "No users.",
+    "linked": "linked to a Howlader user",
+    "linkedFos": "Linked Howlader user id",
+    "linkedFosHelp": "Super admin only. Lets that Howlader admin open Microfinance without a second login.",
+    "resetPassword": "Reset password",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "tempTitle": "Temporary password",
+    "tempBody": "Show this once. The user must change it at first login."
+  },
+  "permissions": {
+    "title": "Permissions",
+    "subtitle": "Defaults per role, and the effective permissions of one user with the source of each.",
+    "key": "Permission",
+    "pickUser": "User",
+    "matrixOnly": "Role defaults only",
+    "legend": "● granted by default · ○ not granted (can be overridden) · — never",
+    "effective": "Effective",
+    "allowed": "Allowed",
+    "denied": "Not allowed",
+    "allow": "Allow",
+    "deny": "Deny",
+    "overrideTitle": "Override {{key}} for this user",
+    "source": {
+      "role": "role default",
+      "branch": "branch override",
+      "user": "user override",
+      "neverFor": "never for this role"
+    }
+  },
+  "devices": {
+    "title": "Devices",
+    "subtitle": "A phone must be approved before its user can sign in (except roles that may use several phones).",
+    "model": "Phone",
+    "app": "App",
+    "lastSeen": "Last seen",
+    "status": "Status",
+    "empty": "No devices.",
+    "approve": "Approve",
+    "unbind": "Unbind",
+    "s": {
+      "pending": "Waiting for approval",
+      "approved": "Approved",
+      "unbound": "Unbound"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Every rule is a setting; each change is saved with a reason and written to the audit log.",
+    "save": "Save changes ({{count}})",
+    "confirmTitle": "Save these changes?"
+  },
+  "calendar": {
+    "title": "Holidays & shifts",
+    "subtitle": "Used for attendance and, if turned on, for loan schedules.",
+    "holidays": "Holidays",
+    "shifts": "Shifts",
+    "addHoliday": "Add holiday",
+    "addShift": "Add shift",
+    "date": "Date",
+    "name": "Name",
+    "start": "Start",
+    "end": "End",
+    "noHolidays": "No holidays.",
+    "noShifts": "No shifts."
+  },
+  "flags": {
+    "title": "Feature flags",
+    "subtitle": "Parts of Ashar Alo start off. Turn one on for everyone here.",
+    "on": "On",
+    "off": "Off",
+    "confirm": "Turn {{key}} {{state}}?",
+    "names": {
+      "mf.module.customers": "Customers, loans and pins",
+      "mf.module.collections": "Collections and receipts",
+      "mf.module.visits": "Visits and notes",
+      "mf.module.promises": "Promises",
+      "mf.module.attendance": "Duty and attendance",
+      "mf.module.location": "Location tracking",
+      "mf.module.notifications": "Notifications and notices",
+      "mf.module.reports": "Dashboard and reports",
+      "mf.module.inbox": "Needs attention",
+      "mf.module.cash": "Cash in hand"
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "subtitle": "Every change in Ashar Alo, tamper-evident (hash chain).",
+    "at": "When",
+    "action": "Action",
+    "entity": "Entity",
+    "from": "From",
+    "to": "To",
+    "change": "Change",
+    "diff": "Before / after",
+    "empty": "Nothing recorded."
+  },
+  "system": {
+    "title": "System",
+    "subtitle": "Health of the Ashar Alo database and jobs.",
+    "db": "Database",
+    "seq": "Change-feed position",
+    "jobs": "Jobs",
+    "job": "Job",
+    "lastRun": "Last run",
+    "status": "Status",
+    "failed": "Failed",
+    "noJobs": "No jobs have run yet.",
+    "counts": {
+      "users": "Users",
+      "branches": "Branches"
+    }
+  }
+}

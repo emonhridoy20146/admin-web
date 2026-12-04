@@ -7,6 +7,7 @@ import { ChevronDown, Lock, PanelLeftClose, PanelLeftOpen, PowerOff, WifiOff } f
 import * as D from '@radix-ui/react-dialog';
 import { cn } from '@/shared/lib/cn';
 import { useSession } from '@/shared/auth/session';
+import { bootMfOnly, ensureMfSession } from '@/shared/auth/mf-session';
 import { onForcedLogout, refreshSession, scheduleProactiveRefresh } from '@/shared/auth/refresh';
 import { featureForPath, navEntries, sectionForPath, type NavRoute, type NavSection } from '@/shared/feature/registry';
 import { useGate } from '@/shared/feature/useGate';
@@ -27,7 +28,7 @@ import { isFolded, lastTabHref, toggleFold, useBadgeSum, useRememberFilters } fr
 import { useBranchFlags, useErpFreshnessWatch, useMe } from '../api/queries';
 import { hardNavigate, loginUrl } from '@/shared/lib/hard-nav';
 
-const GROUPS: NavGroup[] = ['top', 'field', 'people', 'insights', 'admin'];
+const GROUPS: NavGroup[] = ['top', 'field', 'people', 'insights', 'business', 'admin'];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const status = useSession((s) => s.status);
@@ -37,11 +38,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (status === 'booting')
-      void refreshSession().then((ok) => {
-        if (!ok) hardNavigate(loginUrl({ next: pathname }));
-      });
+      // "আশার আলো" preference: the MF cookie restores an MF-only session before Howlader's refresh is tried (ADR-MF-002)
+      void bootMfOnly()
+        .catch(() => false)
+        .then((mfOnly) => (mfOnly ? true : refreshSession()))
+        .then((ok) => {
+          if (!ok) hardNavigate(loginUrl({ next: pathname }));
+        });
     else if (status === 'anonymous') hardNavigate(loginUrl({ next: pathname }));
   }, [status, pathname]);
+
+  // A Howlader admin with a linked MF account gets the MF session silently when the master flag is on (FR-MF-021).
+  const mfModule = useSession((s) => s.flags['module.microfinance'] === true);
+  useEffect(() => {
+    if (status === 'authenticated' && mfModule && !mustChange) void ensureMfSession();
+  }, [status, mfModule, mustChange]);
 
   useEffect(() => {
     if (status === 'authenticated' && mustChange) router.replace(`/change-password/?next=${encodeURIComponent(pathname)}`);

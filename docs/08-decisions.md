@@ -243,3 +243,9 @@ Only with `NEXT_PUBLIC_API_MOCK=1`: the MSW mock stores the signed-in demo user 
 - **Reason:** managers compare the panel with the office ERP, so numbers and identifiers must read the same; a collector the ERP does not know makes every collection of that person a conflict, so linking has to be easy before go-live.
 - **Alternatives rejected:** showing rolled lines (they look like paid installments of ৳0); typing ERP employee ids by hand only (error-prone, ids are not visible to managers); computing a FOS risk grade from the ERP snapshot (the ERP's number is shown as it is).
 
+## ADR-W42 — Microfinance (Ashar Alo) lives in this panel as a second session, one feature for its admin pages
+- **Decision (owner 2026-12-03, ashar-alo ADR-MF-015/002):** the Microfinance pages are part of this panel but use their own token (`aud: mf`), kept in memory, with a refresh cookie `mf_rt`. `mf.*` keys and `mf.module.*` flags are resolved from that session in `useGate`; Howlader keys stay Howlader's. The nine Administration pages are one feature (`mf-admin`) because they share the session, API layer and permission namespace.
+- **Reason:** one login for the owner who runs both businesses, no Howlader token ever reaches `/mf/*` (except the one exchange call) and no MF token reaches Howlader routes.
+- **Alternatives rejected:** a separate admin app (second deployment and login); merging MF permissions into the Howlader catalog (breaks "Howlader roles grant nothing in MF").
+- **Open:** the section lists only Administration for now (roadmap W1); customer, loan and collection pages come with MF-2 and MF-4.
+

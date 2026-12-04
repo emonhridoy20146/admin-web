@@ -4,7 +4,7 @@ import type { components } from '../api/schema';
 import type { Bounds } from '../map/geo';
 import type { MapMarker } from '../map/map-view';
 
-export type NavGroup = 'top' | 'field' | 'people' | 'insights' | 'admin';
+export type NavGroup = 'top' | 'field' | 'people' | 'insights' | 'business' | 'admin';
 
 export interface FeatureRoute {
   path: string;
