@@ -1,0 +1,72 @@
+{
+  "title": "Loans",
+  "subtitle": "All Ashar Alo loans in your branches",
+  "search": "Loan no.",
+  "status": "Status",
+  "allStatuses": "All statuses",
+  "s": {
+    "active": "Active",
+    "paid_off": "Paid off",
+    "closed": "Closed",
+    "written_off": "Written off",
+    "cancelled": "Cancelled"
+  },
+  "filters": {
+    "maturedUnpaid": "Matured, unpaid",
+    "dueToday": "Due today",
+    "overdue": "Overdue"
+  },
+  "cols": {
+    "loanNo": "Loan no.",
+    "customer": "Customer",
+    "maturity": "Maturity",
+    "receivable": "Receivable",
+    "paid": "Paid",
+    "outstanding": "Outstanding",
+    "arrears": "Arrears",
+    "status": "Status"
+  },
+  "empty": "No loans match.",
+  "maturedUnpaid": "Matured, unpaid",
+  "openCustomer": "Open customer",
+  "adjust": "Adjust",
+  "close": "Close loan",
+  "writeOff": "Write off",
+  "cancel": "Cancel loan",
+  "reopen": "Reopen loan",
+  "back": "Back",
+  "adjustHelp": "A minus amount lowers what the customer owes. This is saved with your name.",
+  "adjustConfirm": "Save {{amount}}",
+  "amountTaka": "Amount (taka, minus allowed)",
+  "amountHelp": "For example −500",
+  "kindLabel": "Kind",
+  "reason": "Reason",
+  "reasonHelp": "At least 10 characters",
+  "kind": {
+    "correction": "Correction",
+    "charge": "Charge",
+    "waiver": "Waiver",
+    "other": "Other"
+  },
+  "f": {
+    "receivable": "Receivable at entry",
+    "asOf": "As of",
+    "adjustments": "Adjustments",
+    "paid": "Paid",
+    "outstanding": "Outstanding",
+    "arrears": "Arrears",
+    "taken": "Taken on",
+    "maturity": "Maturity"
+  },
+  "advance": "Advance {{amount}}",
+  "schedule": "Instalments",
+  "adjustments": "Adjustments",
+  "noAdjustments": "No adjustments.",
+  "line": {
+    "paid": "Paid",
+    "partial": "Part paid",
+    "due": "Due",
+    "overdue": "Overdue",
+    "upcoming": "Upcoming"
+  }
+}

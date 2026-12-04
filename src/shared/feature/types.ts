@@ -21,6 +21,8 @@ export interface FeatureRoute {
   bell?: { icon: LucideIcon; label: string; order: number };
   /** hidden from nav (detail pages) */
   hidden?: boolean;
+  /** a sub-flag that must also be on (Microfinance: `mf.module.*`, read from the MF session); the feature `flag` still applies */
+  flag?: string;
 }
 
 /**

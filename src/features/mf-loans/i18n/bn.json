@@ -1,0 +1,72 @@
+{
+  "title": "ঋণ",
+  "subtitle": "আপনার শাখার সব আশার আলো ঋণ",
+  "search": "ঋণ নং",
+  "status": "অবস্থা",
+  "allStatuses": "সব অবস্থা",
+  "s": {
+    "active": "চালু",
+    "paid_off": "পরিশোধিত",
+    "closed": "বন্ধ",
+    "written_off": "অনাদায়ী ঘোষিত",
+    "cancelled": "বাতিল"
+  },
+  "filters": {
+    "maturedUnpaid": "মেয়াদোত্তীর্ণ বকেয়া",
+    "dueToday": "আজ কিস্তি",
+    "overdue": "বকেয়া"
+  },
+  "cols": {
+    "loanNo": "ঋণ নং",
+    "customer": "গ্রাহক",
+    "maturity": "মেয়াদ",
+    "receivable": "পাওনা",
+    "paid": "আদায়",
+    "outstanding": "বাকি",
+    "arrears": "বকেয়া",
+    "status": "অবস্থা"
+  },
+  "empty": "মিলেছে এমন কোনো ঋণ নেই।",
+  "maturedUnpaid": "মেয়াদোত্তীর্ণ বকেয়া",
+  "openCustomer": "গ্রাহক দেখুন",
+  "adjust": "সমন্বয়",
+  "close": "ঋণ বন্ধ করুন",
+  "writeOff": "অনাদায়ী ঘোষণা",
+  "cancel": "ঋণ বাতিল",
+  "reopen": "ঋণ আবার চালু করুন",
+  "back": "পিছনে",
+  "adjustHelp": "মাইনাস অঙ্ক গ্রাহকের পাওনা কমায়। আপনার নামে সংরক্ষিত হবে।",
+  "adjustConfirm": "{{amount}} সংরক্ষণ করুন",
+  "amountTaka": "টাকার অঙ্ক (মাইনাস চলবে)",
+  "amountHelp": "যেমন −৫০০",
+  "kindLabel": "ধরন",
+  "reason": "কারণ",
+  "reasonHelp": "কমপক্ষে ১০ অক্ষর",
+  "kind": {
+    "correction": "সংশোধন",
+    "charge": "চার্জ",
+    "waiver": "মাফ",
+    "other": "অন্য"
+  },
+  "f": {
+    "receivable": "শুরুর পাওনা",
+    "asOf": "তারিখ অনুযায়ী",
+    "adjustments": "সমন্বয়",
+    "paid": "আদায়",
+    "outstanding": "বাকি",
+    "arrears": "বকেয়া",
+    "taken": "ঋণ নেওয়া",
+    "maturity": "মেয়াদ"
+  },
+  "advance": "অগ্রিম {{amount}}",
+  "schedule": "কিস্তি",
+  "adjustments": "সমন্বয়",
+  "noAdjustments": "কোনো সমন্বয় নেই।",
+  "line": {
+    "paid": "পরিশোধিত",
+    "partial": "আংশিক",
+    "due": "আজ",
+    "overdue": "বকেয়া",
+    "upcoming": "আসছে"
+  }
+}
