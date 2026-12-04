@@ -1,4 +1,47 @@
 {
-  "dashboard": { "title": "Microfinance dashboard", "subtitle": "Today", "outstanding": "Outstanding", "collectedToday": "Collected today", "brokenPromises": "Broken promises", "pinsWaiting": "Pins waiting", "conflicts": "Collection conflicts", "loans": "Active loans" },
-  "reports": { "title": "Reports", "subtitle": "Portfolio and collections", "portfolio": "Portfolio", "collections": "Collections", "from": "From", "to": "To", "groupBy": "Group by", "total": "Total", "g": { "day": "Day", "staff": "Staff", "method": "Method" }, "cols": { "branch": "Branch", "loans": "Loans", "principal": "Principal", "outstanding": "Outstanding", "key": "Group", "count": "Receipts", "total": "Amount" } }
+  "dashboard": {
+    "title": "Microfinance dashboard",
+    "subtitle": "Today",
+    "outstanding": "Outstanding",
+    "collectedToday": "Collected today",
+    "brokenPromises": "Broken promises",
+    "pinsWaiting": "Pins waiting",
+    "conflicts": "Collection conflicts",
+    "loans": "Active loans"
+  },
+  "reports": {
+    "title": "Reports",
+    "subtitle": "Portfolio and collections",
+    "portfolio": "Portfolio",
+    "collections": "Collections",
+    "from": "From",
+    "to": "To",
+    "groupBy": "Group by",
+    "total": "Total",
+    "g": {
+      "day": "Day",
+      "staff": "Staff",
+      "method": "Method"
+    },
+    "cols": {
+      "branch": "Branch",
+      "loans": "Loans",
+      "principal": "Principal",
+      "outstanding": "Outstanding",
+      "key": "Group",
+      "count": "Receipts",
+      "total": "Amount"
+    }
+  },
+  "notices": {
+    "title": "Notices",
+    "subtitle": "Send a notice to your branch staff",
+    "titleField": "Title",
+    "bodyField": "Message",
+    "requireAck": "Ask staff to acknowledge",
+    "send": "Send to staff",
+    "confirm": "Send this notice to all staff of your branches?",
+    "ack": "Acknowledge",
+    "empty": "No notices yet."
+  }
 }

@@ -1,4 +1,4 @@
-import { BarChart3, LayoutDashboard } from 'lucide-react';
+import { BarChart3, LayoutDashboard, Megaphone } from 'lucide-react';
 import type { FeatureManifest } from '@/shared/feature/types';
 import bn from './i18n/bn.json';
 import en from './i18n/en.json';
@@ -10,8 +10,9 @@ export const mfReportsManifest: FeatureManifest = {
   routes: [
     { path: '/mf/dashboard', title: 'mf-reports:dashboard.title', permission: 'mf.report.view', navGroup: 'business', icon: LayoutDashboard, order: 1 },
     { path: '/mf/reports', title: 'mf-reports:reports.title', permission: 'mf.report.view', navGroup: 'business', icon: BarChart3, order: 14 },
+    { path: '/mf/notices', title: 'mf-reports:notices.title', permission: 'mf.notice.broadcast', navGroup: 'business', icon: Megaphone, order: 15 },
   ],
-  permissions: ['mf.report.view'],
+  permissions: ['mf.report.view', 'mf.notice.broadcast'],
   commands: [{ id: 'mf-reports.dashboard', title: 'mf-reports:dashboard.title', icon: LayoutDashboard, href: '/mf/dashboard/', permission: 'mf.report.view' }],
   messages: { bn, en },
 };
