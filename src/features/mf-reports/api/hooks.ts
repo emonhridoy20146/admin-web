@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { newIdempotencyKey } from '@/shared/api/client';
 import { mfApi, unwrapMf } from '@/shared/api/mf-client';
 
 const K = 'mf-reports';
@@ -22,3 +23,16 @@ export const usePortfolio = () =>
 
 export const useCollectionsReport = (p: { from: string; to: string; groupBy: string }) =>
   useQuery({ queryKey: [K, 'collections', p], queryFn: async () => (await unwrapMf(mfApi.GET('/mf/reports/collections', { params: { query: p as never } }))) as unknown as CollectionsReport });
+
+export interface Notice { id: string; title: { bn?: string; en?: string }; body: { bn?: string; en?: string }; requireAck: boolean; createdAt: string; acked?: boolean }
+export const useNotices = () =>
+  useQuery({ queryKey: [K, 'notices'], queryFn: async () => (await unwrapMf(mfApi.GET('/mf/notices', {}))) as unknown as { items: Notice[] } });
+
+export function useCreateNotice() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (b: { title: { bn: string; en?: string }; body: { bn: string; en?: string }; requireAck: boolean }) =>
+      unwrapMf(mfApi.POST('/mf/notices', { params: { header: { 'Idempotency-Key': newIdempotencyKey() } } as never, body: b as never })),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: [K, 'notices'] }); },
+  });
+}

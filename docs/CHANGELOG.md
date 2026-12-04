@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Ashar Alo notices page (roadmap W6, FR-MF-186)
+- Microfinance → Notices (`mf.notice.broadcast`): write a notice (Bangla title and message, optional "ask staff to acknowledge"), confirm, and send to the staff of your branches; list of notices. Part of the `mf-reports` feature. Not yet: per-notice recipient/ack view (the ack route is not in the contract yet), English text field.
 ### Added — Ashar Alo dashboard and reports (roadmap W6, first slice, FR-MF-200…202)
 - Feature `mf-reports`: Microfinance → Dashboard (outstanding, collected today, broken promises, pins waiting, collection conflicts, active loans; every tile opens the list it counts) and Reports (portfolio by branch, collections by day / staff / method for a date range). Gated by `mf.report.view` and the master flag (there is no sub-flag for reports). bn/en parity, manifest test.
 - Not in this PR: ageing, snapshots, collection sheet, staff performance, promises and me reports, exports, inbox, notices, search (their server routes are not built yet). Needs field-api #84 (overview field names).
