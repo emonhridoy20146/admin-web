@@ -81,7 +81,7 @@ Status (2026-11-17): ◐ brought forward on owner request: leave approvals (`/at
 - ☑ Day list: late minutes + Small / Big late badge, Half duty badge, late / big late / half duty filter in the link; month: small lates (n/3), big lates, half days, late deduction in 0.5 steps; dashboard half duty count → list; staff performance half days; Settings: three new late rules with help, deprecated `lateDaysPerAbsent` hidden (FR-W-076, ADR-W33). Unit, component and e2e (390 / 1440 px, axe) green.
 
 ## Status notes (2026-12-05, sidebar order and colours)
-- ☑ Sidebar: Microfinance closes the menu below Administration; per-section accent colours and a deeper Microfinance panel as admin-only tokens (design guide §2.4b); sections renamed Field & visits, Team, Administration (FR-MF-001). Unit (order, contrast) and e2e updated.
+- ☑ Sidebar: Microfinance closes the menu below Administration; one teal accent shared by all Howlader sections and a deeper navy Microfinance panel as admin-only tokens (design guide §2.4b); sections renamed Field & visits, Team, Administration (FR-MF-001). Unit (order, contrast) and e2e updated.
 
 ## Status notes (2026-11-27, sidebar submenus)
 - ☑ Sidebar sections fold open into submenus of their pages again (as dec58c6); the tab strip above pages is gone; fold state kept in the browser, the open page's section always unfolded; icon-only sidebar and phone menu covered (FR-W-075, ADR-W32). No contract change.

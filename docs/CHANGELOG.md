@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — sidebar: one colour for Howlader, one for Microfinance (FR-MF-001)
+- The sidebar has two colour schemes: every Howlader section (Overview to Administration) is teal, Microfinance stays the deep navy panel at the bottom. This replaces the per-section accents of #78 with one token pair `--nav-fg|bg` (light and dark; admin-only, design guide §2.4b). Nav order and the section names are unchanged.
 ### Changed — sidebar: Microfinance last, a colour for every section (FR-MF-001)
 - Microfinance (Ashar Alo) now closes the sidebar, below Administration. Every other section has its own accent colour on its heading, open page and submenu rule; Microfinance is a deeper blue panel with white text. New admin-only tokens `--nav-<section>-fg|bg` and `--nav-mf-*` for light and dark (design guide §2.4b; not mirrored in staff-app, which has no sidebar); contrast test added. Section names: "Field work" is "Field & visits", "Staff" is "Team", "Admin" is "Administration" (Bangla: মাঠ ও ভিজিট, কর্মী দল). No MF page changed; no contract change.
 ### Added — monthly attendance and corrections; toasts; no deactivating a super admin (FR-MF-164, FR-MF-031)
