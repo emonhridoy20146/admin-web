@@ -1,6 +1,13 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance member detail page is the Howlader customer page on Microfinance data (FR-MF-043, FR-MF-044, FR-MF-045, FR-MF-141)
+- `/mf/customers/view?id=…`: header with name, code, member no., branch, assignee, status and the pay-state badge (map-pin glyph + words, pay-state colours); a figures strip with the official outstanding (tinted by pay state), arrears (red with icon when owed), next due and active loans; quick actions (call, open loan, receipts, pin). Tabs: Overview (details, guarantor, NID masked unless `mf.customer.nid.view`, photo, note, phone numbers with add/remove, assign, edit), Loans (each loan with principal, receivable, paid, outstanding, arrears, next due, plan and its instalment schedule, link to adjust), Collections, Visits and notes, Promises (grouped into follow-up chains with status), Pin and location (map, set/move/delete pin, pin proposals with status and approve/reject, pin history), Timeline (sentences, never JSON or ids) and Changes (field, before → after, who, when). The tab is in the URL (`?tab=`).
+- Statement: CSV download (loans and receipts, no phone or NID) and print/PDF. Guarantor phone is masked outside the phone card.
+- Close customer is a red destructive button; its dialog keeps the reason and now asks for the member code to be typed (button stays off, inline message when it differs). Reopen is a green-outlined button. Shared `ReasonDialog` gained an optional `typeToConfirm`.
+- Mock API (`src/test/mocks/mf.ts`): members have loans with schedules, receipts, visits, notes, promise chains, pin proposals and history; close, reopen, edit, phones, assignee and pin calls work.
+- Test: `e2e/journeys/mf-customer-detail.spec.ts` (desktop and 390 px); the page and its tabs are in the accessibility check.
+
 ### Added — Microfinance tracking board (FR-MF-173)
 - `/mf/tracking`: who is on duty, who has GPS off or went silent, last point and place, with the same filters as the Howlader board, on Microfinance data. The Howlader page code with the data source swapped; phone permission / battery / app version are not shown (the Microfinance server does not receive them).
 
