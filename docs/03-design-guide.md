@@ -226,7 +226,9 @@ The sidebar has **8 Howlader sections and 6 Microfinance sections**; a multi-pag
 - **Every row** (plain item and section heading): h 40 (44 on touch), radius 8, 20 px icon + 14 px medium label, `sidebar.fg`; hover `sidebar.hover`; visible focus outline (`focus-ring`, inset).
 - **Section heading:** a `button` (`aria-expanded`, `aria-controls`) + chevron (rotated −90° when folded); the heading holding the open page has an accent icon. Folded, it shows the section's count pill (sum of `badgeFrom`).
 - **Submenu items:** h 36 (44 on touch), text only (the heading carries the icon), aligned under the heading label behind a 1 px `sidebar.line` guide; the open page = `sidebar.active.bg` pill, semibold `sidebar.active.fg`, `aria-current="page"`. The list is named "<section> pages".
-- The section holding the open page (also on pages below it: customer detail, place move requests) is always unfolded; fold state is a preference in `fos.ui.navClosed`.
+- The section holding the open page (also on pages below it: customer detail, place move requests) is always unfolded and scrolled into view. The other business's sections (Howlader's on a `/mf` page, Microfinance's elsewhere) start folded; fold state is a preference in `fos.ui.navClosed` / `navOpen`.
+- **Counts:** one neutral tonal pill (`sidebar.line` bg, `sidebar.fg` text, 12/600), capped at "99+". A count is not an alarm, so no red.
+- **On Microfinance pages** the sidebar brand reads "Ashar Alo · Microfinance" (a neutral tile on `sidebar.mf.bg`), the header hides the Howlader ERP chip/dot, and the search hint is "Go to a page or command…" (`mf-session:brandName|brandTagline|searchHint`).
 - **Icon-only sidebar** (collapsed, or the 64 px rail below `lg`): no headings; every page an icon with a tooltip, sections separated by a rule. **Phone menu:** the same submenus.
 - A page shows only with its module flag on and its permission held; a section without visible pages is hidden; a section with one visible page is a plain item. Links reopen a page with the filters it was left with (memory only).
 - No tab strip above the page (removed 2026-11-27).

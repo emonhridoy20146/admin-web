@@ -14,7 +14,7 @@ async function openMenuAndGo(page: import('@playwright/test').Page, name: string
   await page.getByRole('button', { name: shellBn.openMenu }).click();
   const menu = page.getByRole('dialog');
   if (section) await unfold(menu, section);
-  await (section ? submenu(menu, section) : menu).getByRole('link', { name: new RegExp(`^${name}( [০-৯0-9,]+)?$`) }).first().click();
+  await (section ? submenu(menu, section) : menu).getByRole('link', { name: new RegExp(`^${name}( [০-৯0-9,]+\\+?)?$`) }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 }
 
