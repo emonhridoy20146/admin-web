@@ -23,8 +23,8 @@ test('Microfinance notices on a phone: cards, drawer, composer', async ({ page }
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: n.new }).click();
   await expect(page.getByRole('dialog').getByTestId('recipient-count')).toBeVisible();
-  const box = await page.getByRole('button', { name: n.compose.next }).boundingBox();
-  expect(box!.height).toBeGreaterThan(43.5);
+  // measured with a poll: the dialog fades in, and the first box can be taken mid-transition
+  await expect.poll(async () => (await page.getByRole('button', { name: n.compose.next }).boundingBox())?.height ?? 0).toBeGreaterThan(43.5);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await shot(page, 'm-composer');
 });
