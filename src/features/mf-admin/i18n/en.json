@@ -102,9 +102,411 @@
   },
   "settings": {
     "title": "Settings",
-    "subtitle": "Every rule is a setting; each change is saved with a reason and written to the audit log.",
-    "save": "Save changes ({{count}})",
-    "confirmTitle": "Save these changes?"
+    "subtitle": "Rules for how Ashar Alo works. Each setting is saved on its own, with a reason, and written to the audit log.",
+    "search": "Search settings",
+    "searchPlaceholder": "Search by name or what it does",
+    "changedOnly": "Only changed from default",
+    "noMatch": "No setting matches \"{{q}}\".",
+    "clear": "Clear search",
+    "scope": {
+      "label": "Applies to",
+      "all": "All branches (organisation)",
+      "allNote": "The value every branch uses unless it has its own.",
+      "branchNote": "Showing {{name}}. Only settings a branch may override are listed; the others are set for the whole organisation.",
+      "branchEmpty": "This branch has no override. It uses the organisation value."
+    },
+    "nav": "Setting groups",
+    "count": "{{n}} settings",
+    "state": {
+      "default": "Default",
+      "changed": "Changed",
+      "override": "Branch override",
+      "inherited": "Uses organisation value",
+      "unsaved": "Unsaved",
+      "branchable": "Branch can differ",
+      "orgOnly": "Whole organisation",
+      "overrides": "{{n}} with branch override"
+    },
+    "meta": {
+      "default": "Default: {{v}}",
+      "current": "Saved: {{v}}",
+      "org": "Organisation: {{v}}",
+      "overrides": "Own value in: {{names}}"
+    },
+    "actions": {
+      "save": "Save",
+      "saveBranch": "Save for {{name}}",
+      "discard": "Undo edit",
+      "reset": "Reset to default",
+      "useOrg": "Use organisation value"
+    },
+    "dialog": {
+      "saveTitle": "Save \"{{name}}\"?",
+      "saveTitleBranch": "Save \"{{name}}\" for {{branch}}?",
+      "resetTitle": "Reset \"{{name}}\" to the default?",
+      "resetTitleBranch": "Reset \"{{name}}\" for {{branch}}?",
+      "useOrgTitle": "Use the organisation value for {{branch}}?",
+      "confirm": "Save",
+      "confirmReset": "Reset",
+      "from": "From",
+      "to": "To",
+      "stale": "Someone else changed the settings. The page has the latest values now; check and save again."
+    },
+    "toast": {
+      "saved": "\"{{name}}\" saved",
+      "reset": "\"{{name}}\" reset to default",
+      "savedBranch": "\"{{name}}\" saved for {{branch}}"
+    },
+    "unknownTitle": "Other settings",
+    "unknownDesc": "Set by the server and not editable here.",
+    "empty": "Off",
+    "none": "None",
+    "yes": "On",
+    "no": "Off",
+    "unitMin": "minutes",
+    "on": "On",
+    "off": "Off",
+    "notSet": "Not set",
+    "units": {
+      "min": "min",
+      "m": "m",
+      "days": "days",
+      "months": "months",
+      "sec": "sec",
+      "taka": "৳"
+    },
+    "hhmm": "hh:mm",
+    "from": "From",
+    "to": "To",
+    "shift": {
+      "start": "Duty starts",
+      "end": "Duty ends",
+      "weeklyOff": "Weekly off days",
+      "lateGraceMin": "Late grace",
+      "breakLimitMin": "Break limit per day"
+    },
+    "sampling": {
+      "fastSec": "While moving",
+      "slowSec": "While moving slowly",
+      "stillSec": "While still",
+      "distanceFilterM": "Smallest move kept",
+      "maxAccuracyM": "Worst accuracy kept"
+    },
+    "days": {
+      "sun": "Sun",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat"
+    },
+    "daysLong": {
+      "sun": "Sunday",
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday"
+    },
+    "opt": {
+      "branch": "Whole branch",
+      "assigned": "Only assigned members",
+      "when_missing": "Only when the member has none",
+      "always": "Always",
+      "accept_flag": "Accept and flag for review",
+      "warn_block": "Warn and block",
+      "cash": "Cash",
+      "bkash": "bKash",
+      "nagad": "Nagad",
+      "rocket": "Rocket",
+      "bank_transfer": "Bank transfer",
+      "paid": "Paid",
+      "promised": "Promised",
+      "not_home": "Not at home",
+      "refused": "Refused",
+      "other": "Other",
+      "work_in": "Work in",
+      "work_out": "Work out",
+      "break_start": "Break start",
+      "break_end": "Break end"
+    },
+    "err": {
+      "required": "Enter a value.",
+      "whole": "Enter a whole number.",
+      "range": "Enter a number from {{min}} to {{max}}.",
+      "money": "Enter an amount in taka, up to 2 decimals.",
+      "long": "At most {{max}} characters.",
+      "prefix": "1 to 8 letters, digits or dashes.",
+      "pattern": "Must contain a serial token such as {SEQ5}.",
+      "time": "Enter a time like 09:00.",
+      "version": "Use three numbers like 1.2.3.",
+      "atLeastOne": "Pick at least one.",
+      "sameTime": "The two times must differ.",
+      "endAfterStart": "Must be after the start time.",
+      "notBelow": "Must not be less than the step before it.",
+      "pick": "Pick one."
+    },
+    "groups": {
+      "org": {
+        "title": "Organisation",
+        "desc": "Name, registration and contact shown on receipts and in the app."
+      },
+      "customers": {
+        "title": "Members",
+        "desc": "Who sees which member, and what is needed to add one."
+      },
+      "loans": {
+        "title": "Loans",
+        "desc": "Limits and numbering of loans and their schedules."
+      },
+      "collections": {
+        "title": "Collections",
+        "desc": "How money is recorded, receipted and checked."
+      },
+      "visits": {
+        "title": "Visits",
+        "desc": "What staff record when they visit a member."
+      },
+      "promises": {
+        "title": "Promises to pay",
+        "desc": "How far ahead a member may promise and when staff are reminded."
+      },
+      "attendance": {
+        "title": "Attendance",
+        "desc": "Duty hours, selfies and when a day is closed."
+      },
+      "location": {
+        "title": "Location & tracking",
+        "desc": "Location is recorded only while staff are on duty. These rules set how often and what raises an alert."
+      },
+      "security": {
+        "title": "Security & devices",
+        "desc": "Who may link logins and use more than one phone."
+      },
+      "notifications": {
+        "title": "Notifications",
+        "desc": "When the app stays quiet."
+      },
+      "reports": {
+        "title": "Reports",
+        "desc": "What staff may see on dashboards."
+      },
+      "app": {
+        "title": "App & data",
+        "desc": "Minimum app version, screen protection and how long photos are kept."
+      }
+    },
+    "f": {
+      "org": {
+        "nameBn": {
+          "label": "Organisation name (Bangla)",
+          "help": "The full Bangla name printed on receipts and shown in the app."
+        },
+        "nameEn": {
+          "label": "Organisation name (English)",
+          "help": "The full English name used on reports and exports."
+        },
+        "registrationNo": {
+          "label": "Registration number",
+          "help": "The cooperative registration number. Optional; shown on printed reports."
+        },
+        "hotline": {
+          "label": "Hotline number",
+          "help": "The number members and staff are told to call. Shown in the app."
+        }
+      },
+      "customers": {
+        "staffVisibility": {
+          "label": "Which members field staff see",
+          "help": "Whole branch: every member of the branch. Assigned only: just the members assigned to that staff member."
+        },
+        "nidMask": {
+          "label": "Hide the National ID number",
+          "help": "On: only the last 4 digits show unless the person may see the full number."
+        },
+        "nidRequired": {
+          "label": "National ID required",
+          "help": "On: a member cannot be added without a National ID number."
+        },
+        "photoEnabled": {
+          "label": "Member photo",
+          "help": "On: staff can take a photo of a member in the app."
+        },
+        "staffPinApproval": {
+          "label": "When a staff pin needs approval",
+          "help": "Only when missing: a member without a map pin gets one without approval. Always: every staff-proposed pin is approved by a manager."
+        },
+        "pinMaxAccuracyM": {
+          "label": "Pin accuracy limit",
+          "help": "A pin proposed with a GPS accuracy worse than this is refused."
+        }
+      },
+      "loans": {
+        "maxActivePerCustomer": {
+          "label": "Active loans per member",
+          "help": "The most loans one member can have open at the same time."
+        },
+        "skipHolidays": {
+          "label": "Skip holidays in schedules",
+          "help": "On: instalment dates that fall on a holiday move to the next working day."
+        },
+        "numberFormat": {
+          "label": "Loan number format",
+          "help": "Tokens: {BRANCH} branch code, {YY} year, {SEQ5} a 5-digit serial. Example: GLC-26-00012."
+        },
+        "instalmentPlanEnabled": {
+          "label": "Instalment plan",
+          "help": "On: staff and managers can see and edit the instalment plan of a loan."
+        },
+        "maturedGraceDays": {
+          "label": "Grace after the last instalment",
+          "help": "Days after the final due date before a loan counts as matured and overdue."
+        }
+      },
+      "collections": {
+        "verification": {
+          "label": "Verify collections",
+          "help": "On: a collection is checked by a manager before it is final."
+        },
+        "methods": {
+          "label": "Payment methods",
+          "help": "The ways a member can pay that staff may pick when recording a collection."
+        },
+        "receiptPrefix": {
+          "label": "Receipt number prefix",
+          "help": "Letters at the start of every receipt number. 1 to 8 letters, digits or dashes."
+        },
+        "overpayMode": {
+          "label": "Payment above what is due",
+          "help": "Accept and flag: taken and marked for review. Warn and block: the app stops it."
+        },
+        "photoRequiredAbovePoisha": {
+          "label": "Photo required above",
+          "help": "A collection of more than this amount needs a photo. 0 means never."
+        },
+        "largeAmountWarnPoisha": {
+          "label": "Large amount warning",
+          "help": "The app asks staff to confirm a collection above this amount."
+        },
+        "staffVoidMinutes": {
+          "label": "Staff can cancel within",
+          "help": "How long after recording a staff member may cancel their own collection. 0 means they cannot."
+        }
+      },
+      "visits": {
+        "outcomes": {
+          "label": "Visit outcomes",
+          "help": "The results staff can pick when they finish a visit."
+        }
+      },
+      "promises": {
+        "maxDaysAhead": {
+          "label": "Furthest promise date",
+          "help": "How many days ahead a member may promise to pay."
+        },
+        "graceDays": {
+          "label": "Grace before a promise counts as broken",
+          "help": "Days after the promised date before it is marked broken."
+        },
+        "reminderTime": {
+          "label": "Promise reminder time",
+          "help": "The time of day staff are reminded about promises due that day."
+        }
+      },
+      "attendance": {
+        "defaultShift": {
+          "label": "Default duty shift",
+          "help": "Working hours for everyone without their own shift: start and end time, weekly off days, late grace and break limit."
+        },
+        "selfieEvents": {
+          "label": "Selfie required at",
+          "help": "Staff must take a selfie at these moments."
+        },
+        "autoCloseAfterMin": {
+          "label": "Close an open day after",
+          "help": "If staff forget to work out, the day is closed this long after the shift ends. 0 turns it off."
+        },
+        "workInGeofenceM": {
+          "label": "Work-in distance from branch",
+          "help": "Staff must be within this distance of the branch to start work. 0 means no limit."
+        }
+      },
+      "geofenceRadiusM": {
+        "label": "Visit distance from member",
+        "help": "How close to the member a visit or collection must be recorded."
+      },
+      "location": {
+        "sampling": {
+          "label": "How often positions are recorded",
+          "help": "Seconds between positions while moving, slow and still, plus the smallest move and the worst accuracy kept."
+        },
+        "trackDuringBreak": {
+          "label": "Track during breaks",
+          "help": "On: positions are also recorded while staff are on a break. Off: tracking pauses."
+        },
+        "retentionDays": {
+          "label": "Keep route history for",
+          "help": "Positions older than this are deleted."
+        }
+      },
+      "tracking": {
+        "requireLocationForActions": {
+          "label": "Location needed for actions",
+          "help": "On: staff cannot record a collection or visit while their location is off."
+        },
+        "gpsOffAlertMin": {
+          "label": "Alert when GPS is off for",
+          "help": "The manager is alerted when a staff member on duty has GPS off this long."
+        },
+        "silentAlertMin": {
+          "label": "Alert when no signal for",
+          "help": "The manager is alerted when a staff member on duty sends no position for this long."
+        }
+      },
+      "auth": {
+        "linkableRoles": {
+          "label": "Roles that may link to a Howlader login",
+          "help": "Office roles that can be linked so one person signs in to both businesses."
+        }
+      },
+      "devices": {
+        "multiDeviceRoles": {
+          "label": "Roles that may use several phones",
+          "help": "Everyone else is limited to one approved phone."
+        }
+      },
+      "notifications": {
+        "quietHours": {
+          "label": "Quiet hours",
+          "help": "Between these times the app sends no notification sounds. Can run past midnight."
+        }
+      },
+      "reports": {
+        "leaderboardVisibleToStaff": {
+          "label": "Show the leaderboard to staff",
+          "help": "On: field staff can see the ranking of staff in their branch."
+        }
+      },
+      "app": {
+        "minVersion": {
+          "label": "Oldest app version allowed",
+          "help": "Phones with an older version are asked to update before they can continue. Format 1.2.3."
+        },
+        "flagSecureMoneyScreens": {
+          "label": "Block screenshots on money screens",
+          "help": "On: the app does not allow screenshots or screen recording of amounts."
+        }
+      },
+      "media": {
+        "retentionMonths": {
+          "label": "Keep photos for",
+          "help": "Photos older than this can be deleted."
+        }
+      }
+    },
+    "summary": "{{n}} settings shown, {{changed}} changed from default"
   },
   "calendar": {
     "title": "Holidays & shifts",

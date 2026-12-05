@@ -141,6 +141,43 @@ const PLACES: Record<string, unknown>[] = [
   { id: 'hw:2', name: 'বাউফল বাস স্ট্যান্ড', icon: 'bus_stop', source: 'howlader', location: { lat: 22.3655, lng: 90.441 }, version: 1 },
 ];
 
+// ---- settings: one value of every type in field-api's catalog (string, bool, int, enum, list, json), some changed and some per branch
+type SType = 'string' | 'bool' | 'int' | 'enum' | 'list' | 'json';
+const SHIFT0 = { start: '09:00', end: '17:00', weeklyOff: ['fri'], lateGraceMin: 15, breakLimitMin: 60 };
+// key, type, default, enum, branch-overridable (mirrors field-api microfinance/catalog.ts)
+const SETTINGS: { key: string; type: SType; default: unknown; enum?: string[]; branch?: boolean }[] = ([
+  ['mf.org.nameBn', 'string', 'আশার আলো সার্বিক গ্রাম উন্নয়ন সমবায় সমিতি লিঃ'], ['mf.org.nameEn', 'string', 'Ashar Alo Sarbik Gram Unnayan Samabay Samity Ltd.'], ['mf.org.registrationNo', 'string', ''], ['mf.org.hotline', 'string', ''],
+  ['mf.customers.staffVisibility', 'enum', 'branch', ['branch', 'assigned'], true], ['mf.customers.nidMask', 'bool', true], ['mf.customers.nidRequired', 'bool', true], ['mf.customers.photoEnabled', 'bool', false],
+  ['mf.customers.staffPinApproval', 'enum', 'when_missing', ['when_missing', 'always'], true], ['mf.customers.pinMaxAccuracyM', 'int', 30],
+  ['mf.loans.maxActivePerCustomer', 'int', 1], ['mf.loans.skipHolidays', 'bool', false], ['mf.loans.numberFormat', 'string', '{BRANCH}-{YY}-{SEQ5}'], ['mf.loans.instalmentPlanEnabled', 'bool', true], ['mf.loans.maturedGraceDays', 'int', 0],
+  ['mf.collections.verification', 'bool', false], ['mf.collections.methods', 'list', ['cash', 'bkash', 'nagad', 'rocket', 'bank_transfer']], ['mf.collections.receiptPrefix', 'string', 'AA'], ['mf.collections.overpayMode', 'enum', 'accept_flag', ['accept_flag', 'warn_block']],
+  ['mf.collections.photoRequiredAbovePoisha', 'int', 0, undefined, true], ['mf.collections.largeAmountWarnPoisha', 'int', 5000000, undefined, true], ['mf.collections.staffVoidMinutes', 'int', 0],
+  ['mf.visits.outcomes', 'list', ['paid', 'promised', 'not_home', 'refused', 'other']], ['mf.promises.maxDaysAhead', 'int', 60], ['mf.promises.graceDays', 'int', 0], ['mf.promises.reminderTime', 'string', '09:00'],
+  ['mf.attendance.defaultShift', 'json', SHIFT0, undefined, true], ['mf.attendance.selfieEvents', 'list', ['work_in', 'work_out']], ['mf.attendance.autoCloseAfterMin', 'int', 180], ['mf.attendance.workInGeofenceM', 'int', 0, undefined, true],
+  ['mf.geofenceRadiusM', 'int', 300], ['mf.location.sampling', 'json', {}], ['mf.location.trackDuringBreak', 'bool', false], ['mf.location.retentionDays', 'int', 90],
+  ['mf.tracking.requireLocationForActions', 'bool', true], ['mf.tracking.gpsOffAlertMin', 'int', 5], ['mf.tracking.silentAlertMin', 'int', 15],
+  ['mf.auth.linkableRoles', 'list', ['mf_super_admin', 'mf_area_manager', 'mf_viewer']], ['mf.devices.multiDeviceRoles', 'list', ['mf_super_admin']],
+  ['mf.notifications.quietHours', 'string', '21:00-08:00'], ['mf.reports.leaderboardVisibleToStaff', 'bool', false, undefined, true],
+  ['mf.app.minVersion', 'string', '0.1.0'], ['mf.app.flagSecureMoneyScreens', 'bool', true], ['mf.media.retentionMonths', 'int', 12],
+] as [string, SType, unknown, string[]?, boolean?][]).map(([key, type, def, en, branch]) => ({ key, type, default: def, enum: en, branch }));
+const settingValues: Record<string, unknown> = Object.fromEntries(SETTINGS.map((d) => [d.key, d.default]));
+Object.assign(settingValues, { 'mf.org.hotline': '09611000000', 'mf.collections.methods': ['cash', 'bkash', 'nagad'], 'mf.attendance.defaultShift': { start: '09:00', end: '17:00', weeklyOff: ['fri'], lateGraceMin: 10, breakLimitMin: 60 }, 'mf.geofenceRadiusM': 250 });
+const settingOverrides: { branchId: string; key: string; value: unknown }[] = [
+  { branchId: 'b2', key: 'mf.attendance.defaultShift', value: { start: '10:00', end: '18:00', weeklyOff: ['fri', 'sat'], lateGraceMin: 20, breakLimitMin: 45 } },
+  { branchId: 'b3', key: 'mf.customers.staffVisibility', value: 'assigned' },
+];
+let settingsVersion = 1;
+const settingsBody = () => ({ values: settingValues, branchOverrides: settingOverrides, version: settingsVersion });
+function settingProblem(key: string, branchId: string | null, v: unknown): Response | null {
+  const d = SETTINGS.find((x) => x.key === key);
+  const bad = (m: string) => HttpResponse.json({ code: 'VALIDATION_FAILED', status: 400, title: 'Validation failed', details: { fields: [{ path: key, message: m }] } }, { status: 400 });
+  if (!d) return bad('unknown setting');
+  if (branchId && !d.branch) return bad('not overridable per branch');
+  const type = d.type;
+  const ok = type === 'string' ? typeof v === 'string' : type === 'bool' ? typeof v === 'boolean' : type === 'int' ? Number.isInteger(v) && (v as number) >= 0 : type === 'enum' ? typeof v === 'string' && d.enum?.includes(v) === true : type === 'list' ? Array.isArray(v) && v.every((x) => typeof x === 'string') : v !== null && typeof v === 'object';
+  return ok ? null : bad(`expected ${type}`);
+}
+
 export const mfHandlers = [
   http.get(`${BASE}/location/latest`, () => HttpResponse.json({ items: ON_DUTY })),
   http.get(`${BASE}/location/history`, ({ request }) => HttpResponse.json(dayTrack(new URL(request.url).searchParams.get('userId') ?? ''))),
@@ -174,6 +211,21 @@ export const mfHandlers = [
   http.get(`${BASE}/auth/me`, () => HttpResponse.json(ME)),
   http.post(`${BASE}/auth/logout`, () => new HttpResponse(null, { status: 204 })),
 
+  http.get(`${BASE}/settings`, () => HttpResponse.json(settingsBody())),
+  http.patch(`${BASE}/settings`, async ({ request }) => {
+    const b = (await request.json()) as { values?: Record<string, unknown>; branchOverrides?: { branchId: string; key: string; value: unknown }[]; reason?: string };
+    const ifMatch = request.headers.get('If-Match');
+    if (ifMatch && ifMatch !== `W/"${settingsVersion}"`) return problem(412, 'PRECONDITION_FAILED', 'Settings changed');
+    for (const [k, v] of Object.entries(b.values ?? {})) { const e = settingProblem(k, null, v); if (e) return e; }
+    for (const o of b.branchOverrides ?? []) { const e = settingProblem(o.key, o.branchId, o.value); if (e) return e; }
+    for (const [k, v] of Object.entries(b.values ?? {})) settingValues[k] = v;
+    for (const o of b.branchOverrides ?? []) {
+      const i = settingOverrides.findIndex((x) => x.branchId === o.branchId && x.key === o.key);
+      if (i >= 0) settingOverrides[i] = o; else settingOverrides.push(o);
+    }
+    settingsVersion += 1;
+    return HttpResponse.json(settingsBody());
+  }),
   http.get(`${BASE}/branches`, () => HttpResponse.json({ items: BRANCHES })),
   http.get(`${BASE}/users`, async ({ request }) => {
     await delay(80);
