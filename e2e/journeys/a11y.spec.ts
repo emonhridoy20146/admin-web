@@ -23,6 +23,8 @@ for (const [i, pages] of CHUNKS.entries()) test(`main pages have no serious axe 
   const found: string[] = [];
   for (const path of pages) {
     // client-side navigation keeps the session; reloads restore it from the mock session too
+    // the Microfinance pages need the master flag, which the shared mock keeps off (Howlader pages are checked without it)
+    await page.evaluate((on) => (on ? localStorage.setItem('fos-mock-mf', '1') : localStorage.removeItem('fos-mock-mf')), path.startsWith('/mf/'));
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.waitForLoadState('networkidle');
