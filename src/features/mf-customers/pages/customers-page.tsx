@@ -85,7 +85,11 @@ function Inner() {
   const [exporting, setExporting] = useState(false);
 
   const open = (id: string) => router.push(`/mf/customers/view/?id=${id}`);
-  const mapHref = `/mf/customers/map/${url.params.toString() ? `?${url.params.toString()}` : ''}`;
+  // the map reads the pay chips and the branch (its `branch` key); the other filters do not apply to pins
+  const mapQs = new URLSearchParams();
+  if (pay.length) mapQs.set('pay', pay.join(','));
+  if (branchId) mapQs.set('branch', branchId);
+  const mapHref = `/mf/customers/map/${mapQs.toString() ? `?${mapQs.toString()}` : ''}`;
 
   const doExport = async () => {
     setExporting(true);

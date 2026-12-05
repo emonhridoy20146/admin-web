@@ -55,7 +55,7 @@ test.describe('MF member list (desktop)', () => {
     const href = await page.getByRole('link', { name: bn.list.map }).getAttribute('href');
     expect(href).toContain('/mf/customers/map/');
     expect(href).toContain('pay=missedMany');
-    expect(href).toContain('br=');
+    expect(href).toContain('branch=');
     await shot(page, 'customers-filtered-d');
     // reload keeps the state
     await page.reload();
