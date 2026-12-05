@@ -8,6 +8,8 @@
 - The mock API serves realistic notices (priorities, audiences, read counts); test `e2e/journeys/mf-notices.spec.ts` (+ `mf-notices.mobile.spec.ts`), both listed pages are in the accessibility check.
 - Needs field-api (not changed here): sent-by name, read counts and the office list on `GET /mf/notices`, `priority`, `expiresAt`, and `userIds` on `POST /mf/notices`. "Specific staff" is offered only in the mock until the server accepts `userIds`.
 
+### Changed — Microfinance member map (FR-MF-052)
+- The member map now has the Howlader map's layout on Microfinance data: colour chips with counts that filter the map and the list, the people in view listed beside it (worst colour first, then the biggest balance), branch markers, a branch picker, full screen, the map's place kept in the link, and a switch for places. Pins and data stay Microfinance only; no Howlader customer appears.
 ### Added — Microfinance tracking board (FR-MF-173)
 - `/mf/tracking`: who is on duty, who has GPS off or went silent, last point and place, with the same filters as the Howlader board, on Microfinance data. The Howlader page code with the data source swapped; phone permission / battery / app version are not shown (the Microfinance server does not receive them).
 
