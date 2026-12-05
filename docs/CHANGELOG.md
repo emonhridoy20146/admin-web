@@ -7,6 +7,8 @@
 - The contract has no customer name on a collection and no search, so the page looks the customer up (cached) and searches the rows on the page; counts, average and the staff view use up to 2,000 rows of the period (a note shows when a period is larger; then the staff and day tables come from the server report with count and total only). Follow-up for field-api: embed `customer {id,name,code}` in `MfCollection`.
 - Mock API: collections with 8 collectors, five methods, all statuses and flags, `totals.byCollector`, receipt, void, resolve, conflicts and the collections report. Test: `e2e/journeys/mf-collections.spec.ts`, unit tests for the maths; both views are in the accessibility check.
 
+### Changed — sidebar: a soft tint behind Microfinance (FR-MF-001)
+- Owner follow-up 2026-12-05: the Microfinance block (its label and items) sits on one very soft green tint panel with a thin ring, in the wide sidebar, the icon rail and the phone menu, so it reads as its own area. The open page keeps the blue pill. New admin-only tokens `--sidebar-mf-bg|line` (light `#EEF6F0` / `#D6EADC`, dark `#121D18` / `#1C3327`); contrast test extended (AA).
 ### Changed — Microfinance member map (FR-MF-052)
 - The member map now has the Howlader map's layout on Microfinance data: colour chips with counts that filter the map and the list, the people in view listed beside it (worst colour first, then the biggest balance), branch markers, a branch picker, full screen, the map's place kept in the link, and a switch for places. Pins and data stay Microfinance only; no Howlader customer appears.
 ### Added — Microfinance tracking board (FR-MF-173)
