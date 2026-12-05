@@ -10,6 +10,14 @@ const K = 'mf-attendance';
 export const useDays = (date: string) =>
   useQuery({ queryKey: [K, 'days', date], queryFn: () => unwrapMf(mfApi.GET('/mf/attendance/days', { params: { query: { date } as never } })) });
 
+/** id → name and code of the MF staff, so the pages show a person and not an id. Same keys as Microfinance → Users (`mf.user.view`). */
+export function useStaffNames() {
+  const q = useQuery({ queryKey: [K, 'staff-names'], staleTime: 60_000, queryFn: () => unwrapMf(mfApi.GET('/mf/users', { params: { query: { limit: 100 } as never } })) });
+  const map = new Map<string, { name?: { bn?: string; en?: string }; code?: string }>();
+  for (const u of (q.data?.items ?? []) as { id: string; name?: { bn?: string; en?: string }; employeeCode?: string }[]) map.set(u.id, { name: u.name, code: u.employeeCode });
+  return map;
+}
+
 export const useLeaves = () =>
   useQuery({ queryKey: [K, 'leave'], queryFn: () => unwrapMf(mfApi.GET('/mf/leave-requests', {})) });
 

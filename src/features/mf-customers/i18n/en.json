@@ -148,5 +148,11 @@
     "future": "Cannot be in the future",
     "afterTaken": "Must be after the loan taken date",
     "afterMaturity": "Is after the maturity date"
+  },
+  "map": {
+    "title": "Customer map",
+    "subtitle": "{{n}} customers with a pin",
+    "legend": "Colours",
+    "empty": "No customer has a pin yet."
   }
 }
