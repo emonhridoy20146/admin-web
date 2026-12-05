@@ -21,7 +21,7 @@ export async function login(page: Page, username = 'admin', password = PASSWORD)
 
 /** The whole label, optionally followed by its count ("ইনবক্স ১২"), so "কর্মী" does not also match "কর্মীদের কাজ". */
 export function labelRe(name: string | RegExp) {
-  return typeof name === 'string' ? new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( [০-৯0-9,]+)?$`) : name;
+  return typeof name === 'string' ? new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( [০-৯0-9,]+\\+?)?$`) : name;
 }
 
 /** A sidebar link by name, Howlader pages only: the Microfinance block has pages with the same names (Visits, Reports ...). */
