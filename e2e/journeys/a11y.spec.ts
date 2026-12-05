@@ -26,7 +26,8 @@ for (const [i, pages] of CHUNKS.entries()) test(`main pages have no serious axe 
     // the Microfinance pages need the master flag, which the shared mock keeps off (Howlader pages are checked without it)
     await page.evaluate((on) => (on ? localStorage.setItem('fos-mock-mf', '1') : localStorage.removeItem('fos-mock-mf')), path.startsWith('/mf/'));
     await page.goto(path);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // a page opened on its drawer (?drawer=...) is behind a modal dialog, which hides the h1 from the accessibility tree
+    await expect(page.getByRole('heading', { level: 1, includeHidden: path.includes('drawer=') })).toBeVisible();
     await page.waitForLoadState('networkidle');
     // let state transitions (e.g. a pager button turning enabled) finish so axe sees settled colours
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));

@@ -48,6 +48,8 @@ test('day: a person opens in the drawer with punches, photo and map; correct fro
   const dlg = page.getByRole('dialog', { name: bn.edit.title });
   await dlg.getByRole('button', { name: bn.edit.save }).click();
   await expect(dlg.getByText(bn.edit.errors.reason)).toBeVisible();
+  // 00:00 is never in the future on today's Dhaka date; the default 09:00 is rejected before 09:00 Dhaka (the page's own rule)
+  await dlg.getByLabel(bn.edit.time).fill('00:00');
   await dlg.getByLabel(bn.edit.reason).fill('ফোন বন্ধ ছিল');
   await shot(page, 'edit');
   await dlg.getByRole('button', { name: bn.edit.save }).click();
