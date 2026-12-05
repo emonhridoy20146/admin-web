@@ -7,7 +7,7 @@
  * Gating stays per tab: a tab shows only when its feature's flag is on and the user holds its permission; a section
  * with no visible tab is hidden; a section with one visible tab is a plain sidebar item.
  */
-import { Banknote, ClipboardList, Inbox, Landmark, Settings2, UsersRound, ChartColumn, UserRound } from 'lucide-react';
+import { Banknote, ClipboardList, HandCoins, Inbox, LayoutDashboard, Landmark, Settings2, UsersRound, ChartColumn, UserRound, Clock } from 'lucide-react';
 import { registerSections } from '@/shared/feature/registry';
 import type { SectionDef } from '@/shared/feature/types';
 import './features';
@@ -37,11 +37,14 @@ export const sections: SectionDef[] = [
     badgeFrom: ['/attendance/leave', '/tracking'],
   },
   { id: 'reports', title: 'shell:sections.reports', icon: ChartColumn, group: 'insights', order: 50, tabs: ['/reports'] },
-  // Ashar Alo (roadmap W1): one section for the other business; tabs appear only with an MF session and `mf.*` keys.
-  {
-    id: 'microfinance', title: 'mf-session:section', icon: Landmark, group: 'business', order: 55,
-    tabs: ['/mf/dashboard', '/mf/inbox', '/mf/reports', '/mf/notices', '/mf/customers', '/mf/customers/map', '/mf/loans', '/mf/collections', '/mf/visits', '/mf/promises', '/mf/pins', '/mf/attendance', '/mf/leave', '/mf/live', '/mf/admin/branches', '/mf/admin/users', '/mf/admin/permissions', '/mf/admin/devices', '/mf/admin/settings', '/mf/admin/calendar', '/mf/admin/flags', '/mf/admin/audit', '/mf/admin/system'],
-  },
+  // Ashar Alo (roadmap W1): the other business, in its own block of sections (ids start with `mf-`) under its own label; tabs
+  // appear only with an MF session and `mf.*` keys.
+  { id: 'mf-home', title: 'mf-session:sections.home', icon: LayoutDashboard, group: 'business', order: 55, tabs: ['/mf/dashboard', '/mf/inbox', '/mf/notices'], badgeFrom: ['/mf/inbox'] },
+  { id: 'mf-members', title: 'mf-session:sections.members', icon: Landmark, group: 'business', order: 56, tabs: ['/mf/customers', '/mf/customers/map', '/mf/loans', '/mf/pins'], badgeFrom: ['/mf/pins'] },
+  { id: 'mf-collection', title: 'mf-session:sections.collection', icon: HandCoins, group: 'business', order: 57, tabs: ['/mf/collections', '/mf/promises', '/mf/visits'] },
+  { id: 'mf-people', title: 'mf-session:sections.people', icon: Clock, group: 'business', order: 58, tabs: ['/mf/attendance', '/mf/leave', '/mf/live'], badgeFrom: ['/mf/leave'] },
+  { id: 'mf-reports', title: 'mf-session:sections.reports', icon: ChartColumn, group: 'business', order: 59, tabs: ['/mf/reports'] },
+  { id: 'mf-admin', title: 'mf-session:sections.admin', icon: Settings2, group: 'business', order: 60, tabs: ['/mf/admin/branches', '/mf/admin/users', '/mf/admin/permissions', '/mf/admin/devices', '/mf/admin/settings', '/mf/admin/calendar', '/mf/admin/flags', '/mf/admin/audit', '/mf/admin/system'] },
   {
     id: 'admin', title: 'shell:sections.admin', icon: Settings2, group: 'admin', order: 60,
     tabs: ['/admin/users', '/admin/devices', '/admin/permissions', '/admin/settings', '/attendance/calendar', '/admin/flags', '/admin/audit', '/admin/photos', '/admin/system', '/admin/hr'],
