@@ -79,7 +79,7 @@ Customer map pins have the familiar map-pin shape (round head, point on the spot
 The panel keeps its own brand; Microfinance pages add only a business badge "আশার আলো" in the header: `biz.mf.fg` `#13784C` on `biz.mf.bg` `#EAF7F0`, border `biz.mf.line` `#B7E4CC`, radius full, 12/600; dark `#6FD3A0` on `#0F2A1A`, border `#1F5A3A`. These are the only new tokens; mirrored in the ashar-alo design guide §2.
 
 #### 2.4b Sidebar tokens (v1.7, admin-web only)
-**Admin-only tokens: not part of the shared set and not mirrored in staff-app/docs/03-design-guide.md §2** (the staff app has no sidebar). Owner request 2026-12-05: one calm, neutral sidebar (Material 3 navigation drawer / Workspace style). **One neutral surface for the whole sidebar**, light and dark; **one brand accent, only for the open page** (tonal pill + accent text and icon); hover is a neutral tint. No coloured panels, no per-section colours; Microfinance is set apart by a divider and its own label only. Replaces the v1.6 `--nav-*` teal and navy-panel tokens (removed). CSS `--sidebar-*`, Tailwind `bg-sidebar-bg`, `text-sidebar-fg` etc. Guarded by `src/shared/theme/__tests__/sidebar-tokens.test.ts` (text ≥ 4.5:1, icons ≥ 3:1).
+**Admin-only tokens: not part of the shared set and not mirrored in staff-app/docs/03-design-guide.md §2** (the staff app has no sidebar). Owner request 2026-12-05: one calm, neutral sidebar (Material 3 navigation drawer / Workspace style). **One neutral surface for the whole sidebar**, light and dark; **one brand accent, only for the open page** (tonal pill + accent text and icon); hover is a neutral tint. No coloured panels, no per-section colours; Microfinance is set apart by its own label on one very soft green tint panel (owner follow-up 2026-12-05; radius 12, 4 px padding, 1 px `sidebar.mf.line` ring; also in the icon rail). The open-page pill keeps the blue accent on the tint. Replaces the v1.6 `--nav-*` teal and navy-panel tokens (removed). CSS `--sidebar-*`, Tailwind `bg-sidebar-bg`, `text-sidebar-fg` etc. Guarded by `src/shared/theme/__tests__/sidebar-tokens.test.ts` (text ≥ 4.5:1, icons ≥ 3:1).
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
@@ -90,6 +90,8 @@ The panel keeps its own brand; Microfinance pages add only a business badge "আ
 | `sidebar.hover` | `#ECEEF2` | `#1A2030` | hover tint |
 | `sidebar.line` | `#E3E6EB` | `#212837` | border, dividers, submenu guide |
 | `sidebar.active.bg` | `#E3E9FF` | `#1D2754` | open page pill |
+| `sidebar.mf.bg` | `#EEF6F0` | `#121D18` | Microfinance block tint (soft green; text 9.5:1 / 11.1:1, labels 4.7:1 / 5.4:1) |
+| `sidebar.mf.line` | `#D6EADC` | `#1C3327` | 1 px inset ring of the Microfinance block |
 | `sidebar.active.fg` | `#1F3085` | `#C7D2FF` | open page text and icon (9.5:1 / 9.6:1 on its pill) |
 
 Section names (owner request 2026-12-05): Field & visits, Team, Administration (keys `shell:sections.*`).
@@ -219,7 +221,7 @@ The sidebar has **8 Howlader sections and 6 Microfinance sections**; a multi-pag
 | Reports | — plain item (`/reports`, with its own Reports / Reconciliation / Downloads tabs) |
 | Admin | Users `/admin/users` · Devices `/admin/devices` · Permissions `/admin/permissions` · Settings `/admin/settings` · Holidays & shifts `/attendance/calendar` · Feature flags `/admin/flags` · Audit log `/admin/audit` · Photo storage `/admin/photos` · System health `/admin/system` |
 
-- **Order (v1.7):** Overview · Inbox; label **Operations**: Customers · Collections · Field & visits · Team; label **Manage**: Reports · Administration; then a 1 px `sidebar.line` divider and the label **Microfinance · Ashar Alo** (`mf-session:businessLabel`): Overview · Members & loans · Collection & follow-up · Field staff · Reports · Microfinance settings. Microfinance is always last and flat (no group inside it).
+- **Order (v1.7):** Overview · Inbox; label **Operations**: Customers · Collections · Field & visits · Team; label **Manage**: Reports · Administration; then a soft green tint panel (`sidebar.mf.bg`) holding the label **Microfinance · Ashar Alo** (`mf-session:businessLabel`): Overview · Members & loans · Collection & follow-up · Field staff · Reports · Microfinance settings. Microfinance is always last and flat (no group inside it).
 - **Group labels:** 11 px semibold uppercase, letter-spacing 0.08em, `sidebar.label`, aria-hidden (the sections carry the names). Keys `shell:groups.operations|manage`.
 - **Every row** (plain item and section heading): h 40 (44 on touch), radius 8, 20 px icon + 14 px medium label, `sidebar.fg`; hover `sidebar.hover`; visible focus outline (`focus-ring`, inset).
 - **Section heading:** a `button` (`aria-expanded`, `aria-controls`) + chevron (rotated −90° when folded); the heading holding the open page has an accent icon. Folded, it shows the section's count pill (sum of `badgeFrom`).

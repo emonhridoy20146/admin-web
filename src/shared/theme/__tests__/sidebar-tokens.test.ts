@@ -16,7 +16,7 @@ const ratio = (a: string, b: string) => {
 
 describe.each([['light', lightCss], ['dark', darkCss]])('sidebar tokens (%s)', (_name, src) => {
   const t = read(src);
-  const keys = ['bg', 'fg', 'icon', 'label', 'hover', 'line', 'active-bg', 'active-fg'];
+  const keys = ['bg', 'fg', 'icon', 'label', 'hover', 'line', 'active-bg', 'active-fg', 'mf-bg', 'mf-line'];
   it('defines every sidebar token as a hex value', () => {
     for (const k of keys) expect(t[`sidebar-${k}`], k).toMatch(/^#/);
   });
@@ -33,6 +33,15 @@ describe.each([['light', lightCss], ['dark', darkCss]])('sidebar tokens (%s)', (
   it('icons are at least 3:1 (non-text) on the surface and on hover', () => {
     expect(ratio(t['sidebar-icon']!, t['sidebar-bg']!)).toBeGreaterThanOrEqual(3);
     expect(ratio(t['sidebar-icon']!, t['sidebar-hover']!)).toBeGreaterThanOrEqual(3);
+  });
+  it('on the Microfinance tint, text is at least 4.5:1, labels 4.5:1 and icons 3:1', () => {
+    expect(ratio(t['sidebar-fg']!, t['sidebar-mf-bg']!)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(t['sidebar-label']!, t['sidebar-mf-bg']!)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(t['sidebar-icon']!, t['sidebar-mf-bg']!)).toBeGreaterThanOrEqual(3);
+  });
+  it('the Microfinance tint is its own hue, apart from the surface and the active pill', () => {
+    expect(t['sidebar-mf-bg']).not.toBe(t['sidebar-bg']);
+    expect(t['sidebar-mf-bg']).not.toBe(t['sidebar-active-bg']);
   });
   it('no per-section or Microfinance colours remain', () => {
     expect(src).not.toMatch(/--nav-/);
