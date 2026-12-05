@@ -1,6 +1,12 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance collections page is enterprise grade, with a "By staff" view (FR-MF-073..080)
+- Owner question: which staff collected how much? `/mf/collections` now answers it. New "By staff" view: every collector with receipts, total collected, share of the total (bar), cash vs other, first and last receipt time and average per receipt; a staff row opens the list filtered to that person (`collectorId` in the link); a by-day breakdown for the period (a day opens that day). The staff total is checked against the list total (green "matches" mark).
+- KPI strip (counted total, receipts, average, voided, by method with the method bars), filters kept in the link (shared date range with presets, branch, collector, method, status, flag, search), a sortable table with the server cursor pager (cards on a phone), a receipt drawer (customer, loan, collector, times, flags, conflict/resolution/void blocks, void and resolve actions as before) and CSV export of the current filter (staff summary in the staff view).
+- The contract has no customer name on a collection and no search, so the page looks the customer up (cached) and searches the rows on the page; counts, average and the staff view use up to 2,000 rows of the period (a note shows when a period is larger; then the staff and day tables come from the server report with count and total only). Follow-up for field-api: embed `customer {id,name,code}` in `MfCollection`.
+- Mock API: collections with 8 collectors, five methods, all statuses and flags, `totals.byCollector`, receipt, void, resolve, conflicts and the collections report. Test: `e2e/journeys/mf-collections.spec.ts`, unit tests for the maths; both views are in the accessibility check.
+
 ### Added — Microfinance tracking board (FR-MF-173)
 - `/mf/tracking`: who is on duty, who has GPS off or went silent, last point and place, with the same filters as the Howlader board, on Microfinance data. The Howlader page code with the data source swapped; phone permission / battery / app version are not shown (the Microfinance server does not receive them).
 
