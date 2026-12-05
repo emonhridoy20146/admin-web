@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSchedule, digitsOnly, maskNid, stepErrors, stepOf, takaToPoisha, validateNewCustomer, type NewCustomerForm } from '../model/new-customer';
+import { clearDraft, loadDraft, saveDraft, buildSchedule, digitsOnly, maskNid, stepErrors, stepOf, takaToPoisha, validateNewCustomer, type NewCustomerForm } from '../model/new-customer';
 
 const ok: NewCustomerForm = {
   branchId: 'b1', nameBn: 'রহিমা', nameEn: '', fatherName: 'করিম', motherName: 'জোবেদা', phone: '01700000011', village: '', line: 'চরকাজল', union: '', upazila: '', district: '', nid: '1990123456789',
@@ -58,5 +58,18 @@ describe('wizard helpers', () => {
     expect(buildSchedule({ ...p, planOn: false })).toBeNull();
     expect(buildSchedule({ ...p, firstDueDate: '2027-01-01' })).toBeNull();
     expect(buildSchedule({ ...p, instalmentTaka: '' })).toBeNull();
+  });
+});
+
+describe('draft', () => {
+  it('never keeps the NID, restores it empty', () => {
+    const store = new Map<string, string>();
+    (globalThis as { sessionStorage?: unknown }).sessionStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
+    expect(saveDraft(ok, 'contact')).toBe(true);
+    expect([...store.values()].join('')).not.toContain(ok.nid);
+    expect(loadDraft()?.form.nid).toBe('');
+    expect(loadDraft()?.form.phone).toBe(ok.phone);
+    clearDraft();
+    expect(loadDraft()).toBeNull();
   });
 });
