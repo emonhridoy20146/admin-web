@@ -8,6 +8,7 @@ import { DateTime } from 'luxon';
 import type { components } from '@/shared/api/schema';
 import * as db from './db';
 import * as hr from './hr';
+import { mfHandlers } from './mf';
 
 type S = components['schemas'];
 const BASE = '/api/v1';
@@ -487,6 +488,7 @@ function hrPerson(ctx: Ctx, url: URL, id: string | undefined, key: string, fn: (
 }
 
 export const handlers = [
+  ...mfHandlers,
   http.post(`${BASE}/auth/login`, async ({ request }) => {
     await lag();
     const body = (await request.json()) as S['LoginRequest'];

@@ -1,0 +1,50 @@
+{
+  "title": "Places",
+  "subtitle": "Shops, mosques, markets and other landmarks on the maps",
+  "add": "Add a place",
+  "addTitle": "Add a place",
+  "editTitle": "Edit the place",
+  "hint": "Move the map so the pin sits on the spot.",
+  "search": "Search places",
+  "name": "Name",
+  "icon": "Kind",
+  "note": "Note",
+  "spot": "Spot on the map",
+  "save": "Save",
+  "cancel": "Cancel",
+  "edit": "Edit",
+  "remove": "Remove",
+  "removeTitle": "Remove this place?",
+  "removed": "Place removed",
+  "added": "Place added",
+  "saved": "Place saved",
+  "empty": "No places yet",
+  "emptyBody": "Add shops, mosques and markets so staff can find their way.",
+  "staffNoMove": "Only the office can move a place.",
+  "fromHowlader": "From Howlader",
+  "ours": "Ashar Alo",
+  "cols": {
+    "name": "Place",
+    "kind": "Kind",
+    "source": "Source",
+    "note": "Note",
+    "updated": "Updated"
+  },
+  "errors": {
+    "required": "Required",
+    "tooLong": "Too long",
+    "outside": "The spot is outside Bangladesh"
+  },
+  "icons": {
+    "shop": "Shop",
+    "market": "Market",
+    "mosque": "Mosque",
+    "school": "School",
+    "bank": "Bank",
+    "hospital": "Hospital",
+    "bus_stop": "Bus stop",
+    "office": "Office",
+    "landmark": "Landmark",
+    "other": "Other"
+  }
+}

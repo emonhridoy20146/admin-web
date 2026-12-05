@@ -6330,6 +6330,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mf/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Places on the map
+         * @description Permission: `mf.place.view`. Ashar Alo's own places (`source: mf`) and the places Howlader staff set (`source: howlader`, read only; owner decision 2026-12-05). Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfPlaces"];
+        put?: never;
+        /**
+         * Add a place
+         * @description Permission: `mf.place.create`. `clientId` makes a retry a replay (200). Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfPlaceCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/places/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a place
+         * @description Permission: `mf.place.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        delete: operations["mfPlaceDelete"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit a place
+         * @description Permission: `mf.place.create` for your own place (name, note, icon); `mf.place.manage` for any place and for moving it. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        patch: operations["mfPlacePatch"];
+        trace?: never;
+    };
     "/mf/notices/{id}/ack": {
         parameters: {
             query?: never;
@@ -11990,10 +12038,38 @@ export interface components {
                 reason: string;
             }[];
         };
+        MfPlace: {
+            id: string;
+            clientId?: string;
+            name: string;
+            note?: string;
+            /** @enum {string} */
+            icon: "shop" | "market" | "mosque" | "school" | "bank" | "hospital" | "bus_stop" | "office" | "landmark" | "other";
+            /** @enum {string} */
+            source: "mf" | "howlader";
+            location: components["schemas"]["MfPoint"];
+            version?: number;
+            createdBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        MfPlaceCreate: {
+            clientId?: string;
+            name: string;
+            note?: string | null;
+            icon: string;
+            location: components["schemas"]["MfPoint"];
+        };
+        MfPlacePatch: {
+            name?: string;
+            note?: string | null;
+            icon?: string;
+            location?: components["schemas"]["MfPoint"];
+        };
         /** @enum {string} */
-        MfSyncMutationEntity: "collection" | "visit" | "visit_checkout" | "note" | "promise" | "promise_cancel" | "pin_proposal" | "customer_phone" | "contact_attempt" | "attendance_event" | "attendance_selfie" | "media_link" | "notice_ack" | "leave_request";
+        MfSyncMutationEntity: "collection" | "visit" | "visit_checkout" | "note" | "promise" | "promise_cancel" | "pin_proposal" | "customer_phone" | "contact_attempt" | "attendance_event" | "attendance_selfie" | "media_link" | "notice_ack" | "leave_request" | "place" | "place_edit";
         /** @enum {string} */
-        MfSyncItemEntity: "customer" | "loan" | "collection" | "visit" | "note" | "promise" | "pin_proposal" | "attendance_day" | "leave_request" | "notice" | "notification" | "branch" | "staff" | "shift" | "holiday";
+        MfSyncItemEntity: "customer" | "loan" | "collection" | "visit" | "note" | "promise" | "pin_proposal" | "attendance_day" | "leave_request" | "notice" | "notification" | "branch" | "staff" | "shift" | "holiday" | "place";
         MfSyncItem: {
             entity: components["schemas"]["MfSyncItemEntity"];
             id: string;
@@ -23000,6 +23076,123 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    mfPlaces: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfPlace"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfPlaceCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfPlaceCreate"];
+            };
+        };
+        responses: {
+            /** @description Replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfPlace"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfPlace"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    mfPlaceDelete: {
+        parameters: {
+            query?: {
+                reason?: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfPlacePatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfPlacePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfPlace"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     mfNoticeAck: {
