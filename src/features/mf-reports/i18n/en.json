@@ -31,7 +31,8 @@
       "key": "Group",
       "count": "Receipts",
       "total": "Amount"
-    }
+    },
+    "exportCsv": "Export CSV"
   },
   "notices": {
     "title": "Notices",
@@ -42,7 +43,10 @@
     "send": "Send to staff",
     "confirm": "Send this notice to all staff of your branches?",
     "ack": "Acknowledge",
-    "empty": "No notices yet."
+    "empty": "No notices yet.",
+    "whoRead": "Who has read",
+    "acked": "Acknowledged",
+    "notAcked": "Not yet"
   },
   "inbox": {
     "title": "Inbox",

@@ -7,7 +7,9 @@ import { Input, Select } from '@/shared/ui/form';
 import { ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { MoneyText } from '@/shared/ui/money';
 import { pickText } from '@/shared/lib/format';
-import { useCollectionsReport, usePortfolio } from '../api/hooks';
+import { Button } from '@/shared/ui/button';
+import { useMfCan } from '@/shared/auth/mf-session';
+import { useCollectionsReport, useExport, usePortfolio } from '../api/hooks';
 
 const today = () => new Date(Date.now() + 6 * 3600_000).toISOString().slice(0, 10);
 
@@ -20,12 +22,15 @@ function Inner() {
   const [from, setFrom] = useState(today());
   const [to, setTo] = useState(today());
   const [groupBy, setGroupBy] = useState('day');
+  const canExport = useMfCan('mf.report.export');
+  const exp = useExport();
   const pf = usePortfolio();
   const col = useCollectionsReport({ from, to, groupBy });
   return (
     <>
       <PageHeader title={t('reports.title')}><span>{t('reports.subtitle')}</span></PageHeader>
-      <h2 className="mb-2 text-base font-semibold">{t('reports.portfolio')}</h2>
+      <div className="mb-2 flex items-center gap-2"><h2 className="text-base font-semibold">{t('reports.portfolio')}</h2>{canExport ? <Button size="sm" variant="secondary" disabled={exp.isPending} onClick={() => exp.mutate({ kind: 'portfolio' })}>{t('reports.exportCsv')}</Button> : null}</div>
+      {exp.error ? <ErrorBanner error={exp.error} /> : null}
       {pf.error ? <ErrorBanner error={pf.error} onRetry={() => pf.refetch()} /> : null}
       {pf.isLoading || !pf.data ? <Skeleton className="mb-6 h-24 w-full" /> : (
         <table className="mb-6 w-full rounded-md border border-line bg-surface text-left text-sm shadow-e1">
@@ -38,7 +43,7 @@ function Inner() {
           </tbody>
         </table>
       )}
-      <h2 className="mb-2 text-base font-semibold">{t('reports.collections')}</h2>
+      <div className="mb-2 flex items-center gap-2"><h2 className="text-base font-semibold">{t('reports.collections')}</h2>{canExport ? <Button size="sm" variant="secondary" disabled={exp.isPending} onClick={() => exp.mutate({ kind: 'collections', params: { from, to, groupBy } })}>{t('reports.exportCsv')}</Button> : null}</div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label={t('reports.from')} />
         <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label={t('reports.to')} />
