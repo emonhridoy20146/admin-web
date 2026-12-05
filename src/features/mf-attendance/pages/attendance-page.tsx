@@ -1,27 +1,29 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { MfPage } from '@/features/mf-session';
-import { useMfCan } from '@/shared/auth/mf-session';
+import { useMfCan, useMfSession } from '@/shared/auth/mf-session';
+import { useUi } from '@/shared/lib/ui-store';
+import { formatDate, formatMonth, formatWeekday, pickText } from '@/shared/lib/format';
+import { addDays, todayDhaka } from '@/shared/lib/time';
+import { oneOf, useUrlState } from '@/shared/lib/url-state';
 import { PageHeader } from '@/shared/ui/page';
-import { Badge } from '@/shared/ui/badge';
+import { PrintButton, PrintOnly } from '@/shared/ui/print';
 import { Button } from '@/shared/ui/button';
-import { Field, Input, Select, Textarea } from '@/shared/ui/form';
-import { ErrorBanner, Skeleton } from '@/shared/ui/feedback';
-import { Dialog } from '@/shared/ui/overlay';
+import { Select, SearchInput } from '@/shared/ui/form';
+import { DateRangeFilter } from '@/shared/ui/date-range-filter';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/primitives';
-import { pickText } from '@/shared/lib/format';
-import { useCorrection, useDays, useDaysRange, useFieldStaff, useOverride, type FieldStaff } from '../api/hooks';
+import { useDays, useDaysRange, useFieldStaff } from '../api/hooks';
+import { FILTERS, hours, indexDays, ISO_DATE, ISO_MONTH, monthDates, monthOf, monthTotals, shiftMonth, statusOf, toCsv, type Person, type RawDay, type StatusFilter } from '../model/attendance';
+import { DayDrawer } from '../components/day-drawer';
+import { DayView } from '../components/day-view';
+import { EditDialog } from '../components/edit-dialog';
+import { MonthView } from '../components/month-view';
 
-const STATUSES = ['present', 'late', 'absent', 'half_day', 'leave', 'off', 'holiday'] as const;
-const PUNCHES = ['work_in', 'work_out', 'break_start', 'break_end'] as const;
-const today = () => new Date(Date.now() + 6 * 3600_000).toISOString().slice(0, 10);
-const SHORT: Record<string, string> = { present: 'P', late: 'L', absent: 'A', half_day: 'H', leave: 'Lv', off: 'O', holiday: 'Ho', not_started: '·' };
-const TONE: Record<string, string> = { present: 'text-success', late: 'text-warning', absent: 'text-danger', half_day: 'text-warning', leave: 'text-info', off: 'text-fg-tertiary', holiday: 'text-fg-tertiary', not_started: 'text-fg-tertiary' };
-
-type Day = { userId: string; date?: string; status: string; late?: boolean; lateMin?: number; events?: unknown[]; override?: unknown };
-type Target = { staff: FieldStaff; date: string };
+const VIEWS = ['day', 'month'] as const;
+type View = (typeof VIEWS)[number];
 
 export function AttendancePage() {
   return <MfPage permission="mf.attendance.view" flag="mf.module.attendance"><Inner /></MfPage>;
@@ -29,165 +31,142 @@ export function AttendancePage() {
 
 function Inner() {
   const { t } = useTranslation('mf-attendance');
+  const locale = useUi((s) => s.locale);
+  useUi((s) => s.bnDigits);
   const canEdit = useMfCan('mf.attendance.manage');
-  const [target, setTarget] = useState<Target | null>(null);
-  return (
-    <>
-      <PageHeader title={t('title')}><span>{t('subtitle')}</span></PageHeader>
-      <Tabs defaultValue="day">
-        <TabsList>
-          <TabsTrigger value="day">{t('tabs.day')}</TabsTrigger>
-          <TabsTrigger value="month">{t('tabs.month')}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="day"><DayView canEdit={canEdit} onEdit={setTarget} /></TabsContent>
-        <TabsContent value="month"><MonthView canEdit={canEdit} onEdit={setTarget} /></TabsContent>
-      </Tabs>
-      {target ? <EditDialog key={`${target.staff.id}-${target.date}`} target={target} onClose={() => setTarget(null)} /> : null}
-    </>
-  );
-}
+  const canRoute = useMfCan('mf.location.history.view');
+  const branches = useMfSession((s) => s.me?.branches);
+  const url = useUrlState();
+  const today = todayDhaka();
 
-/** Everyone who clocks in, even with nothing recorded that day, so a missed punch can be added. */
-function DayView({ canEdit, onEdit }: { canEdit: boolean; onEdit: (t: Target) => void }) {
-  const { t } = useTranslation('mf-attendance');
-  const [date, setDate] = useState(today());
-  const res = useDays(date);
+  // everything the person chose lives in the address, so a link shows the same screen
+  const view = oneOf(url.get('view'), VIEWS, 'day') as View;
+  const date = ISO_DATE.test(url.get('date')) && url.get('date') <= today ? url.get('date') : today;
+  const month = ISO_MONTH.test(url.get('month')) && url.get('month') <= monthOf(today) ? url.get('month') : monthOf(today);
+  const branch = url.get('branch');
+  const filter = oneOf(url.get('status'), FILTERS, 'all') as StatusFilter;
+  const drawerId = url.get('drawer');
+  const dd = ISO_DATE.test(url.get('dd')) && url.get('dd') <= today ? url.get('dd') : '';
+  const [qText, setQText] = useState(url.get('q'));
+  useEffect(() => {
+    const id = setTimeout(() => { if (qText !== url.get('q')) url.set({ q: qText || null }); }, 250);
+    return () => clearTimeout(id);
+  }, [qText, url]);
+  const [edit, setEdit] = useState<{ id: string; date: string } | null>(null);
+
   const staff = useFieldStaff();
-  const byUser = useMemo(() => new Map(((res.data?.items ?? []) as unknown as Day[]).map((d) => [d.userId, d])), [res.data]);
-  return (
-    <>
-      <div className="my-3"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t('date')} className="max-w-48" /></div>
-      {res.error ? <ErrorBanner error={res.error} onRetry={() => res.refetch()} /> : null}
-      {res.isLoading || staff.isLoading ? <Skeleton className="h-64 w-full" /> : (
-        <div className="overflow-x-auto rounded-md border border-line bg-surface shadow-e1">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-line bg-surface-sunken text-xs uppercase tracking-wide text-fg-tertiary"><tr>{['user', 'status', 'late', 'events', ''].map((h) => <th key={h} className="px-3 py-2 font-medium">{h ? t(`cols.${h}`) : ''}</th>)}</tr></thead>
-            <tbody className="divide-y divide-line">
-              {staff.list.map((u) => {
-                const d = byUser.get(u.id);
-                const status = d?.status ?? 'not_started';
-                return (
-                  <tr key={u.id}>
-                    <td className="px-3 py-2">{pickText(u.name) || u.id} <span className="text-xs text-fg-tertiary">{u.code}</span></td>
-                    <td className="px-3 py-2"><Badge tone={status === 'absent' ? 'danger' : d?.late ? 'warning' : 'neutral'}>{t(`s.${status}`, { defaultValue: status })}</Badge>{d?.override ? <span className="ml-1 text-xs text-fg-tertiary">{t('overridden')}</span> : null}</td>
-                    <td className="px-3 py-2">{d?.lateMin ? `${d.lateMin} ${t('min')}` : '—'}</td>
-                    <td className="px-3 py-2">{d?.events?.length ?? 0}</td>
-                    <td className="px-3 py-2">{canEdit ? <Button size="sm" variant="secondary" onClick={() => onEdit({ staff: u, date })}>{t('edit')}</Button> : null}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {staff.list.length ? null : <p className="p-4 text-sm text-fg-tertiary">{t('empty')}</p>}
-        </div>
-      )}
-    </>
-  );
-}
+  const branchName = useMemo(() => new Map((branches ?? []).map((b) => [b.id, pickText(b.name, locale) || b.code])), [branches, locale]);
+  const everyone: Person[] = useMemo(() => staff.list.map((u) => {
+    const b = u.branchIds[0] ?? '';
+    return { id: u.id, name: pickText(u.name, locale) || u.id, code: u.code ?? '', branchId: b, branchName: branchName.get(b) ?? '', shiftName: u.shiftName ? pickText(u.shiftName, locale) : undefined, shiftTime: u.shiftTime };
+  }), [staff.list, locale, branchName]);
+  const people = useMemo(() => (branch ? everyone.filter((p) => staff.list.find((u) => u.id === p.id)?.branchIds.includes(branch)) : everyone), [everyone, branch, staff.list]);
 
-/** One row per staff member, one column per day (P present, L late, A absent …) with totals; a cell opens the editor. */
-function MonthView({ canEdit, onEdit }: { canEdit: boolean; onEdit: (t: Target) => void }) {
-  const { t } = useTranslation('mf-attendance');
-  const [month, setMonth] = useState(today().slice(0, 7));
-  const [y, m] = month.split('-').map(Number) as [number, number];
-  const n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const dayQ = useDays(date, date === today, view === 'day');
   const from = `${month}-01`;
-  const to = `${month}-${String(n).padStart(2, '0')}`;
-  const res = useDaysRange(from, to);
-  const staff = useFieldStaff();
-  const cell = useMemo(() => {
-    const map = new Map<string, Day>();
-    for (const d of (res.data?.items ?? []) as unknown as Day[]) if (d.date) map.set(`${d.userId}:${d.date}`, d);
-    return map;
-  }, [res.data]);
-  const days = Array.from({ length: n }, (_, i) => i + 1);
-  const dayKey = (d: number) => `${month}-${String(d).padStart(2, '0')}`;
+  const to = monthDates(month).at(-1)!;
+  const monthQ = useDaysRange(from, to, view === 'month');
+  const dayMap = useMemo(() => {
+    const out = new Map<string, RawDay>();
+    for (const d of (dayQ.data?.items ?? []) as unknown as RawDay[]) if (!d.date || d.date === date) out.set(d.userId, d);
+    return out;
+  }, [dayQ.data, date]);
+  const monthIdx = useMemo(() => indexDays(monthQ.data?.items as unknown as RawDay[]), [monthQ.data]);
+
+  const dayOf = (id: string, d: string): RawDay | undefined => (view === 'day' ? dayMap.get(id) : monthIdx.get(id)?.get(d));
+  const drawerDate = view === 'day' ? date : dd;
+  const drawerPerson = drawerId && drawerDate ? everyone.find((p) => p.id === drawerId) ?? null : null;
+  const editPerson = edit ? everyone.find((p) => p.id === edit.id) ?? null : null;
+  const filtersActive = !!(branch || qText || (view === 'day' && filter !== 'all'));
+
+  const stepDay = (by: number) => { const n = addDays(date, by); if (n <= today) url.set({ date: n === today ? null : n }); };
+  const stepMonth = (by: number) => { const n = shiftMonth(month, by); if (n <= monthOf(today)) url.set({ month: n === monthOf(today) ? null : n }); };
+  const clearFilters = () => { setQText(''); url.set({ branch: null, q: null, status: null }); };
+  const openDay = (id: string) => url.set({ drawer: id }, { push: true });
+  const openCell = (id: string, d: string) => url.set({ drawer: id, dd: d }, { push: true });
+  const closeDrawer = () => url.set({ drawer: null, dd: null });
+
+  const exportCsv = () => {
+    const q = qText.trim().toLowerCase();
+    const list = people.filter((p) => !q || `${p.name} ${p.code}`.toLowerCase().includes(q));
+    if (!list.length) { toast.error(t('export.none')); return; }
+    const dates = monthDates(month);
+    const head = [t('export.code'), t('export.name'), t('export.branch'), ...dates.map((d) => d.slice(8)), t('export.presentDays'), t('export.lateDays'), t('export.absentDays'), t('export.leaveDays'), t('export.lateMinutes'), t('export.workedHours')];
+    const body = list.map((p) => {
+      const days = dates.map((d) => monthIdx.get(p.id)?.get(d));
+      const tot = monthTotals(days);
+      return [p.code, p.name, p.branchName, ...dates.map((d, i) => (d > today || !days[i] ? '' : statusOf(days[i]))), tot.present, tot.late, tot.absent, tot.leave, tot.lateMin, hours(tot.workedMin)];
+    });
+    const blob = new Blob([toCsv([head, ...body])], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${t('export.file', { month })}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast.success(t('export.done', { n: list.length }));
+  };
+
+  const period = view === 'day' ? t('print.day', { date: `${formatWeekday(date)} · ${formatDate(date, { withYear: true })}` }) : t('print.month', { month: formatMonth(month) });
+
   return (
     <>
-      <div className="my-3"><Input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label={t('tabs.month')} className="max-w-48" /></div>
-      {res.error ? <ErrorBanner error={res.error} onRetry={() => res.refetch()} /> : null}
-      {res.isLoading || staff.isLoading ? <Skeleton className="h-64 w-full" /> : (
-        <div className="overflow-x-auto rounded-md border border-line bg-surface shadow-e1">
-          <table className="w-full text-center text-xs">
-            <thead className="border-b border-line bg-surface-sunken text-fg-tertiary">
-              <tr>
-                <th className="sticky start-0 bg-surface-sunken px-3 py-2 text-left font-medium">{t('cols.user')}</th>
-                {days.map((d) => <th key={d} className="px-1 py-2 font-medium">{d}</th>)}
-                {(['present', 'late', 'absent', 'leave'] as const).map((k) => <th key={k} className="px-2 py-2 font-medium">{t(`s.${k}`)}</th>)}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {staff.list.map((u) => {
-                const tot: Record<string, number> = { present: 0, late: 0, absent: 0, leave: 0 };
-                return (
-                  <tr key={u.id}>
-                    <td className="sticky start-0 whitespace-nowrap bg-surface px-3 py-2 text-left text-sm">{pickText(u.name) || u.id} <span className="text-fg-tertiary">{u.code}</span></td>
-                    {days.map((d) => {
-                      const c = cell.get(`${u.id}:${dayKey(d)}`);
-                      const st = c?.status ?? 'not_started';
-                      if (st in tot) tot[st] = (tot[st] ?? 0) + 1;
-                      if (st === 'late') tot.present = (tot.present ?? 0) + 1;
-                      return (
-                        <td key={d} className="p-0">
-                          <button type="button" disabled={!canEdit} onClick={() => onEdit({ staff: u, date: dayKey(d) })} title={`${dayKey(d)} · ${t(`s.${st}`, { defaultValue: st })}`}
-                            className={`h-9 w-7 font-semibold ${TONE[st] ?? ''} ${canEdit ? 'hover:bg-surface-hover' : ''}`}>{SHORT[st] ?? '·'}</button>
-                        </td>
-                      );
-                    })}
-                    {(['present', 'late', 'absent', 'leave'] as const).map((k) => <td key={k} className="px-2 py-2 font-medium tabular-nums">{tot[k]}</td>)}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {staff.list.length ? null : <p className="p-4 text-sm text-fg-tertiary">{t('empty')}</p>}
-        </div>
-      )}
-      <p className="mt-2 text-xs text-fg-tertiary">{t('legend')}</p>
-    </>
-  );
-}
+      <PageHeader title={t('title')} actions={<>
+        {view === 'month' ? <Button variant="secondary" size="sm" onClick={exportCsv} disabled={monthQ.isLoading || !!monthQ.error} data-testid="att-export"><Download className="size-4" aria-hidden />{t('export.csv')}</Button> : null}
+        <PrintButton name={`${t('title')} - ${view === 'day' ? date : month}`} />
+      </>}><span>{t('subtitle')}</span></PageHeader>
 
-/** Change a day's status, or add a missed punch. Both need a reason of 5+ characters and are audited by the server. */
-function EditDialog({ target, onClose }: { target: Target; onClose: () => void }) {
-  const { t } = useTranslation('mf-attendance');
-  const ov = useOverride();
-  const cor = useCorrection();
-  const [mode, setMode] = useState<'status' | 'punch'>('punch');
-  const [status, setStatus] = useState<string>('present');
-  const [type, setType] = useState<string>('work_in');
-  const [time, setTime] = useState('09:00');
-  const [reason, setReason] = useState('');
-  const err = ov.error ?? cor.error;
-  const ok = reason.trim().length >= 5 && (mode === 'status' || /^\d{2}:\d{2}$/.test(time));
-  const save = async () => {
-    if (!ok) return;
-    if (mode === 'status') await ov.mutateAsync({ userId: target.staff.id, date: target.date, status, reason: reason.trim() });
-    else await cor.mutateAsync({ userId: target.staff.id, date: target.date, type, at: new Date(`${target.date}T${time}:00+06:00`).toISOString(), reason: reason.trim() });
-    toast.success(t('edit.saved'));
-    onClose();
-  };
-  return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title={t('edit.title')}
-      description={`${pickText(target.staff.name) || target.staff.id} · ${target.date}`}
-      footer={<><Button variant="secondary" onClick={onClose}>{t('edit.cancel')}</Button><Button disabled={!ok} loading={ov.isPending || cor.isPending} onClick={() => void save()}>{t('edit.save')}</Button></>}
-    >
-      <div className="space-y-3">
-        {err ? <ErrorBanner error={err} /> : null}
-        <Field label={t('edit.what')}>{(id) => <Select id={id} value={mode} onChange={(e) => setMode(e.target.value as 'status' | 'punch')}><option value="punch">{t('edit.punch')}</option><option value="status">{t('edit.status')}</option></Select>}</Field>
-        {mode === 'status' ? (
-          <Field label={t('edit.newStatus')}>{(id) => <Select id={id} value={status} onChange={(e) => setStatus(e.target.value)}>{STATUSES.map((s) => <option key={s} value={s}>{t(`s.${s}`)}</option>)}</Select>}</Field>
-        ) : (
-          <>
-            <Field label={t('edit.type')}>{(id) => <Select id={id} value={type} onChange={(e) => setType(e.target.value)}>{PUNCHES.map((p) => <option key={p} value={p}>{t(`edit.types.${p}`)}</option>)}</Select>}</Field>
-            <Field label={t('edit.time')}>{(id) => <Input id={id} type="time" value={time} onChange={(e) => setTime(e.target.value)} />}</Field>
-          </>
-        )}
-        <Field label={t('edit.reason')} required>{(id) => <Textarea id={id} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
-      </div>
-    </Dialog>
+      <PrintOnly className="mb-3 text-base font-medium text-fg">{period}{branch ? ` · ${t('print.branch', { name: branchName.get(branch) ?? branch })}` : ''}</PrintOnly>
+
+      <Tabs value={view} onValueChange={(v) => url.set({ view: v === 'day' ? null : v, drawer: null, dd: null })}>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between print:hidden">
+          <TabsList aria-label={t('view.label')} className="lg:min-w-48">
+            <TabsTrigger value="day">{t('tabs.day')}</TabsTrigger>
+            <TabsTrigger value="month">{t('tabs.month')}</TabsTrigger>
+          </TabsList>
+          {view === 'day' ? (
+            <div className="flex items-center gap-1.5">
+              <Button size="icon" variant="secondary" onClick={() => stepDay(-1)} aria-label={t('prevDay')}><ChevronLeft className="size-4 rtl:rotate-180" aria-hidden /></Button>
+              <DateRangeFilter label={t('date')} className="h-10 [@media(pointer:coarse)]:h-11"
+                value={{ choice: date === today ? 'today' : date === addDays(today, -1) ? 'yesterday' : 'custom', from: date, to: date, presets: ['today', 'yesterday'], today }}
+                onChange={(c, r) => url.set({ date: c === 'today' ? null : c === 'yesterday' ? addDays(today, -1) : r && r.from <= today ? r.from : null })} />
+              <Button size="icon" variant="secondary" onClick={() => stepDay(1)} disabled={date >= today} aria-label={t('nextDay')}><ChevronRight className="size-4 rtl:rotate-180" aria-hidden /></Button>
+              {date !== today ? <Button variant="ghost" onClick={() => url.set({ date: null })}>{t('today')}</Button> : null}
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <Button size="icon" variant="secondary" onClick={() => stepMonth(-1)} aria-label={t('prevMonth')}><ChevronLeft className="size-4 rtl:rotate-180" aria-hidden /></Button>
+              <span className="min-w-36 text-center text-base font-medium text-fg" aria-live="polite" data-testid="att-month-label">{formatMonth(month)}</span>
+              <Button size="icon" variant="secondary" onClick={() => stepMonth(1)} disabled={month >= monthOf(today)} aria-label={t('nextMonth')}><ChevronRight className="size-4 rtl:rotate-180" aria-hidden /></Button>
+              {month !== monthOf(today) ? <Button variant="ghost" onClick={() => url.set({ month: null })}>{t('month.today')}</Button> : null}
+            </div>
+          )}
+        </div>
+
+        <div className="my-4 flex flex-col gap-2 sm:flex-row print:hidden">
+          <SearchInput aria-label={t('search.label')} placeholder={t('search.placeholder')} value={qText} onChange={(e) => setQText(e.target.value)} className="sm:w-72" />
+          {(branches?.length ?? 0) > 1 ? (
+            <Select aria-label={t('branch.label')} value={branch} onChange={(e) => url.set({ branch: e.target.value || null })} className="sm:w-56">
+              <option value="">{t('branch.all')}</option>
+              {branches!.map((b) => <option key={b.id} value={b.id}>{pickText(b.name, locale) || b.code}</option>)}
+            </Select>
+          ) : null}
+        </div>
+
+        <TabsContent value="day">
+          <DayView date={date} today={today} people={people} byUser={dayMap} loading={dayQ.isLoading || staff.isLoading} error={dayQ.error ?? staff.error} onRetry={() => { void dayQ.refetch(); staff.refetch(); }}
+            query={qText} filter={filter} onFilter={(f) => url.set({ status: f === 'all' ? null : f })} canEdit={canEdit} openId={view === 'day' ? drawerId : ''} onOpen={openDay} onEdit={(id) => setEdit({ id, date })} onClearFilters={clearFilters} filtersActive={filtersActive} />
+        </TabsContent>
+        <TabsContent value="month">
+          <MonthView month={month} today={today} people={people} byUser={monthIdx} loading={monthQ.isLoading || staff.isLoading} error={monthQ.error ?? staff.error} onRetry={() => { void monthQ.refetch(); staff.refetch(); }}
+            query={qText} canOpen onOpen={openCell} onClearFilters={clearFilters} filtersActive={filtersActive} />
+        </TabsContent>
+      </Tabs>
+
+      <DayDrawer person={drawerPerson} date={drawerDate} day={drawerPerson ? dayOf(drawerPerson.id, drawerDate) : undefined} today={today} canEdit={canEdit} canRoute={canRoute}
+        onEdit={() => drawerPerson && setEdit({ id: drawerPerson.id, date: drawerDate })} onClose={closeDrawer} />
+      {editPerson && edit ? <EditDialog key={`${edit.id}-${edit.date}`} person={editPerson} date={edit.date} day={dayOf(edit.id, edit.date)} onClose={() => setEdit(null)} /> : null}
+    </>
   );
 }

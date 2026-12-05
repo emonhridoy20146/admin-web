@@ -1,6 +1,12 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance attendance page is as complete as Howlader's (FR-MF-160..166)
+- Microfinance → Attendance: a summary strip (at work, late, absent, on leave, on break, not started, each with a coloured icon), filters kept in the address (date or month, branch, status chips with counts, search by name or code), and a table with a sticky header, column chooser and density switch (cards on a phone). Status is always colour + icon + word; flags show as badges (fake GPS, closed by the system, added by the office, set by a manager).
+- Day drawer (click a row): first in, last out, worked time, breaks and break over the limit, late minutes, branch and the person's shift when the server sends it, every punch with its photo (tap to enlarge), a map of where the punches were made, and a link to the route of the day. Only field staff are listed; super admin and managers are not in attendance.
+- Month tab: heat map per staff member (coloured day cells with a letter, legend, today ringed) with totals first (present, late, absent, leave, late time, hours), a month summary strip, cards of day tiles on a phone, and **Download CSV** of the month (names are protected against spreadsheet formulas). Print / PDF works for both tabs.
+- Corrections keep working (add a missed punch or set the day's status, reason of 5+ characters) and are polished: shows what is recorded now, suggests the missing punch, field errors, toasts for success and failure, no browser alerts.
+- No contract change; the page reads `/mf/attendance/days`, `/mf/media/{id}/url` and the existing correction and override calls. The mock API (`src/test/mocks/mf-attendance.ts`) has 8 staff and a month of every status, with photos, places and flags. Test: `e2e/journeys/mf-attendance.spec.ts`, unit tests for the rules; the pages are in the accessibility check.
 ### Changed — Microfinance notices page is the Howlader notices page on Microfinance data (FR-MF-185, FR-MF-186)
 - `/mf/notices`: table of sent notices (title and message start, priority, audience in words, sent by name, sent time relative with the exact time on hover, read count with a progress bar, status Active / Waiting for reads / Everyone read / Expired), a summary strip, and filters kept in the link (search, priority, audience kind, shared date range). Cards on a phone. Empty, loading and error states.
 - Row drawer: full message (Bangla and English), audience, expiry, and who has and has not read it (Not read / Read / All).

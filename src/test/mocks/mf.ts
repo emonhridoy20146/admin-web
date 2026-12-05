@@ -3,6 +3,7 @@
  * and checked without a server. Fictional people, phones and amounts only. Shapes follow field-api `/api/v1/mf/*`.
  */
 import { http, HttpResponse, delay } from 'msw';
+import { mfAttendanceHandlers } from './mf-attendance';
 import catalogJson from '../../../contract/mf-permission-catalog.json';
 
 const BASE = '/api/v1/mf';
@@ -329,6 +330,7 @@ function settingProblem(key: string, branchId: string | null, v: unknown): Respo
 }
 
 export const mfHandlers = [
+  ...mfAttendanceHandlers(USERS, BRANCHES),
   ...noticeHandlers,
   http.get(`${BASE}/rbac/permissions`, () => HttpResponse.json({ items: CATALOG.map((p) => ({ ...p, description: { bn: p.description, en: p.description } })) })),
   http.get(`${BASE}/rbac/users/:id/effective`, ({ params }) => {
