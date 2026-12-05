@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — sidebar redesign: one neutral surface, one accent (FR-W-075, FR-MF-001)
+- Owner request 2026-12-05: the sidebar is calm and professional. One neutral surface in light and dark; the open page is a soft brand-tinted pill with accent text and icon; hover is a neutral tint. No coloured panels or per-section colours. Every row 40 px (44 on touch), 20 px icons, 14 px medium labels; pages in a submenu show text only under a thin guide.
+- Small uppercase group labels: Operations (Customers, Collections, Field & visits, Team) and Manage (Reports, Administration). Microfinance stays last, set apart only by a divider and the label "Microfinance · Ashar Alo" (bn "মাইক্রোফাইন্যান্স · আশার আলো"), with no group inside it. The order already ran from daily work to settings, so it is unchanged.
+- Tokens: the `--nav-*` teal and navy Microfinance tokens are removed; new admin-only `--sidebar-*` tokens (design guide §2.4b) with a WCAG AA contrast test (`sidebar-tokens.test.ts`). No page content, MF page or contract change.
 ### Changed — sidebar: one colour for Howlader, one for Microfinance (FR-MF-001)
 - The sidebar has two colour schemes: every Howlader section (Overview to Administration) is teal, Microfinance stays the deep navy panel at the bottom. This replaces the per-section accents of #78 with one token pair `--nav-fg|bg` (light and dark; admin-only, design guide §2.4b). Nav order and the section names are unchanged.
 ### Changed — sidebar: Microfinance last, a colour for every section (FR-MF-001)
