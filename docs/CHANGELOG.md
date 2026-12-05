@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Microfinance tracking board (FR-MF-173)
+- `/mf/tracking`: who is on duty, who has GPS off or went silent, last point and place, with the same filters as the Howlader board, on Microfinance data. The Howlader page code with the data source swapped; phone permission / battery / app version are not shown (the Microfinance server does not receive them).
+
 ### Changed — Microfinance live board and route history are the Howlader pages on Microfinance data (FR-MF-170, FR-MF-171)
 - Microfinance → Field staff → Live duty: the same board as Howlader (freshness filters, battery, break, mock GPS, GPS-off state, visits and money of the day, the day's silent gaps, a link to the route), the places layer and the branch pins. New Microfinance → Field staff → Route history (`/mf/routes`, `mf.location.history.view`): distance, moving and stopped time, where they stopped (with the member there), the time bar, visits and collections of the day on the map. Uses field-api 1.72.0 (`/mf/location/latest` board fields, `/mf/location/history`).
 - Test: `e2e/journeys/mf-location.spec.ts`; both pages are in the accessibility check.

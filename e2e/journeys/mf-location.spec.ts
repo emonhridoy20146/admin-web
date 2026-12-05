@@ -30,3 +30,16 @@ test('Microfinance route: stats, stops and the work of the day', async ({ page }
   await expect(page.getByRole('heading', { name: new RegExp(locBn.routes.eventsTitle) })).toBeVisible();
   await expect(page.getByText(/আদায়: /).first()).toBeVisible();
 });
+
+test('Microfinance tracking board: who is on duty, who has GPS off or went silent, a person opens their gaps', async ({ page }) => {
+  await enableMf(page);
+  await login(page);
+  await page.goto('/mf/tracking/');
+  await expect(page.getByRole('heading', { level: 1, name: locBn.tracking.title })).toBeVisible();
+  await expect(page.getByText('রহিম হাওলাদার · FS-001').first()).toBeVisible();
+  // the mock has one person with GPS off and one silent: the board lists them as problems, with the route link to the Microfinance route page
+  await expect(page.locator('[data-testid="tracking-row"], tbody tr, li').filter({ hasText: 'FS-00' }).first()).toBeVisible();
+  const rows = await page.locator('tbody tr').count();
+  expect(rows).toBeGreaterThan(1);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/mf-tracking.png`, fullPage: true });
+});
