@@ -7,7 +7,7 @@ import usersBn from '../../src/features/admin-users/i18n/bn.json' with { type: '
 import repBn from '../../src/features/reports/i18n/bn.json' with { type: 'json' };
 import commonBn from '../../src/shared/i18n/common.bn.json' with { type: 'json' };
 import shellBn from '../../src/features/shell/i18n/bn.json' with { type: 'json' };
-import { labelRe, login, nav, pickRange, S, submenu, tab } from '../fixtures';
+import { howladerLink, labelRe, login, nav, pickRange, S, submenu, tab } from '../fixtures';
 
 /**
  * FR-W-075 / ADR-W32 (owner request 2026-11-27): the sidebar's sections fold open into submenus of their pages (like
@@ -27,7 +27,7 @@ test('the sidebar shows the sections as submenus; a heading folds its pages; no 
   // six foldable sections (Inbox, Customers, Collections, Field & visits, Team, Administration); Overview and Reports are plain items
   for (const sec of [S.inbox, S.customers, S.collections, S.field, S.staff, S.admin]) await expect(heading(page, sec)).toHaveAttribute('aria-expanded', 'true');
   await expect(heading(page, S.reports)).toHaveCount(0);
-  await expect(menu.getByRole('link', { name: labelRe(S.reports) })).toBeVisible();
+  await expect(howladerLink(page, menu, S.reports)).toBeVisible();
   await expect(page.getByTestId('section-tabs')).toHaveCount(0);
 
   await nav(page, colBn.conflicts, S.collections);
@@ -52,7 +52,7 @@ test('the sidebar shows the sections as submenus; a heading folds its pages; no 
   await tab(page, cashBn.title);
   await expect(page).toHaveURL(/\/cash\/$/);
   await nav(page, repBn.title);
-  await expect(menu.getByRole('link', { name: labelRe(S.reports) })).toHaveAttribute('aria-current', 'page');
+  await expect(howladerLink(page, menu, S.reports)).toHaveAttribute('aria-current', 'page');
 });
 
 test('opening a page of a folded section unfolds it, also from a link outside the sidebar', async ({ page }) => {
@@ -140,7 +140,7 @@ test.describe('at 390 px', () => {
     await page.goto('/data-quality/');
     await page.getByRole('button', { name: shellBn.openMenu }).click();
     const menu = page.getByRole('dialog');
-    const reports = menu.getByRole('link', { name: labelRe(S.reports) });
+    const reports = howladerLink(page, menu, S.reports);
     await expect(reports).toBeVisible();
     const cust = menu.getByRole('button', { name: labelRe(S.customers) });
     await expect(cust).toHaveAttribute('aria-expanded', 'true');
