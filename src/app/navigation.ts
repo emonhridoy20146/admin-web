@@ -40,7 +40,7 @@ export const sections: SectionDef[] = [
   // Ashar Alo (roadmap W1): the other business, in its own block of sections (ids start with `mf-`) under its own label, always last in the sidebar (below Administration); tabs
   // appear only with an MF session and `mf.*` keys.
   { id: 'mf-home', title: 'mf-session:sections.home', icon: LayoutDashboard, group: 'business', order: 71, tabs: ['/mf/dashboard', '/mf/inbox', '/mf/notices'], badgeFrom: ['/mf/inbox'] },
-  { id: 'mf-members', title: 'mf-session:sections.members', icon: Landmark, group: 'business', order: 72, tabs: ['/mf/customers', '/mf/customers/map', '/mf/loans', '/mf/pins'], badgeFrom: ['/mf/pins'] },
+  { id: 'mf-members', title: 'mf-session:sections.members', icon: Landmark, group: 'business', order: 72, tabs: ['/mf/customers', '/mf/customers/map', '/mf/places', '/mf/loans', '/mf/pins'], badgeFrom: ['/mf/pins'] },
   { id: 'mf-collection', title: 'mf-session:sections.collection', icon: HandCoins, group: 'business', order: 73, tabs: ['/mf/collections', '/mf/promises', '/mf/visits'] },
   { id: 'mf-people', title: 'mf-session:sections.people', icon: Clock, group: 'business', order: 74, tabs: ['/mf/attendance', '/mf/leave', '/mf/live', '/mf/routes'], badgeFrom: ['/mf/leave'] },
   { id: 'mf-reports', title: 'mf-session:sections.reports', icon: ChartColumn, group: 'business', order: 75, tabs: ['/mf/reports'] },
