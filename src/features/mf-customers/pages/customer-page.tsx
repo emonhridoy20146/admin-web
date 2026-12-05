@@ -18,6 +18,7 @@ import { Dialog } from '@/shared/ui/overlay';
 import { Field, Input, Select } from '@/shared/ui/form';
 import { useCustomer, useCustomerMutations, useHistory, useTimeline } from '../api/hooks';
 import { PayBadge } from '../components/pay-badge';
+import { NewLoanDialog } from '../components/new-loan-dialog';
 
 export function CustomerPage() {
   return (
@@ -37,6 +38,8 @@ function Inner() {
   const hist = useHistory(id);
   const m = useCustomerMutations();
   const canEdit = useMfCan('mf.customer.edit');
+  const canLoan = useMfCan('mf.loan.manage');
+  const [loanDlg, setLoanDlg] = useState(false);
   const [dlg, setDlg] = useState<'close' | 'reopen' | 'transfer' | null>(null);
   const c = q.data;
   if (q.error) return <ErrorBanner error={q.error} onRetry={() => q.refetch()} />;
@@ -75,6 +78,8 @@ function Inner() {
               ))}
             </ul>
           </Section>
+          {canLoan && c.status !== 'closed' ? <div className="mt-3"><Button size="sm" variant="secondary" onClick={() => setLoanDlg(true)}>{t('newLoan')}</Button></div> : null}
+          {loanDlg ? <NewLoanDialog customerId={c.id} open onOpenChange={setLoanDlg} /> : null}
         </TabsContent>
         <TabsContent value="timeline">
           <ul className="divide-y divide-line rounded-md border border-line bg-surface">
