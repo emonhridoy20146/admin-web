@@ -28,7 +28,25 @@ import { isFolded, lastTabHref, toggleFold, useBadgeSum, useRememberFilters } fr
 import { useBranchFlags, useErpFreshnessWatch, useMe } from '../api/queries';
 import { hardNavigate, loginUrl } from '@/shared/lib/hard-nav';
 
-const GROUPS: NavGroup[] = ['top', 'field', 'people', 'insights', 'business', 'admin'];
+// Ashar Alo (`business`) is the other business: it closes the sidebar, below Howlader's groups and Administration.
+const GROUPS: NavGroup[] = ['top', 'field', 'people', 'insights', 'admin', 'business'];
+
+/**
+ * Sidebar colours (design guide §2.4b, admin-only tokens): every Howlader section has its own accent; Microfinance has a
+ * deeper panel. Class names are written out in full so Tailwind sees them.
+ */
+type Tone = 'inbox' | 'customers' | 'collections' | 'field' | 'staff' | 'reports' | 'admin' | 'mf';
+const TONES: Record<Tone, { head: string; icon: string; active: string; bar: string; sub: string }> = {
+  inbox: { head: 'bg-nav-inbox-bg text-nav-inbox ring-nav-inbox/30 hover:bg-nav-inbox-bg/70', icon: 'text-nav-inbox', active: 'bg-nav-inbox-bg text-nav-inbox', bar: 'bg-nav-inbox', sub: 'border-nav-inbox/40' },
+  customers: { head: 'bg-nav-customers-bg text-nav-customers ring-nav-customers/30 hover:bg-nav-customers-bg/70', icon: 'text-nav-customers', active: 'bg-nav-customers-bg text-nav-customers', bar: 'bg-nav-customers', sub: 'border-nav-customers/40' },
+  collections: { head: 'bg-nav-collections-bg text-nav-collections ring-nav-collections/30 hover:bg-nav-collections-bg/70', icon: 'text-nav-collections', active: 'bg-nav-collections-bg text-nav-collections', bar: 'bg-nav-collections', sub: 'border-nav-collections/40' },
+  field: { head: 'bg-nav-field-bg text-nav-field ring-nav-field/30 hover:bg-nav-field-bg/70', icon: 'text-nav-field', active: 'bg-nav-field-bg text-nav-field', bar: 'bg-nav-field', sub: 'border-nav-field/40' },
+  staff: { head: 'bg-nav-staff-bg text-nav-staff ring-nav-staff/30 hover:bg-nav-staff-bg/70', icon: 'text-nav-staff', active: 'bg-nav-staff-bg text-nav-staff', bar: 'bg-nav-staff', sub: 'border-nav-staff/40' },
+  reports: { head: 'bg-nav-reports-bg text-nav-reports ring-nav-reports/30 hover:bg-nav-reports-bg/70', icon: 'text-nav-reports', active: 'bg-nav-reports-bg text-nav-reports', bar: 'bg-nav-reports', sub: 'border-nav-reports/40' },
+  admin: { head: 'bg-nav-admin-bg text-nav-admin ring-nav-admin/30 hover:bg-nav-admin-bg/70', icon: 'text-nav-admin', active: 'bg-nav-admin-bg text-nav-admin', bar: 'bg-nav-admin', sub: 'border-nav-admin/40' },
+  mf: { head: 'bg-nav-mf-head text-nav-mf-fg ring-nav-mf-line hover:bg-nav-mf-head/80', icon: 'text-nav-mf-fg', active: 'bg-nav-mf-active text-nav-mf-fg', bar: 'bg-nav-mf-fg', sub: 'border-nav-mf-line' },
+};
+const toneOf = (sectionId: string): Tone | undefined => (sectionId.startsWith('mf-') ? 'mf' : sectionId in TONES ? (sectionId as Tone) : undefined);
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const status = useSession((s) => s.status);
@@ -211,6 +229,7 @@ function SidebarContent({ collapsed, mobile, onNavigate }: { collapsed: boolean;
                       icon={e.nav.section.icon}
                       badges={only.useBadge ? [only] : []}
                       active={activeSection === e.nav.section.id}
+                      tone={toneOf(e.nav.section.id)}
                       wide={wide}
                       mobile={mobile}
                       href={withBranch(lastTabHref(only.path))}
@@ -264,6 +283,8 @@ function NavSectionItem({
   const [badge, probes] = useBadgeSum(tabs.filter((r) => r.useBadge && (!section.badgeFrom || section.badgeFrom.includes(r.path))));
   const label = t(section.title);
   const Icon = section.icon;
+  const tone = toneOf(section.id);
+  const look = tone ? TONES[tone] : undefined;
   // where the heading shows: always in the phone menu, from lg up in the wide sidebar, never in the icon rail
   const headingShown = wide ? (mobile ? '' : 'hidden lg:flex') : 'hidden';
   const hideWhenFolded = folded && wide ? (mobile ? 'hidden' : 'lg:hidden') : '';
@@ -274,7 +295,7 @@ function NavSectionItem({
         !wide && 'mt-1 border-t border-line/70 pt-1',
         !mobile && wide && 'max-lg:mt-1 max-lg:border-t max-lg:border-line/70 max-lg:pt-1',
         // Ashar Alo is the other business: its whole section, folded or open, sits on a tinted panel so it is not read as Howlader's.
-        section.id.startsWith('mf-') && 'my-1 rounded-md bg-info-bg/60 p-1 ring-1 ring-info/30 ring-inset',
+        tone === 'mf' && 'my-1 rounded-md bg-nav-mf-panel p-1 ring-1 ring-nav-mf-line ring-inset',
       )}
     >
       {probes}
@@ -285,20 +306,20 @@ function NavSectionItem({
         onClick={() => setUi({ navClosed: toggleFold(section.id, closed) })}
         className={cn(
           'group/sec h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-base font-semibold ring-1 ring-inset transition-colors duration-[var(--dur-fast)] [@media(pointer:coarse)]:h-11',
-          // a module heading stands out from its pages: a white chip on the grey sidebar (Ashar Alo: its own blue)
-          nav.section.id.startsWith('mf-') ? 'bg-info-bg text-info ring-info/30 hover:bg-info-bg/70' : 'bg-surface text-fg ring-line hover:bg-surface-subtle',
+          // a module heading stands out from its pages: a chip in the section's own colour (Ashar Alo: its deeper panel colour)
+          look ? look.head : 'bg-surface text-fg ring-line hover:bg-surface-subtle',
           headingShown || 'flex',
         )}
       >
-        <Icon className={cn('size-[18px] shrink-0', nav.section.id.startsWith('mf-') ? 'text-info' : holds ? 'text-primary' : 'text-fg-secondary')} aria-hidden />
+        <Icon className={cn('size-[18px] shrink-0', look ? look.icon : holds ? 'text-primary' : 'text-fg-secondary')} aria-hidden />
         <span className="truncate">{label}</span>
         {folded && badge ? <CountPill n={badge} className="ms-auto" /> : null}
-        <ChevronDown className={cn('size-4 shrink-0 text-fg-tertiary transition-transform duration-[var(--dur-fast)]', !(folded && badge) && 'ms-auto', folded && '-rotate-90 rtl:rotate-90')} aria-hidden />
+        <ChevronDown className={cn('size-4 shrink-0 transition-transform duration-[var(--dur-fast)]', !(folded && badge) && 'ms-auto', tone === 'mf' ? 'text-nav-mf-item' : 'text-fg-tertiary', folded && '-rotate-90 rtl:rotate-90')} aria-hidden />
       </button>
-      <ul id={listId} aria-label={t('shell:sections.tabs', { section: label })} className={cn('space-y-px', wide && (mobile ? 'ms-4 border-s border-line ps-1' : 'lg:ms-4 lg:border-s lg:border-line lg:ps-1'), hideWhenFolded)}>
+      <ul id={listId} aria-label={t('shell:sections.tabs', { section: label })} className={cn('space-y-px', wide && (mobile ? 'ms-4 border-s ps-1' : 'lg:ms-4 lg:border-s lg:ps-1'), wide && (look ? look.sub : 'border-line'), hideWhenFolded)}>
         {tabs.map((r) => (
           // the open page's own link starts it afresh (as the tab strip did); the others reopen with their last filters
-          <NavItem key={r.path} sub label={t(r.title)} icon={r.icon} badges={r.useBadge ? [r] : []} active={r.path === activePath} wide={wide} mobile={mobile} href={withBranch(r.path === activePath ? `${r.path}/` : lastTabHref(r.path))} />
+          <NavItem key={r.path} sub tone={tone} label={t(r.title)} icon={r.icon} badges={r.useBadge ? [r] : []} active={r.path === activePath} wide={wide} mobile={mobile} href={withBranch(r.path === activePath ? `${r.path}/` : lastTabHref(r.path))} />
         ))}
       </ul>
     </li>
@@ -309,8 +330,9 @@ function CountPill({ n, className }: { n: number; className?: string }) {
   return <span className={cn('tabular rounded-full bg-danger-bg px-1.5 text-xs leading-5 font-semibold text-danger ring-1 ring-danger/15 ring-inset', className)}>{formatNumber(n > 99 ? 99 : n)}</span>;
 }
 
-function NavItem({ label, icon: Icon, badges, active, wide, mobile, href, sub }: { label: string; icon?: LucideIcon; badges: NavRoute[]; active: boolean; wide: boolean; mobile?: boolean; href: string; sub?: boolean }) {
+function NavItem({ label, icon: Icon, badges, active, wide, mobile, href, sub, tone }: { label: string; icon?: LucideIcon; badges: NavRoute[]; active: boolean; wide: boolean; mobile?: boolean; href: string; sub?: boolean; tone?: Tone }) {
   const [badge, probes] = useBadgeSum(badges);
+  const look = tone ? TONES[tone] : undefined;
   const link = (
     <Link
       href={href}
@@ -318,13 +340,20 @@ function NavItem({ label, icon: Icon, badges, active, wide, mobile, href, sub }:
       className={cn(
         'group relative flex h-9 items-center gap-2.5 rounded-md px-2.5 transition-colors duration-[var(--dur-fast)] [@media(pointer:coarse)]:h-11',
         sub ? 'text-sm' : 'text-base',
-        active ? 'bg-primary-subtle font-semibold text-primary-subtle-fg' : 'font-medium text-fg-secondary hover:bg-surface hover:text-fg',
+        active
+          ? cn('font-semibold', look ? look.active : 'bg-primary-subtle text-primary-subtle-fg')
+          : tone === 'mf'
+            ? 'font-medium text-nav-mf-item hover:bg-nav-mf-active/60 hover:text-nav-mf-fg'
+            : 'font-medium text-fg-secondary hover:bg-surface hover:text-fg',
+        // a lone Microfinance page (no submenu) carries the panel colour itself
+        tone === 'mf' && !sub && 'my-1 bg-nav-mf-panel ring-1 ring-nav-mf-line ring-inset',
+        tone === 'mf' && !sub && active && 'bg-nav-mf-active',
         !wide && 'justify-center px-0',
         !mobile && wide && 'max-lg:justify-center max-lg:px-0',
       )}
     >
-      {active && <span className="absolute inset-y-1.5 start-0 w-[3px] rounded-full bg-primary" aria-hidden />}
-      {Icon && <Icon className={cn('shrink-0', sub ? 'size-4' : 'size-[18px]', active ? 'text-primary' : 'text-fg-tertiary group-hover:text-fg-secondary')} aria-hidden />}
+      {active && <span className={cn('absolute inset-y-1.5 start-0 w-[3px] rounded-full', look ? look.bar : 'bg-primary')} aria-hidden />}
+      {Icon && <Icon className={cn('shrink-0', sub ? 'size-4' : 'size-[18px]', active ? (look ? look.icon : 'text-primary') : tone === 'mf' ? 'text-nav-mf-item' : 'text-fg-tertiary group-hover:text-fg-secondary')} aria-hidden />}
       <span className={cn('truncate', !wide && 'sr-only', !mobile && wide && 'max-lg:sr-only')}>{label}</span>
       {badge ? (
         <CountPill

@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — sidebar: Microfinance last, a colour for every section (FR-MF-001)
+- Microfinance (Ashar Alo) now closes the sidebar, below Administration. Every other section has its own accent colour on its heading, open page and submenu rule; Microfinance is a deeper blue panel with white text. New admin-only tokens `--nav-<section>-fg|bg` and `--nav-mf-*` for light and dark (design guide §2.4b; not mirrored in staff-app, which has no sidebar); contrast test added. Section names: "Field work" is "Field & visits", "Staff" is "Team", "Admin" is "Administration" (Bangla: মাঠ ও ভিজিট, কর্মী দল). No MF page changed; no contract change.
 ### Added — monthly attendance and corrections; toasts; no deactivating a super admin (FR-MF-164, FR-MF-031)
 - Microfinance → Attendance has a Day and a Month tab. Day lists every field staff member (also those with nothing recorded); Month is a grid of staff × days with totals. A manager with `mf.attendance.manage` taps a day and either adds a missed punch (type, time in Dhaka) or sets the day's status, always with a reason; the server audits it. Leave decisions, notices and corrections end with a toast and use dialogs, not browser alerts.
 - Users: a super admin has no Deactivate button (change the role first).
