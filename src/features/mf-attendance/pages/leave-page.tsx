@@ -1,10 +1,13 @@
 'use client';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { MfPage } from '@/features/mf-session';
 import { PageHeader } from '@/shared/ui/page';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { ErrorBanner, Skeleton } from '@/shared/ui/feedback';
+import { ReasonDialog } from '@/shared/ui/reason-dialog';
 import { formatDate, pickText } from '@/shared/lib/format';
 import { useLeaveDecision, useLeaves, useStaffNames } from '../api/hooks';
 
@@ -17,6 +20,7 @@ function Inner() {
   const res = useLeaves();
   const staff = useStaffNames();
   const dec = useLeaveDecision();
+  const [rejecting, setRejecting] = useState<string | null>(null);
   return (
     <>
       <PageHeader title={t('leave.title')}><span>{t('leave.subtitle')}</span></PageHeader>
@@ -32,8 +36,8 @@ function Inner() {
               <Badge tone={l.status === 'approved' ? 'success' : l.status === 'pending' ? 'warning' : 'neutral'}>{t(`leave.s.${l.status}`)}</Badge>
               {l.status === 'pending' ? (
                 <>
-                  <Button size="sm" onClick={() => dec.mutate({ id: l.id, decision: 'approve' })}>{t('leave.approve')}</Button>
-                  <Button size="sm" variant="secondary" onClick={() => { const r = window.prompt(t('leave.rejectReason')) ?? ''; if (r.trim()) dec.mutate({ id: l.id, decision: 'reject', reason: r.trim() }); }}>{t('leave.reject')}</Button>
+                  <Button size="sm" onClick={() => dec.mutate({ id: l.id, decision: 'approve' }, { onSuccess: () => toast.success(t('leave.approved')) })}>{t('leave.approve')}</Button>
+                  <Button size="sm" variant="secondary" onClick={() => setRejecting(l.id)}>{t('leave.reject')}</Button>
                 </>
               ) : null}
             </li>
@@ -41,6 +45,20 @@ function Inner() {
           {res.data?.items.length ? null : <li className="p-4 text-sm text-fg-tertiary">{t('leave.empty')}</li>}
         </ul>
       )}
+      <ReasonDialog
+        open={!!rejecting}
+        onOpenChange={(o) => !o && setRejecting(null)}
+        title={t('leave.rejectTitle')}
+        description={t('leave.rejectReason')}
+        minLength={5}
+        destructive
+        confirmLabel={t('leave.reject')}
+        onSubmit={async ({ reason }) => {
+          if (!rejecting) return;
+          await dec.mutateAsync({ id: rejecting, decision: 'reject', reason });
+          toast.success(t('leave.rejected'));
+        }}
+      />
     </>
   );
 }
