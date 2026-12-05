@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — monthly attendance and corrections; toasts; no deactivating a super admin (FR-MF-164, FR-MF-031)
+- Microfinance → Attendance has a Day and a Month tab. Day lists every field staff member (also those with nothing recorded); Month is a grid of staff × days with totals. A manager with `mf.attendance.manage` taps a day and either adds a missed punch (type, time in Dhaka) or sets the day's status, always with a reason; the server audits it. Leave decisions, notices and corrections end with a toast and use dialogs, not browser alerts.
+- Users: a super admin has no Deactivate button (change the role first).
+
 ### Added — staff live map and customer map in Microfinance (FR-MF-165, FR-MF-043)
 - Microfinance → Live duty now shows the on-duty staff on a map above the list. New Microfinance → Customer map (`/mf/customers/map`, `mf.customer.view`) shows every member with a pin, coloured by pay state with a legend; a tap opens the member. Attendance and leave pages show the staff name and code, not the id.
 

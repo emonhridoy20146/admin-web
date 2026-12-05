@@ -46,7 +46,10 @@
     "empty": "No notices yet.",
     "whoRead": "Who has read",
     "acked": "Acknowledged",
-    "notAcked": "Not yet"
+    "notAcked": "Not yet",
+    "sent": "Notice sent",
+    "confirmTitle": "Send this notice?",
+    "cancel": "Cancel"
   },
   "inbox": {
     "title": "Inbox",

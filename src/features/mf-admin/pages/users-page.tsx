@@ -66,7 +66,7 @@ function Inner() {
                   <div className="flex justify-end gap-1">
                     <Button size="sm" variant="secondary" onClick={() => setEdit(u)}>{t('common.edit')}</Button>
                     <Button size="sm" variant="secondary" onClick={() => setReset(u)}>{t('users.resetPassword')}</Button>
-                    <Button size="sm" variant="secondary" onClick={() => setToggle(u)}>{u.active ? t('users.deactivate') : t('users.activate')}</Button>
+                    {u.role === 'mf_super_admin' && u.active ? null : <Button size="sm" variant="secondary" onClick={() => setToggle(u)}>{u.active ? t('users.deactivate') : t('users.activate')}</Button>}
                   </div>
                 ) : null}
               </Td>
