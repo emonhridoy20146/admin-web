@@ -17,6 +17,11 @@ test('Microfinance places: list, add a place, toast; the member map and live map
   await dlg.getByRole('button', { name: placesBn.save }).click();
   await expect(page.getByText(placesBn.added)).toBeVisible();
   await expect(page.getByText('নতুন ফার্মেসি').first()).toBeVisible();
+  // the map is large (most of the screen height), not a corner box
+  const box = await page.getByTestId('map-box').boundingBox();
+  expect(box!.width).toBeGreaterThan(900);
+  expect(box!.height).toBeGreaterThan(450);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/mf-places-page.png`, fullPage: false });
 });
 
 test('Microfinance member map shows pins and a places switch', async ({ page }) => {

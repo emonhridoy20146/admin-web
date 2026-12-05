@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance places page: a large map (FR-MF-043)
+- The map now takes the full width and most of the screen height above the list (with a full-screen button); a click on a row centres it on that place. Before it was a small box beside the table.
+
 ### Added — Microfinance tracking board (FR-MF-173)
 - `/mf/tracking`: who is on duty, who has GPS off or went silent, last point and place, with the same filters as the Howlader board, on Microfinance data. The Howlader page code with the data source swapped; phone permission / battery / app version are not shown (the Microfinance server does not receive them).
 
