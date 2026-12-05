@@ -24,6 +24,11 @@ export function labelRe(name: string | RegExp) {
   return typeof name === 'string' ? new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( [০-৯0-9,]+)?$`) : name;
 }
 
+/** A sidebar link by name, Howlader pages only: the Microfinance block has pages with the same names (Visits, Reports ...). */
+export function howladerLink(page: Page, scope: Locator, name: string | RegExp) {
+  return scope.getByRole('link', { name: labelRe(name) }).and(page.locator('a:not([href^="/mf/"])'));
+}
+
 /** The submenu (list of pages) of a sidebar section (FR-W-075), by its Bangla section name. */
 export function submenu(root: Locator, section: string) {
   return root.getByRole('list', { name: shellBn.sections.tabs.replace('{{section}}', section), exact: true });
@@ -44,13 +49,13 @@ export async function nav(page: Page, name: string | RegExp, section?: string) {
   const menu = page.getByRole('navigation').first();
   if (section) await unfold(menu, section);
   const scope = section && (await submenu(menu, section).count()) ? submenu(menu, section) : menu;
-  await scope.getByRole('link', { name: labelRe(name) }).first().click();
+  await howladerLink(page, scope, name).first().click();
   if (typeof name === 'string') await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 }
 
 /** Opens another page from the sidebar (FR-W-075: pages of a section are its submenu items). */
 export async function tab(page: Page, name: string) {
-  await page.getByRole('navigation').first().getByRole('link', { name: labelRe(name) }).first().click();
+  await howladerLink(page, page.getByRole('navigation').first(), name).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 }
 
