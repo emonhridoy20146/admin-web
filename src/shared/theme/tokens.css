@@ -92,6 +92,9 @@
   --sidebar-line: #e3e6eb;
   --sidebar-active-bg: #e3e9ff;
   --sidebar-active-fg: #1f3085;
+  /* Microfinance block: a very soft green tint so the other business reads as its own area */
+  --sidebar-mf-bg: #eef6f0;
+  --sidebar-mf-line: #d6eadc;
   --st-overdue-fg: #c62828;
   --st-overdue-bg: #fdecec;
   --st-due-today-fg: #92400e;
@@ -224,6 +227,9 @@
   --sidebar-line: #212837;
   --sidebar-active-bg: #1d2754;
   --sidebar-active-fg: #c7d2ff;
+  /* Microfinance block: a very soft green tint so the other business reads as its own area */
+  --sidebar-mf-bg: #121d18;
+  --sidebar-mf-line: #1c3327;
   --st-overdue-fg: #f87171;
   --st-overdue-bg: #2d1212;
   --st-due-today-fg: #fbbf24;
