@@ -184,7 +184,7 @@ function SidebarContent({ collapsed, mobile, onNavigate }: { collapsed: boolean;
           <BrandMark className="size-7" />
           <span className={cn('leading-tight', wide ? (mobile ? '' : 'hidden lg:block') : 'hidden')}>
             <span className="block text-base font-semibold text-fg">{t('appName')}</span>
-            <span className="block text-xs text-fg-tertiary">{t('appTagline')}</span>
+            <span className="block text-xs text-fg-secondary">{t('appTagline')}</span>
           </span>
         </Link>
       </div>
@@ -224,7 +224,7 @@ function SidebarContent({ collapsed, mobile, onNavigate }: { collapsed: boolean;
       </nav>
       {!mobile && (
         <div className="hidden border-t border-line p-2 lg:block">
-          <Button variant="ghost" size="sm" className={cn('w-full justify-start text-fg-tertiary', collapsed && 'justify-center px-0')} onClick={() => setUi({ sidebarCollapsed: !collapsed })} aria-label={collapsed ? t('nav.expand') : t('nav.collapse')}>
+          <Button variant="ghost" size="sm" className={cn('w-full justify-start text-fg-secondary', collapsed && 'justify-center px-0')} onClick={() => setUi({ sidebarCollapsed: !collapsed })} aria-label={collapsed ? t('nav.expand') : t('nav.collapse')}>
             {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
             {!collapsed && t('nav.collapse')}
           </Button>
