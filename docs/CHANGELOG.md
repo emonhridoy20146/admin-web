@@ -4,6 +4,8 @@
 ### Added — Microfinance places and a places layer on the maps (contract 1.71.0, FR-MF-043)
 - Microfinance → Members & loans → Places (`/mf/places`, `mf.place.view`): list and map of shops, markets, mosques, schools, banks and other landmarks. Anyone with `mf.place.create` adds a place with the map picker and edits their own; `mf.place.manage` moves or removes any. The places Howlader staff set show too ("From Howlader"), read only. The member map and the live staff map have a "Show places" switch (places appear when zoomed in).
 - Test: `e2e/journeys/mf-places.spec.ts`; the new pages are in the accessibility check. The mock API has Microfinance data (`src/test/mocks/mf.ts`), so every Microfinance page can be opened in the browser without a server.
+### Fixed — new customer form without a branch (FR-MF-040)
+- The branch select now takes the first branch when the list arrives after the form opens (it showed one but sent none), and with no branch at all the form says so, links to Microfinance → Branches and keeps the button off. With field-api 1.70+ a super admin and an area manager get every branch in their list.
 
 ### Changed — sidebar background and module headings (FR-MF-001)
 - The whole sidebar (wide, icon rail and phone menu) now sits on a grey background, not white. Each module heading is a white chip with bold text so it stands out from its pages. The Microfinance section has its own blue panel and blue heading, open or folded, in the wide sidebar, the icon-only rail and the phone menu, so the other business is not mistaken for Howlader's menu.
