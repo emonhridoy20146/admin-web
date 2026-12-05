@@ -78,18 +78,12 @@ Customer map pins have the familiar map-pin shape (round head, point on the spot
 #### Business badge (biz.mf.*, v1.5, Ashar Alo)
 The panel keeps its own brand; Microfinance pages add only a business badge "আশার আলো" in the header: `biz.mf.fg` `#13784C` on `biz.mf.bg` `#EAF7F0`, border `biz.mf.line` `#B7E4CC`, radius full, 12/600; dark `#6FD3A0` on `#0F2A1A`, border `#1F5A3A`. These are the only new tokens; mirrored in the ashar-alo design guide §2.
 
-#### 2.4b Sidebar accents (v1.6, admin-web only)
-**Admin-only tokens: they are not part of the shared set and are not mirrored in staff-app/docs/03-design-guide.md §2** (the staff app has no sidebar). Each Howlader section gets its own accent on its heading chip, its open page and the left rule of its submenu; Microfinance (Ashar Alo) is a deeper, stronger panel and is the **last** block of the sidebar, below Administration. CSS `--nav-<section>-fg|bg`, Tailwind `text-nav-<section>` / `bg-nav-<section>-bg`; Microfinance `--nav-mf-panel|head|fg|item|active|line`, Tailwind `bg-nav-mf-panel` etc. Status is still carried by the label and icon, colour only groups. Contrast is guarded by `src/shared/theme/__tests__/nav-tokens.test.ts` (≥ 4.5:1).
+#### 2.4b Sidebar colours (v1.6, admin-web only)
+**Admin-only tokens: they are not part of the shared set and are not mirrored in staff-app/docs/03-design-guide.md §2** (the staff app has no sidebar). The sidebar has two colour schemes (owner request 2026-12-05): **every Howlader section and the Overview item share one teal accent** (heading chip, open page, left rule of the submenu), and **Microfinance (Ashar Alo) is a deeper navy panel**, the **last** block of the sidebar, below Administration. CSS `--nav-fg|bg`, Tailwind `text-nav` / `bg-nav-bg`; Microfinance `--nav-mf-panel|head|fg|item|active|line`, Tailwind `bg-nav-mf-panel` etc. Status is still carried by label and icon; colour only groups. Contrast is guarded by `src/shared/theme/__tests__/nav-tokens.test.ts` (≥ 4.5:1).
 
-| Section | Fg (light) | Bg (light) | Fg (dark) | Bg (dark) |
+| Token | Fg (light) | Bg (light) | Fg (dark) | Bg (dark) |
 |---|---|---|---|---|
-| `nav.inbox` | `#5B21B6` | `#EBE5FD` | `#C4B5FD` | `#251A4A` |
-| `nav.customers` | `#2437A6` | `#DCE5FF` | `#A9BBFF` | `#161F4D` |
-| `nav.collections` | `#166534` | `#DDF3E4` | `#86EFAC` | `#0F2F1C` |
-| `nav.field` | `#115E59` | `#D5F3F0` | `#5EEAD4` | `#0C2F2C` |
-| `nav.staff` | `#92400E` | `#FEF0C7` | `#FCD34D` | `#35260A` |
-| `nav.reports` | `#9D174D` | `#FCE7F3` | `#F9A8D4` | `#3A1229` |
-| `nav.admin` | `#9A3412` | `#FFEDD5` | `#FDBA74` | `#3A1D0A` |
+| `nav` (Howlader) | `#115E59` | `#D5F3F0` | `#5EEAD4` | `#0C2F2C` |
 
 | Microfinance token | Light | Dark | Use |
 |---|---|---|---|
@@ -100,7 +94,7 @@ The panel keeps its own brand; Microfinance pages add only a business badge "আ
 | `nav.mf.active` | `#1D5BA3` | `#1D5BA3` | open page, hover (60 %) |
 | `nav.mf.line` | `#3F74AD` | `#4A7FB8` | panel ring, submenu rule |
 
-Measured ratios: accents 6.1–7.7:1 (light), 8.4–10.4:1 (dark); MF heading 14.4:1, page text on panel 9.3:1, open page 6.8:1. In dark mode the panel against the sidebar is only 1.4:1, so the panel keeps its `nav.mf.line` ring (non-text). Section names (owner request 2026-12-05): Field work → "Field & visits", Staff → "Team", Admin → "Administration" (keys `shell:sections.*`).
+Measured ratios: Howlader accent 6.5:1 (light), 9.7:1 (dark); MF heading 14.4:1, page text on panel 9.3:1, open page 6.8:1. In dark mode the panel against the sidebar is only 1.4:1, so the panel keeps its `nav.mf.line` ring (non-text). Section names (owner request 2026-12-05): Field work → "Field & visits", Staff → "Team", Admin → "Administration" (keys `shell:sections.*`).
 
 ### 2.3a Colour — pay state (map pins, v1.1)
 The colour of a customer's map pin and pay-state badge (field-api `PayState`, ADR-035; admin ADR-W18). CSS variables `--ps-<state>-pin|fg|bg` (`bad`, `missed-many`, `missed-one`, `due-today`, `on-track`, `paid-off`); `--pin-shadow` `rgb(16 24 40 / 0.35)` for the pin's drop shadow.

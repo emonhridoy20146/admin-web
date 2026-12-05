@@ -32,21 +32,15 @@ import { hardNavigate, loginUrl } from '@/shared/lib/hard-nav';
 const GROUPS: NavGroup[] = ['top', 'field', 'people', 'insights', 'admin', 'business'];
 
 /**
- * Sidebar colours (design guide §2.4b, admin-only tokens): every Howlader section has its own accent; Microfinance has a
- * deeper panel. Class names are written out in full so Tailwind sees them.
+ * Sidebar colours (design guide §2.4b, admin-only tokens): every Howlader section shares one teal accent; Microfinance has a
+ * deeper navy panel. Class names are written out in full so Tailwind sees them.
  */
-type Tone = 'inbox' | 'customers' | 'collections' | 'field' | 'staff' | 'reports' | 'admin' | 'mf';
+type Tone = 'hw' | 'mf';
 const TONES: Record<Tone, { head: string; icon: string; active: string; bar: string; sub: string }> = {
-  inbox: { head: 'bg-nav-inbox-bg text-nav-inbox ring-nav-inbox/30 hover:bg-nav-inbox-bg/70', icon: 'text-nav-inbox', active: 'bg-nav-inbox-bg text-nav-inbox', bar: 'bg-nav-inbox', sub: 'border-nav-inbox/40' },
-  customers: { head: 'bg-nav-customers-bg text-nav-customers ring-nav-customers/30 hover:bg-nav-customers-bg/70', icon: 'text-nav-customers', active: 'bg-nav-customers-bg text-nav-customers', bar: 'bg-nav-customers', sub: 'border-nav-customers/40' },
-  collections: { head: 'bg-nav-collections-bg text-nav-collections ring-nav-collections/30 hover:bg-nav-collections-bg/70', icon: 'text-nav-collections', active: 'bg-nav-collections-bg text-nav-collections', bar: 'bg-nav-collections', sub: 'border-nav-collections/40' },
-  field: { head: 'bg-nav-field-bg text-nav-field ring-nav-field/30 hover:bg-nav-field-bg/70', icon: 'text-nav-field', active: 'bg-nav-field-bg text-nav-field', bar: 'bg-nav-field', sub: 'border-nav-field/40' },
-  staff: { head: 'bg-nav-staff-bg text-nav-staff ring-nav-staff/30 hover:bg-nav-staff-bg/70', icon: 'text-nav-staff', active: 'bg-nav-staff-bg text-nav-staff', bar: 'bg-nav-staff', sub: 'border-nav-staff/40' },
-  reports: { head: 'bg-nav-reports-bg text-nav-reports ring-nav-reports/30 hover:bg-nav-reports-bg/70', icon: 'text-nav-reports', active: 'bg-nav-reports-bg text-nav-reports', bar: 'bg-nav-reports', sub: 'border-nav-reports/40' },
-  admin: { head: 'bg-nav-admin-bg text-nav-admin ring-nav-admin/30 hover:bg-nav-admin-bg/70', icon: 'text-nav-admin', active: 'bg-nav-admin-bg text-nav-admin', bar: 'bg-nav-admin', sub: 'border-nav-admin/40' },
+  hw: { head: 'bg-nav-bg text-nav ring-nav/30 hover:bg-nav-bg/70', icon: 'text-nav', active: 'bg-nav-bg text-nav', bar: 'bg-nav', sub: 'border-nav/40' },
   mf: { head: 'bg-nav-mf-head text-nav-mf-fg ring-nav-mf-line hover:bg-nav-mf-head/80', icon: 'text-nav-mf-fg', active: 'bg-nav-mf-active text-nav-mf-fg', bar: 'bg-nav-mf-fg', sub: 'border-nav-mf-line' },
 };
-const toneOf = (sectionId: string): Tone | undefined => (sectionId.startsWith('mf-') ? 'mf' : sectionId in TONES ? (sectionId as Tone) : undefined);
+const toneOf = (sectionId: string): Tone => (sectionId.startsWith('mf-') ? 'mf' : 'hw');
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const status = useSession((s) => s.status);
@@ -218,7 +212,7 @@ function SidebarContent({ collapsed, mobile, onNavigate }: { collapsed: boolean;
               {g === 'business' && wide ? <li aria-hidden className={cn('px-2.5 pb-1 text-xs font-semibold tracking-wide text-info uppercase', !mobile && 'hidden lg:block')}>{t('mf-session:businessLabel')}</li> : null}
               {items.map((e) => {
                 if (e.kind === 'route')
-                  return <NavItem key={e.route.path} label={t(e.route.title)} icon={e.route.icon} badges={e.route.useBadge ? [e.route] : []} active={!hit && isActive(e.route)} wide={wide} mobile={mobile} href={withBranch(e.route.path)} />;
+                  return <NavItem key={e.route.path} tone="hw" label={t(e.route.title)} icon={e.route.icon} badges={e.route.useBadge ? [e.route] : []} active={!hit && isActive(e.route)} wide={wide} mobile={mobile} href={withBranch(e.route.path)} />;
                 const only = e.nav.tabs.length === 1 ? e.nav.tabs[0]! : null;
                 // a section with one page this user may open (Reports) is a plain item named after the section
                 if (only)

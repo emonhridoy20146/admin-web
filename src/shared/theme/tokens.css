@@ -83,21 +83,9 @@
   --biz-mf-fg: #13784c;
   --biz-mf-bg: #eaf7f0;
   --biz-mf-line: #b7e4cc;
-  /* sidebar accents (v1.6, admin-web only — not in staff-app): one colour per Howlader section; Microfinance a deeper panel */
-  --nav-inbox-fg: #5b21b6;
-  --nav-inbox-bg: #ebe5fd;
-  --nav-customers-fg: #2437a6;
-  --nav-customers-bg: #dce5ff;
-  --nav-collections-fg: #166534;
-  --nav-collections-bg: #ddf3e4;
-  --nav-field-fg: #115e59;
-  --nav-field-bg: #d5f3f0;
-  --nav-staff-fg: #92400e;
-  --nav-staff-bg: #fef0c7;
-  --nav-reports-fg: #9d174d;
-  --nav-reports-bg: #fce7f3;
-  --nav-admin-fg: #9a3412;
-  --nav-admin-bg: #ffedd5;
+  /* sidebar accents (v1.6, admin-web only — not in staff-app): one teal pair for every Howlader section; Microfinance a deeper navy panel */
+  --nav-fg: #115e59;
+  --nav-bg: #d5f3f0;
   --nav-mf-panel: #0b3a6b;
   --nav-mf-head: #072a4f;
   --nav-mf-fg: #ffffff;
@@ -227,21 +215,9 @@
   --biz-mf-fg: #6fd3a0;
   --biz-mf-bg: #0f2a1a;
   --biz-mf-line: #1f5a3a;
-  /* sidebar accents (v1.6, admin-web only — not in staff-app): one colour per Howlader section; Microfinance a deeper panel */
-  --nav-inbox-fg: #c4b5fd;
-  --nav-inbox-bg: #251a4a;
-  --nav-customers-fg: #a9bbff;
-  --nav-customers-bg: #161f4d;
-  --nav-collections-fg: #86efac;
-  --nav-collections-bg: #0f2f1c;
-  --nav-field-fg: #5eead4;
-  --nav-field-bg: #0c2f2c;
-  --nav-staff-fg: #fcd34d;
-  --nav-staff-bg: #35260a;
-  --nav-reports-fg: #f9a8d4;
-  --nav-reports-bg: #3a1229;
-  --nav-admin-fg: #fdba74;
-  --nav-admin-bg: #3a1d0a;
+  /* sidebar accents (v1.6, admin-web only — not in staff-app): one teal pair for every Howlader section; Microfinance a deeper navy panel */
+  --nav-fg: #5eead4;
+  --nav-bg: #0c2f2c;
   --nav-mf-panel: #0f3a6e;
   --nav-mf-head: #0a2a52;
   --nav-mf-fg: #ffffff;
