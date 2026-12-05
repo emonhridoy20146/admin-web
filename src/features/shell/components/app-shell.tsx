@@ -196,6 +196,8 @@ function SidebarContent({ collapsed, mobile, onNavigate }: { collapsed: boolean;
           if (!items.length) return null;
           return (
             <ul key={g} className="mt-2 space-y-px border-t border-line/70 pt-2 first:mt-0 first:border-0 first:pt-0">
+              {/* the other business gets its own label, so its menu is not read as part of Howlader's */}
+              {g === 'business' && wide ? <li aria-hidden className={cn('px-2.5 pb-1 text-xs font-semibold tracking-wide text-info uppercase', !mobile && 'hidden lg:block')}>{t('mf-session:businessLabel')}</li> : null}
               {items.map((e) => {
                 if (e.kind === 'route')
                   return <NavItem key={e.route.path} label={t(e.route.title)} icon={e.route.icon} badges={e.route.useBadge ? [e.route] : []} active={!hit && isActive(e.route)} wide={wide} mobile={mobile} href={withBranch(e.route.path)} />;
@@ -272,7 +274,7 @@ function NavSectionItem({
         !wide && 'mt-1 border-t border-line/70 pt-1',
         !mobile && wide && 'max-lg:mt-1 max-lg:border-t max-lg:border-line/70 max-lg:pt-1',
         // Ashar Alo is the other business: its whole section, folded or open, sits on a tinted panel so it is not read as Howlader's.
-        section.id === 'microfinance' && 'my-1 rounded-md bg-info-bg/60 p-1 ring-1 ring-info/30 ring-inset',
+        section.id.startsWith('mf-') && 'my-1 rounded-md bg-info-bg/60 p-1 ring-1 ring-info/30 ring-inset',
       )}
     >
       {probes}
@@ -284,11 +286,11 @@ function NavSectionItem({
         className={cn(
           'group/sec h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-base font-semibold ring-1 ring-inset transition-colors duration-[var(--dur-fast)] [@media(pointer:coarse)]:h-11',
           // a module heading stands out from its pages: a white chip on the grey sidebar (Ashar Alo: its own blue)
-          nav.section.id === 'microfinance' ? 'bg-info-bg text-info ring-info/30 hover:bg-info-bg/70' : 'bg-surface text-fg ring-line hover:bg-surface-subtle',
+          nav.section.id.startsWith('mf-') ? 'bg-info-bg text-info ring-info/30 hover:bg-info-bg/70' : 'bg-surface text-fg ring-line hover:bg-surface-subtle',
           headingShown || 'flex',
         )}
       >
-        <Icon className={cn('size-[18px] shrink-0', nav.section.id === 'microfinance' ? 'text-info' : holds ? 'text-primary' : 'text-fg-secondary')} aria-hidden />
+        <Icon className={cn('size-[18px] shrink-0', nav.section.id.startsWith('mf-') ? 'text-info' : holds ? 'text-primary' : 'text-fg-secondary')} aria-hidden />
         <span className="truncate">{label}</span>
         {folded && badge ? <CountPill n={badge} className="ms-auto" /> : null}
         <ChevronDown className={cn('size-4 shrink-0 text-fg-tertiary transition-transform duration-[var(--dur-fast)]', !(folded && badge) && 'ms-auto', folded && '-rotate-90 rtl:rotate-90')} aria-hidden />
