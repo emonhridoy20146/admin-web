@@ -7,6 +7,8 @@
 - The contract has no customer name on a collection and no search, so the page looks the customer up (cached) and searches the rows on the page; counts, average and the staff view use up to 2,000 rows of the period (a note shows when a period is larger; then the staff and day tables come from the server report with count and total only). Follow-up for field-api: embed `customer {id,name,code}` in `MfCollection`.
 - Mock API: collections with 8 collectors, five methods, all statuses and flags, `totals.byCollector`, receipt, void, resolve, conflicts and the collections report. Test: `e2e/journeys/mf-collections.spec.ts`, unit tests for the maths; both views are in the accessibility check.
 
+### Changed — Microfinance member map (FR-MF-052)
+- The member map now has the Howlader map's layout on Microfinance data: colour chips with counts that filter the map and the list, the people in view listed beside it (worst colour first, then the biggest balance), branch markers, a branch picker, full screen, the map's place kept in the link, and a switch for places. Pins and data stay Microfinance only; no Howlader customer appears.
 ### Added — Microfinance tracking board (FR-MF-173)
 - `/mf/tracking`: who is on duty, who has GPS off or went silent, last point and place, with the same filters as the Howlader board, on Microfinance data. The Howlader page code with the data source swapped; phone permission / battery / app version are not shown (the Microfinance server does not receive them).
 
