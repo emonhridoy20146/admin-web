@@ -1,6 +1,12 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance dashboard is a one-glance overview (FR-MF-200)
+- `/mf/dashboard` now has a KPI strip (collected today and month against yesterday / the same days last month, outstanding, active loans, arrears with members in arrears and share of the portfolio, promises due today and broken, staff present / late / absent, on duty and GPS off), a "waiting for your decision" row (pin approvals, leave requests, collection conflicts, inbox), and charts: collections per day with the previous period dimmed, by method (donut), by staff (top 8), portfolio ageing, member pay state (donut in the pin colours), promise outcomes of the month, attendance today, and a branch comparison (only for users who see several branches). An attention list names the worst arrears, staff with GPS off, conflicts and urgent inbox items.
+- Role-aware: every widget needs its `mf.*` key and module flag (attendance `mf.attendance.view`, tracking `mf.location.view`, pins `mf.pin.approve`, members `mf.customer.view` ...) and is left out when the user lacks it; the server scopes every number to the user's branches. Branch picker (when more than one branch), period picker (today / 7 days / 30 days / this month), refresh with "as of", print-friendly. A widget that fails shows its own "could not be loaded" with retry, never a page-wide banner. Deltas are green or red with an arrow and a sign; every chart has a text legend, a screen-reader summary and a table view.
+- Composed on the client from existing endpoints (`/mf/dashboard/overview`, `/mf/reports/{portfolio,collections,promises}`, customers, attendance days, leave requests, tracking status, inbox, collections). No field-api change. Data gaps are listed in the pull request.
+- Mock API: `src/test/mocks/mf-dashboard.ts` (62 days of collections over three branches, ageing, promises, attendance, leave, inbox, tracking) and roles for e2e through `localStorage['fos-mock-mf-role']` (`sa`, `bm`, `viewer`). Test: `e2e/journeys/mf-dashboard.spec.ts`; the page is in the accessibility check.
+
 ### Added — Microfinance tracking board (FR-MF-173)
 - `/mf/tracking`: who is on duty, who has GPS off or went silent, last point and place, with the same filters as the Howlader board, on Microfinance data. The Howlader page code with the data source swapped; phone permission / battery / app version are not shown (the Microfinance server does not receive them).
 
