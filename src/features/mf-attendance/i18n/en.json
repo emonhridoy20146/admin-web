@@ -1,7 +1,55 @@
 {
-  "title": "Attendance", "subtitle": "Day status of each staff member", "date": "Date", "min": "min", "empty": "No attendance for this day.", "overridden": "(set by manager)", "change": "Change…", "reasonPrompt": "Reason (at least 5 characters)",
-  "cols": { "user": "Staff", "status": "Status", "late": "Late", "events": "Events", "override": "Override" },
-  "s": { "present": "Present", "late": "Late", "absent": "Absent", "half_day": "Half day", "leave": "Leave", "off": "Off", "holiday": "Holiday", "not_started": "Not started" },
-  "leave": { "title": "Leave requests", "subtitle": "Approve or reject", "empty": "No leave requests.", "approve": "Approve", "reject": "Reject", "rejectReason": "Reason for rejecting", "s": { "pending": "Pending", "approved": "Approved", "rejected": "Rejected", "cancelled": "Cancelled" } },
-  "live": { "title": "Live duty", "subtitle": "Staff on duty now (refreshes every 30 seconds)", "empty": "No one is on duty.", "noFix": "No fix yet", "open": "Open map", "cols": { "user": "Staff", "seen": "Last seen", "battery": "Battery", "map": "Map" } }
+  "title": "Attendance",
+  "subtitle": "Day status of each staff member",
+  "date": "Date",
+  "min": "min",
+  "empty": "No attendance for this day.",
+  "overridden": "(set by manager)",
+  "change": "Change…",
+  "reasonPrompt": "Reason (at least 5 characters)",
+  "cols": {
+    "user": "Staff",
+    "status": "Status",
+    "late": "Late",
+    "events": "Events",
+    "override": "Override"
+  },
+  "s": {
+    "present": "Present",
+    "late": "Late",
+    "absent": "Absent",
+    "half_day": "Half day",
+    "leave": "Leave",
+    "off": "Off",
+    "holiday": "Holiday",
+    "not_started": "Not started"
+  },
+  "leave": {
+    "title": "Leave requests",
+    "subtitle": "Approve or reject",
+    "empty": "No leave requests.",
+    "approve": "Approve",
+    "reject": "Reject",
+    "rejectReason": "Reason for rejecting",
+    "s": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    }
+  },
+  "live": {
+    "title": "Live duty",
+    "subtitle": "Staff on duty now (refreshes every 30 seconds)",
+    "empty": "No one is on duty.",
+    "noFix": "No fix yet",
+    "open": "Open map",
+    "cols": {
+      "user": "Staff",
+      "seen": "Last seen",
+      "battery": "Battery",
+      "map": "Map"
+    },
+    "showPlaces": "Show places"
+  }
 }

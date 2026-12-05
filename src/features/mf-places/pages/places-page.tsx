@@ -42,8 +42,8 @@ function Inner() {
     { id: 'name', header: t('cols.name'), priority: 1, mobile: 'title', cell: (p) => <span className="flex min-w-0 items-center gap-2"><PlaceGlyph icon={p.icon as never} className="text-info" /><span className="truncate font-medium text-fg">{p.name}</span></span> },
     { id: 'icon', header: t('cols.kind'), priority: 2, mobile: 'subtitle', cell: (p) => t(`icons.${p.icon}`) },
     { id: 'source', header: t('cols.source'), priority: 2, mobile: 'badges', cell: (p) => (p.source === 'howlader' ? <Badge tone="neutral">{t('fromHowlader')}</Badge> : <Badge tone="info">{t('ours')}</Badge>) },
-    { id: 'note', header: t('cols.note'), priority: 3, cell: (p) => <span className="line-clamp-1 text-fg-secondary">{p.note ?? '—'}</span> },
-    { id: 'updated', header: t('cols.updated'), priority: 4, mobile: 'meta', cell: (p) => (p.updatedAt ? formatDate(p.updatedAt) : '—') },
+    { id: 'note', header: t('cols.note'), priority: 5, cell: (p) => <span className="line-clamp-1 text-fg-secondary">{p.note ?? '—'}</span> },
+    { id: 'updated', header: t('cols.updated'), priority: 5, mobile: 'meta', cell: (p) => (p.updatedAt ? formatDate(p.updatedAt) : '—') },
     {
       id: 'actions', header: '', priority: 1, align: 'end',
       cell: (p) => (

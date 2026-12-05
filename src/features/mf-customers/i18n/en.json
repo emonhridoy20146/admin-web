@@ -153,6 +153,8 @@
     "title": "Customer map",
     "subtitle": "{{n}} customers with a pin",
     "legend": "Colours",
-    "empty": "No customer has a pin yet."
+    "empty": "No customer has a pin yet.",
+    "showPlaces": "Show places",
+    "placesHint": "Places appear when you zoom in."
   }
 }

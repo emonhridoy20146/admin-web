@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { DEFAULT_POINT, inBangladesh, type LatLng } from '@/shared/map/geo';
 import { MapPicker } from '@/shared/map/map-picker';
-import { useMfSession } from '@/shared/auth/mf-session';
 import { Button } from '@/shared/ui/button';
 import { ErrorBanner } from '@/shared/ui/feedback';
 import { Field, Input, Textarea } from '@/shared/ui/form';
@@ -16,14 +15,13 @@ import { usePlaceMutations, type MfPlace } from '../api/hooks';
 export function MfPlaceDialog({ place, canMove, onClose }: { place: MfPlace | null; canMove: boolean; onClose: () => void }) {
   const { t } = useTranslation('mf-places');
   const m = usePlaceMutations();
-  const home = useMfSession((s) => s.me?.branches[0]);
   const [name, setName] = useState(place?.name ?? '');
   const [icon, setIcon] = useState<string>(place?.icon ?? 'shop');
   const [note, setNote] = useState(place?.note ?? '');
-  const [point, setPoint] = useState<LatLng>(place?.location ?? (home ? DEFAULT_POINT : DEFAULT_POINT));
+  const [point, setPoint] = useState<LatLng>(place?.location ?? DEFAULT_POINT);
   const [touched, setTouched] = useState(false);
   const err = m.create.error ?? m.edit.error;
-  const nameErr = touched && (!name.trim() ? t('errors.required') : name.trim().length > 80 ? t('errors.tooLong') : undefined);
+  const nameErr = !touched ? undefined : !name.trim() ? t('errors.required') : name.trim().length > 80 ? t('errors.tooLong') : undefined;
   const pointOk = inBangladesh(point);
   const save = async () => {
     setTouched(true);
