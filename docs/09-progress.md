@@ -80,6 +80,9 @@ Status (2026-11-17): ◐ brought forward on owner request: leave approvals (`/at
 - ☑ Contract **1.55.0** pinned (field-api `feat/attendance-late-tiers` c6e5fde; FR-ATT-015, ADR-073).
 - ☑ Day list: late minutes + Small / Big late badge, Half duty badge, late / big late / half duty filter in the link; month: small lates (n/3), big lates, half days, late deduction in 0.5 steps; dashboard half duty count → list; staff performance half days; Settings: three new late rules with help, deprecated `lateDaysPerAbsent` hidden (FR-W-076, ADR-W33). Unit, component and e2e (390 / 1440 px, axe) green.
 
+## Status notes (2026-12-05, sidebar redesign)
+- ☑ Sidebar redesigned: one neutral surface, one accent for the open page, group labels Operations / Manage, Microfinance last behind a divider and its label; `--nav-*` tokens replaced by `--sidebar-*` (design guide §2.4b), contrast test (AA). Screenshots checked at 1440 px light/dark and 390 px drawer.
+
 ## Status notes (2026-12-05, sidebar order and colours)
 - ☑ Sidebar: Microfinance closes the menu below Administration; one teal accent shared by all Howlader sections and a deeper navy Microfinance panel as admin-only tokens (design guide §2.4b); sections renamed Field & visits, Team, Administration (FR-MF-001). Unit (order, contrast) and e2e updated.
 

@@ -78,23 +78,21 @@ Customer map pins have the familiar map-pin shape (round head, point on the spot
 #### Business badge (biz.mf.*, v1.5, Ashar Alo)
 The panel keeps its own brand; Microfinance pages add only a business badge "আশার আলো" in the header: `biz.mf.fg` `#13784C` on `biz.mf.bg` `#EAF7F0`, border `biz.mf.line` `#B7E4CC`, radius full, 12/600; dark `#6FD3A0` on `#0F2A1A`, border `#1F5A3A`. These are the only new tokens; mirrored in the ashar-alo design guide §2.
 
-#### 2.4b Sidebar colours (v1.6, admin-web only)
-**Admin-only tokens: they are not part of the shared set and are not mirrored in staff-app/docs/03-design-guide.md §2** (the staff app has no sidebar). The sidebar has two colour schemes (owner request 2026-12-05): **every Howlader section and the Overview item share one teal accent** (heading chip, open page, left rule of the submenu), and **Microfinance (Ashar Alo) is a deeper navy panel**, the **last** block of the sidebar, below Administration. CSS `--nav-fg|bg`, Tailwind `text-nav` / `bg-nav-bg`; Microfinance `--nav-mf-panel|head|fg|item|active|line`, Tailwind `bg-nav-mf-panel` etc. Status is still carried by label and icon; colour only groups. Contrast is guarded by `src/shared/theme/__tests__/nav-tokens.test.ts` (≥ 4.5:1).
+#### 2.4b Sidebar tokens (v1.7, admin-web only)
+**Admin-only tokens: not part of the shared set and not mirrored in staff-app/docs/03-design-guide.md §2** (the staff app has no sidebar). Owner request 2026-12-05: one calm, neutral sidebar (Material 3 navigation drawer / Workspace style). **One neutral surface for the whole sidebar**, light and dark; **one brand accent, only for the open page** (tonal pill + accent text and icon); hover is a neutral tint. No coloured panels, no per-section colours; Microfinance is set apart by a divider and its own label only. Replaces the v1.6 `--nav-*` teal and navy-panel tokens (removed). CSS `--sidebar-*`, Tailwind `bg-sidebar-bg`, `text-sidebar-fg` etc. Guarded by `src/shared/theme/__tests__/sidebar-tokens.test.ts` (text ≥ 4.5:1, icons ≥ 3:1).
 
-| Token | Fg (light) | Bg (light) | Fg (dark) | Bg (dark) |
-|---|---|---|---|---|
-| `nav` (Howlader) | `#115E59` | `#D5F3F0` | `#5EEAD4` | `#0C2F2C` |
-
-| Microfinance token | Light | Dark | Use |
+| Token | Light | Dark | Use |
 |---|---|---|---|
-| `nav.mf.panel` | `#0B3A6B` | `#0F3A6E` | panel behind the section and a lone page |
-| `nav.mf.head` | `#072A4F` | `#0A2A52` | heading chip |
-| `nav.mf.fg` | `#FFFFFF` | `#FFFFFF` | heading text, open page text |
-| `nav.mf.item` | `#DBEAFE` | `#DBEAFE` | page text, chevron |
-| `nav.mf.active` | `#1D5BA3` | `#1D5BA3` | open page, hover (60 %) |
-| `nav.mf.line` | `#3F74AD` | `#4A7FB8` | panel ring, submenu rule |
+| `sidebar.bg` | `#F6F7F9` | `#0F131B` | the whole sidebar, rail and phone menu |
+| `sidebar.fg` | `#374050` | `#C9CFDA` | item and heading text (9.7:1 / 11.9:1) |
+| `sidebar.icon` | `#5B6577` | `#98A1B0` | icons, chevrons |
+| `sidebar.label` | `#646E80` | `#8790A0` | group labels (4.8:1 / 5.8:1) |
+| `sidebar.hover` | `#ECEEF2` | `#1A2030` | hover tint |
+| `sidebar.line` | `#E3E6EB` | `#212837` | border, dividers, submenu guide |
+| `sidebar.active.bg` | `#E3E9FF` | `#1D2754` | open page pill |
+| `sidebar.active.fg` | `#1F3085` | `#C7D2FF` | open page text and icon (9.5:1 / 9.6:1 on its pill) |
 
-Measured ratios: Howlader accent 6.5:1 (light), 9.7:1 (dark); MF heading 14.4:1, page text on panel 9.3:1, open page 6.8:1. In dark mode the panel against the sidebar is only 1.4:1, so the panel keeps its `nav.mf.line` ring (non-text). Section names (owner request 2026-12-05): Field work → "Field & visits", Staff → "Team", Admin → "Administration" (keys `shell:sections.*`).
+Section names (owner request 2026-12-05): Field & visits, Team, Administration (keys `shell:sections.*`).
 
 ### 2.3a Colour — pay state (map pins, v1.1)
 The colour of a customer's map pin and pay-state badge (field-api `PayState`, ADR-035; admin ADR-W18). CSS variables `--ps-<state>-pin|fg|bg` (`bad`, `missed-many`, `missed-one`, `due-today`, `on-track`, `paid-off`); `--pin-shadow` `rgb(16 24 40 / 0.35)` for the pin's drop shadow.
@@ -208,7 +206,7 @@ lucide (web) / Material Symbols Rounded (app) mapped by meaning in this table so
 - Branch switcher is global; persists in URL (`?branch=`) and localStorage; managers with one branch see a static label.
 
 ### Navigation: sidebar sections with submenus (FR-W-075, ADR-W32; was tabs, FR-W-069 / ADR-W28)
-The sidebar has **8 sections**; a multi-page section folds open into a submenu of its pages. The list lives in `src/app/navigation.ts` (the only place to regroup).
+The sidebar has **8 Howlader sections and 6 Microfinance sections**; a multi-page section folds open into a submenu of its pages. The list lives in `src/app/navigation.ts` (the only place to regroup).
 
 | Sidebar section | Submenu pages (each its own route) |
 |---|---|
@@ -221,9 +219,11 @@ The sidebar has **8 sections**; a multi-page section folds open into a submenu o
 | Reports | — plain item (`/reports`, with its own Reports / Reconciliation / Downloads tabs) |
 | Admin | Users `/admin/users` · Devices `/admin/devices` · Permissions `/admin/permissions` · Settings `/admin/settings` · Holidays & shifts `/attendance/calendar` · Feature flags `/admin/flags` · Audit log `/admin/audit` · Photo storage `/admin/photos` · System health `/admin/system` |
 
-- Groups (top · field · insights · admin) are separated by a rule.
-- **Section heading:** a `button` (`aria-expanded`, `aria-controls`), h 36 (44 on touch), section icon 18 px + `text.base` medium label + chevron (rotated −90° when folded); the heading of the section holding the open page uses `fg` text and a `primary` icon. Folded, it shows the section's count pill (sum of `badgeFrom`).
-- **Submenu items:** indented `space.16` behind a 1 px `line` guide (`border-s`), h 36 (44 on touch), 16 px icon + `text.sm` label + count pill; the open page = `primary-subtle` bg, semibold, 3 px `primary` start bar, `aria-current="page"`. The list is named "<section> pages".
+- **Order (v1.7):** Overview · Inbox; label **Operations**: Customers · Collections · Field & visits · Team; label **Manage**: Reports · Administration; then a 1 px `sidebar.line` divider and the label **Microfinance · Ashar Alo** (`mf-session:businessLabel`): Overview · Members & loans · Collection & follow-up · Field staff · Reports · Microfinance settings. Microfinance is always last and flat (no group inside it).
+- **Group labels:** 11 px semibold uppercase, letter-spacing 0.08em, `sidebar.label`, aria-hidden (the sections carry the names). Keys `shell:groups.operations|manage`.
+- **Every row** (plain item and section heading): h 40 (44 on touch), radius 8, 20 px icon + 14 px medium label, `sidebar.fg`; hover `sidebar.hover`; visible focus outline (`focus-ring`, inset).
+- **Section heading:** a `button` (`aria-expanded`, `aria-controls`) + chevron (rotated −90° when folded); the heading holding the open page has an accent icon. Folded, it shows the section's count pill (sum of `badgeFrom`).
+- **Submenu items:** h 36 (44 on touch), text only (the heading carries the icon), aligned under the heading label behind a 1 px `sidebar.line` guide; the open page = `sidebar.active.bg` pill, semibold `sidebar.active.fg`, `aria-current="page"`. The list is named "<section> pages".
 - The section holding the open page (also on pages below it: customer detail, place move requests) is always unfolded; fold state is a preference in `fos.ui.navClosed`.
 - **Icon-only sidebar** (collapsed, or the 64 px rail below `lg`): no headings; every page an icon with a tooltip, sections separated by a rule. **Phone menu:** the same submenus.
 - A page shows only with its module flag on and its permission held; a section without visible pages is hidden; a section with one visible page is a plain item. Links reopen a page with the filters it was left with (memory only).
