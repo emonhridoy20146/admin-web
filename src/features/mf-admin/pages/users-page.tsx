@@ -11,9 +11,11 @@ import { Field, Input, Select } from '@/shared/ui/form';
 import { ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { ReasonDialog } from '@/shared/ui/reason-dialog';
 import { formatDateTime, pickText } from '@/shared/lib/format';
-import { useBranches, useUserMutations, useUsers, type MfUser } from '../api/hooks';
+import { FilterChip } from '@/shared/ui/primitives';
+import { useBranches, useShifts, useUserMutations, useUsers, type MfUser } from '../api/hooks';
 import { FormDialog, Table, Td } from '../components/ui';
 
+const DAYS = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'] as const;
 const ROLES = ['mf_super_admin', 'mf_area_manager', 'mf_branch_manager', 'mf_field_staff', 'mf_viewer'] as const;
 
 export function UsersPage() {
@@ -24,6 +26,7 @@ function Inner() {
   const { t } = useTranslation('mf-admin');
   const [role, setRole] = useState('');
   const [branchId, setBranchId] = useState('');
+  const [status, setStatus] = useState<'all' | 'active' | 'inactive'>('all');
   const [edit, setEdit] = useState<MfUser | 'new' | null>(null);
   const [reset, setReset] = useState<MfUser | null>(null);
   const [toggle, setToggle] = useState<MfUser | null>(null);
@@ -34,6 +37,12 @@ function Inner() {
   const canManage = useMfCan('mf.user.manage');
   const myRole = useMfSession((s) => s.me?.role);
   const manageable = (u: MfUser) => canManage && (myRole === 'mf_super_admin' || !['mf_super_admin', 'mf_area_manager', 'mf_branch_manager'].includes(u.role));
+  const all = q.data?.items ?? [];
+  const n = { all: all.length, active: all.filter((u) => u.active).length, inactive: all.filter((u) => !u.active).length };
+  const rows = all.filter((u) => status === 'all' || (status === 'active' ? u.active : !u.active));
+  const shifts = useShifts();
+  const shiftName = (u: MfUser) => (u.shiftId ? pickText(shifts.data?.items.find((x) => x.id === u.shiftId)?.name) || '—' : t('users.shiftBranch'));
+  const offText = (u: MfUser) => (u.weeklyOffDays ? `${t('users.offPrefix')} ${u.weeklyOffDays.length ? u.weeklyOffDays.map((d) => t(`days.${d}`)).join(', ') : t('users.noWeeklyOff')}` : `${t('users.offPrefix')} ${t('users.offBranch')}`);
   const bname = (id: string) => branches.data?.items.find((b) => b.id === id)?.code ?? id;
   return (
     <>
@@ -50,23 +59,31 @@ function Inner() {
           {(branches.data?.items ?? []).map((b) => <option key={b.id} value={b.id}>{b.code} · {pickText(b.name)}</option>)}
         </Select>
       </div>
+      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t('users.status')}>
+        {(['all', 'active', 'inactive'] as const).map((k) => (
+          <FilterChip key={k} selected={status === k} count={n[k]} onClick={() => setStatus(k)}>{t(`users.show.${k}`)}</FilterChip>
+        ))}
+      </div>
       {q.error ? <ErrorBanner error={q.error} onRetry={() => q.refetch()} /> : null}
       {q.isLoading ? <Skeleton className="h-40 w-full" /> : (
-        <Table head={[t('users.name'), t('users.phone'), t('users.role'), t('users.branches'), t('users.lastLogin'), t('users.status'), '']} empty={q.data?.items.length ? undefined : t('users.empty')}>
-          {(q.data?.items ?? []).map((u) => (
-            <tr key={u.id}>
+        <Table head={[t('users.name'), t('users.phone'), t('users.role'), t('users.branches'), t('users.shift'), t('users.lastLogin'), t('users.status'), '']} empty={rows.length ? undefined : t(status === 'inactive' ? 'users.noneInactive' : 'users.empty')}>
+          {rows.map((u) => (
+            <tr key={u.id} className={u.active ? undefined : 'bg-surface-sunken/60 text-fg-secondary'}>
               <Td>{pickText(u.name)}<div className="text-xs text-fg-tertiary">{u.employeeCode}{u.linkedFosUserId ? ` · ${t('users.linked')}` : ''}</div></Td>
               <Td className="font-mono text-xs">{u.phone}</Td>
               <Td>{t(`roles.${u.role}`, { defaultValue: u.role })}</Td>
               <Td><div className="flex flex-wrap gap-1">{u.branchIds.map((b) => <Badge key={b}>{bname(b)}</Badge>)}</div></Td>
+              <Td className="text-xs">{shiftName(u)}<div className="text-fg-tertiary">{offText(u)}</div></Td>
               <Td>{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : '—'}</Td>
               <Td><Badge tone={u.active ? 'success' : 'neutral'}>{u.active ? t('common.active') : t('common.inactive')}</Badge></Td>
               <Td className="whitespace-nowrap text-right">
                 {manageable(u) ? (
                   <div className="flex justify-end gap-1">
                     <Button size="sm" variant="secondary" onClick={() => setEdit(u)}>{t('common.edit')}</Button>
-                    <Button size="sm" variant="secondary" onClick={() => setReset(u)}>{t('users.resetPassword')}</Button>
-                    {u.role === 'mf_super_admin' && u.active ? null : <Button size="sm" variant="secondary" onClick={() => setToggle(u)}>{u.active ? t('users.deactivate') : t('users.activate')}</Button>}
+                    <Button size="sm" variant="secondary" className="border-warning/50 bg-warning-bg text-warning hover:opacity-90" onClick={() => setReset(u)}>{t('users.resetPassword')}</Button>
+                    {u.role === 'mf_super_admin' && u.active ? null : u.active
+                      ? <Button size="sm" variant="destructive" onClick={() => setToggle(u)}>{t('users.deactivate')}</Button>
+                      : <Button size="sm" variant="secondary" className="border-success/50 bg-success-bg text-success hover:opacity-90" onClick={() => setToggle(u)}>{t('users.activate')}</Button>}
                   </div>
                 ) : null}
               </Td>
@@ -95,6 +112,11 @@ function UserDialog({ user, onClose, onTemp }: { user: MfUser | null; onClose: (
   const [code, setCode] = useState(user?.employeeCode ?? '');
   const [bids, setBids] = useState<string[]>(user?.branchIds ?? []);
   const [link, setLink] = useState(user?.linkedFosUserId ?? '');
+  const shifts = useShifts();
+  const [shiftId, setShiftId] = useState<string>(user?.shiftId ?? '');
+  // own weekly off days: off = follows the branch
+  const [ownOff, setOwnOff] = useState(!!user?.weeklyOffDays);
+  const [off, setOff] = useState<string[]>(user?.weeklyOffDays ?? ['fri']);
   const valid = bn.trim() && phone.trim().length >= 6 && code.trim() && bids.length > 0;
   const roles = ROLES.filter((r) => myRole === 'mf_super_admin' || !['mf_super_admin', 'mf_area_manager', 'mf_branch_manager'].includes(r));
   return (
@@ -105,7 +127,7 @@ function UserDialog({ user, onClose, onTemp }: { user: MfUser | null; onClose: (
       submitLabel={t('common.save')}
       disabled={!valid}
       onSubmit={async () => {
-        const body = { name: { bn: bn.trim() }, phone: phone.trim(), role: role as (typeof ROLES)[number], branchIds: bids, employeeCode: code.trim() };
+        const body = { name: { bn: bn.trim() }, phone: phone.trim(), role: role as (typeof ROLES)[number], branchIds: bids, employeeCode: code.trim(), shiftId: shiftId || null, weeklyOffDays: ownOff ? (off as ('sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat')[]) : null };
         if (user) await m.patch.mutateAsync({ id: user.id, body: { ...body, ...(myRole === 'mf_super_admin' ? { linkedFosUserId: link.trim() || null } : {}) } });
         else onTemp((await m.create.mutateAsync(body)).temporaryPassword);
       }}
@@ -114,6 +136,27 @@ function UserDialog({ user, onClose, onTemp }: { user: MfUser | null; onClose: (
       <Field label={t('users.phone')} required>{(id) => <Input id={id} value={phone} inputMode="tel" onChange={(e) => setPhone(e.target.value)} />}</Field>
       <Field label={t('users.employeeCode')} required>{(id) => <Input id={id} value={code} onChange={(e) => setCode(e.target.value)} />}</Field>
       <Field label={t('users.role')}>{(id) => <Select id={id} value={role} onChange={(e) => setRole(e.target.value)}>{roles.map((r) => <option key={r} value={r}>{t(`roles.${r}`)}</option>)}</Select>}</Field>
+      <Field label={t('users.shift')} help={t('users.shiftHelp')}>
+        {(id) => (
+          <Select id={id} value={shiftId} onChange={(e) => setShiftId(e.target.value)}>
+            <option value="">{t('users.shiftBranch')}</option>
+            {(shifts.data?.items ?? []).filter((x) => x.active !== false).map((x) => <option key={x.id} value={x.id}>{pickText(x.name)} · {x.startTime}–{x.endTime}</option>)}
+          </Select>
+        )}
+      </Field>
+      <fieldset>
+        <legend className="mb-1 text-sm font-medium">{t('users.weeklyOff')}</legend>
+        <label className="mb-2 flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={!ownOff} onChange={(e) => setOwnOff(!e.target.checked)} />{t('users.offBranch')}</label>
+        <div className="flex flex-wrap gap-2">
+          {DAYS.map((d) => (
+            <label key={d} className={`flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-sm ${ownOff ? '' : 'opacity-50'}`}>
+              <input type="checkbox" disabled={!ownOff} checked={off.includes(d)} onChange={(e) => setOff((cur) => (e.target.checked ? [...cur, d] : cur.filter((x) => x !== d)))} />
+              {t(`days.${d}`)}
+            </label>
+          ))}
+        </div>
+        {ownOff && !off.length ? <p className="mt-1 text-xs text-fg-tertiary">{t('users.noWeeklyOffHelp')}</p> : null}
+      </fieldset>
       <fieldset>
         <legend className="mb-1 text-sm font-medium">{t('users.branches')} <span className="font-normal text-fg-tertiary">{t('users.firstIsHome')}</span></legend>
         <div className="flex flex-wrap gap-2">
