@@ -76,7 +76,16 @@
       "active": "Active",
       "inactive": "Deactivated"
     },
-    "offPrefix": "Off:"
+    "offPrefix": "Off:",
+    "samities": "Samities",
+    "allSamities": "All samities",
+    "samityAccess": "Samities (access)",
+    "samityHelp": "If none is picked, they see the data of all samities of these branches; if some are picked, only those samities.",
+    "samityPickBranch": "Pick a branch first; its samities then appear here.",
+    "samityNone": "These branches have no samity yet.",
+    "samityChosen": "{{n}} samities picked",
+    "samityClear": "Back to all samities",
+    "samityInactive": "inactive"
   },
   "permissions": {
     "title": "Permissions",

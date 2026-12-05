@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { mfApi, unwrapMf } from '@/shared/api/mf-client';
 import type { components } from '@/shared/api/schema';
+import type { SamityRef } from '@/features/mf-samities';
 
 type S = components['schemas'];
 export type MfBranch = S['MfBranch'];
-export type MfUser = S['MfUser'];
+/** `samityIds` / `samities` come with the samity change of field-api (not in the pinned openapi.yaml yet): empty = every samity of the user's branches. */
+export type MfUser = S['MfUser'] & { samityIds?: string[]; samities?: SamityRef[] };
 export type MfDevice = S['MfDevice'];
 export type MfHoliday = S['MfHoliday'];
 export type MfShift = S['MfShift'];

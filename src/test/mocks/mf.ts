@@ -3,6 +3,7 @@
  * and checked without a server. Fictional people, phones and amounts only. Shapes follow field-api `/api/v1/mf/*`.
  */
 import { http, HttpResponse, delay } from 'msw';
+import { checkUserSamities, pruneUserSamities, withSamities } from './mf-samities';
 
 const BASE = '/api/v1/mf';
 const problem = (status: number, code: string, title: string) => HttpResponse.json({ code, status, title }, { status });
@@ -194,7 +195,7 @@ const dayTrack = (id: string) => {
   return { userId: u.userId, date: today, track: pts, stops, segments, events, gaps: [gap], summary: { distanceKm: 11.4, movingMin: 214, stoppedMin: 78, stopsCount: 4, customerStops: 3, gapsMin: 24, mockPoints: 0 } };
 };
 
-const PERMS = ['mf.place.view', 'mf.place.create', 'mf.place.manage', 'mf.user.view', 'mf.user.manage', 'mf.rbac.view', 'mf.rbac.manage', 'mf.branch.view', 'mf.branch.manage', 'mf.settings.manage', 'mf.flag.manage', 'mf.device.manage', 'mf.customer.view', 'mf.customer.create', 'mf.customer.edit', 'mf.customer.nid.view', 'mf.customer.phone.manage', 'mf.customer.export', 'mf.loan.view', 'mf.loan.manage', 'mf.loan.adjust', 'mf.pin.approve', 'mf.collection.view', 'mf.collection.void', 'mf.collection.resolve', 'mf.visit.view', 'mf.note.view', 'mf.promise.view', 'mf.attendance.view', 'mf.attendance.manage', 'mf.location.view', 'mf.location.history.view', 'mf.report.view', 'mf.report.export', 'mf.inbox.view', 'mf.notice.broadcast', 'mf.audit.view', 'mf.cash.view'];
+const PERMS = ['mf.place.view', 'mf.place.create', 'mf.place.manage', 'mf.user.view', 'mf.user.manage', 'mf.rbac.view', 'mf.rbac.manage', 'mf.branch.view', 'mf.branch.manage', 'mf.samity.view', 'mf.samity.manage', 'mf.settings.manage', 'mf.flag.manage', 'mf.device.manage', 'mf.customer.view', 'mf.customer.create', 'mf.customer.edit', 'mf.customer.nid.view', 'mf.customer.phone.manage', 'mf.customer.export', 'mf.loan.view', 'mf.loan.manage', 'mf.loan.adjust', 'mf.pin.approve', 'mf.collection.view', 'mf.collection.void', 'mf.collection.resolve', 'mf.visit.view', 'mf.note.view', 'mf.promise.view', 'mf.attendance.view', 'mf.attendance.manage', 'mf.location.view', 'mf.location.history.view', 'mf.report.view', 'mf.report.export', 'mf.inbox.view', 'mf.notice.broadcast', 'mf.audit.view', 'mf.cash.view'];
 const FLAGS = Object.fromEntries(['customers', 'collections', 'visits', 'promises', 'attendance', 'location', 'notifications', 'reports', 'inbox', 'cash'].map((k) => [`mf.module.${k}`, true]));
 const ME = { id: 'u-sa', name: { bn: 'মালিক', en: 'Owner' }, role: 'mf_super_admin', branches: BRANCHES.map(ref), homeBranchId: 'b1', permissions: PERMS, flags: FLAGS, attendanceRequired: false, mustChangePassword: false, locale: 'bn', digits: 'bn', linkedFos: true };
 const authResponse = () => ({ accessToken: 'mock-mf-token', expiresIn: 900, user: ME });
@@ -254,11 +255,13 @@ export const mfHandlers = [
     if (q.get('role')) items = items.filter((u) => u.role === q.get('role'));
     if (q.get('branchId')) items = items.filter((u) => u.branchIds.includes(q.get('branchId')!));
     if (q.get('q')) items = items.filter((u) => `${u.name.bn} ${u.name.en} ${u.phone} ${u.employeeCode}`.toLowerCase().includes(q.get('q')!.toLowerCase()));
-    return HttpResponse.json({ items, nextCursor: null, total: items.length });
+    return HttpResponse.json({ items: items.map(withSamities), nextCursor: null, total: items.length });
   }),
 
   http.post(`${BASE}/users`, async ({ request }) => {
     const b = (await request.json()) as Record<string, unknown>;
+    const bad = checkUserSamities(b.branchIds as string[], b.samityIds);
+    if (bad) return bad;
     const u = { id: `u-new-${USERS.length + 1}`, active: true, linkedFosUserId: null, lastLoginAt: null, shiftId: null, weeklyOffDays: null, ...b } as unknown as (typeof USERS)[number];
     USERS.push(u);
     return HttpResponse.json({ user: u, temporaryPassword: 'Tmp-Pass-123' }, { status: 201 });
@@ -266,8 +269,12 @@ export const mfHandlers = [
   http.patch(`${BASE}/users/:id`, async ({ request, params }) => {
     const u = USERS.find((x) => x.id === params.id);
     if (!u) return problem(404, 'NOT_FOUND', 'User not found');
-    Object.assign(u, (await request.json()) as object);
-    return HttpResponse.json(u);
+    const body = (await request.json()) as { branchIds?: string[]; samityIds?: unknown };
+    const bad = checkUserSamities(body.branchIds ?? u.branchIds, body.samityIds);
+    if (bad) return bad;
+    Object.assign(u, body);
+    pruneUserSamities(u);
+    return HttpResponse.json(withSamities(u));
   }),
   http.post(`${BASE}/users/:id/:action`, ({ params }) => {
     const u = USERS.find((x) => x.id === params.id);

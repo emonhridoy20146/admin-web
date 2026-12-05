@@ -1,6 +1,12 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Microfinance samities (clusters) and staff access by samity
+- Owner idea 2026-12-05: each branch has several samities (code + name); a member belongs to one; a staff member can be limited to some of them. New page Microfinance → Management → Samities (`/mf/samities`, `mf.samity.view`; create/edit/deactivate need `mf.samity.manage`): branch picker ("Select branch"), search by code or name, All / Active / Inactive chips with counts, table (code, name, branch, members, staff, status badge, actions menu) that turns into cards at 390 px. New-samity dialog: branch, code (upper-cased as typed, format hint, inline errors, `SAMITY_CODE_TAKEN` explained under the field), Bangla name (required), English name and note (optional); code and branch are read only when editing; deactivating asks for confirmation. Empty state tells how to start; a failed load shows an inline error banner, not an empty state.
+- Staff form (`/mf/admin/users`): under the branch picker, "Samities (access)" groups the picked branches' samities per branch; nothing picked = all samities of those branches; removing a branch drops its samities; hidden for Super Admin. The staff table has a Samities column (codes, +N, or "All samities").
+- Shared `useSamities({ branchIds, active })` is exported from the `mf-samities` barrel for the member wizard and member list (next step). Types live in the feature until `openapi.yaml` is regenerated (field-api change not merged yet); the contract files are not touched. Permission keys `mf.samity.view` and `mf.samity.manage` added to `contract/mf-permission-catalog.json` (Super Admin, Area and Branch Manager manage; everyone views).
+- Mock API: `src/test/mocks/mf-samities.ts` (8 samities in 3 branches, 2 inactive; duplicate code 409; staff `samityIds` stored and checked, a samity outside the person's branches → 400). Tests: `src/features/mf-samities/__tests__/samity.test.ts`, `e2e/journeys/mf-samities.spec.ts` (desktop and 390 px); `/mf/samities/` is in the accessibility check.
+
 ### Changed — Microfinance users page (FR-MF-161)
 - A person's own shift and weekly off days can be set when creating or editing (blank follows the branch); the table shows both. Deactivated users are visible (All / Active / Deactivated chips with counts) and can be reactivated. Reset password is yellow, Deactivate red and Activate green. Needs field-api 1.72.0.
 ### Changed — Microfinance member detail page is the Howlader customer page on Microfinance data (FR-MF-043, FR-MF-044, FR-MF-045, FR-MF-141)

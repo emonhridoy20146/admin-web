@@ -1,0 +1,52 @@
+{
+  "nav": { "title": "Samities" },
+  "title": "Samities",
+  "subtitle": "Each branch has several samities (clusters). A member belongs to one samity; a staff member can be limited to some of them.",
+  "new": "New samity",
+  "edit": "Edit samity",
+  "branchFilter": "Select branch",
+  "allBranches": "All branches",
+  "search": "Search by code or name",
+  "statusGroup": "Status",
+  "show": { "all": "All", "active": "Active", "inactive": "Inactive" },
+  "caption": "Samity list",
+  "cols": { "code": "Code", "name": "Name", "branch": "Branch", "members": "Members", "users": "Staff", "status": "Status", "actions": "Actions" },
+  "status": { "active": "Active", "inactive": "Inactive" },
+  "actionsFor": "{{name}}: actions",
+  "deactivate": "Deactivate",
+  "activate": "Activate",
+  "empty": {
+    "allTitle": "No samity yet",
+    "allBody": "There is no samity yet — create the first one.",
+    "branchTitle": "No samity in this branch yet",
+    "branchBody": "This branch has no samity yet — create the first one.",
+    "noMatchTitle": "No samity matches",
+    "noMatchBody": "Change the search words or the status filter.",
+    "noBranchBody": "You need at least one branch to create a samity."
+  },
+  "dialog": {
+    "branch": "Branch",
+    "branchPlaceholder": "Select branch",
+    "branchRequired": "Select a branch.",
+    "code": "Samity code",
+    "codeHelp": "Capital English letters, digits and hyphens; 2 to 12 characters. Example: GLC-01",
+    "codeRequired": "Enter the samity code.",
+    "codeFormat": "The code must be 2–12 characters: capital English letters, digits and hyphens only.",
+    "codeTaken": "Another samity in this branch already has this code. Use a different code.",
+    "codeLocked": "The code and branch cannot be changed after creation.",
+    "nameBn": "Name (Bangla)",
+    "nameBnRequired": "Enter the samity name in Bangla.",
+    "nameEn": "Name (English)",
+    "optional": "optional",
+    "note": "Note",
+    "save": "Save",
+    "create": "Create"
+  },
+  "confirm": {
+    "deactivateTitle": "Deactivate samity",
+    "deactivateBody": "Once {{name}} is inactive, no new member can be added to it. Existing members and staff stay as they are.",
+    "activateTitle": "Activate samity",
+    "activateBody": "When {{name}} is active again, new members can be added to it."
+  },
+  "errors": { "SAMITY_CODE_TAKEN": "Another samity in this branch already has this code." }
+}

@@ -10,8 +10,9 @@ import { Badge } from '@/shared/ui/badge';
 import { Field, Input, Select } from '@/shared/ui/form';
 import { ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { ReasonDialog } from '@/shared/ui/reason-dialog';
-import { formatDateTime, pickText } from '@/shared/lib/format';
+import { formatDateTime, formatNumber, pickText } from '@/shared/lib/format';
 import { FilterChip } from '@/shared/ui/primitives';
+import { groupByBranch, pruneSamityIds, useSamities, type MfSamity } from '@/features/mf-samities';
 import { useBranches, useShifts, useUserMutations, useUsers, type MfUser } from '../api/hooks';
 import { FormDialog, Table, Td } from '../components/ui';
 
@@ -66,13 +67,14 @@ function Inner() {
       </div>
       {q.error ? <ErrorBanner error={q.error} onRetry={() => q.refetch()} /> : null}
       {q.isLoading ? <Skeleton className="h-40 w-full" /> : (
-        <Table head={[t('users.name'), t('users.phone'), t('users.role'), t('users.branches'), t('users.shift'), t('users.lastLogin'), t('users.status'), '']} empty={rows.length ? undefined : t(status === 'inactive' ? 'users.noneInactive' : 'users.empty')}>
+        <Table head={[t('users.name'), t('users.phone'), t('users.role'), t('users.branches'), t('users.samities'), t('users.shift'), t('users.lastLogin'), t('users.status'), '']} empty={rows.length ? undefined : t(status === 'inactive' ? 'users.noneInactive' : 'users.empty')}>
           {rows.map((u) => (
             <tr key={u.id} className={u.active ? undefined : 'bg-surface-sunken/60 text-fg-secondary'}>
               <Td>{pickText(u.name)}<div className="text-xs text-fg-tertiary">{u.employeeCode}{u.linkedFosUserId ? ` · ${t('users.linked')}` : ''}</div></Td>
               <Td className="font-mono text-xs">{u.phone}</Td>
               <Td>{t(`roles.${u.role}`, { defaultValue: u.role })}</Td>
               <Td><div className="flex flex-wrap gap-1">{u.branchIds.map((b) => <Badge key={b}>{bname(b)}</Badge>)}</div></Td>
+              <Td>{u.role === 'mf_super_admin' ? '—' : <SamityChips user={u} />}</Td>
               <Td className="text-xs">{shiftName(u)}<div className="text-fg-tertiary">{offText(u)}</div></Td>
               <Td>{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : '—'}</Td>
               <Td><Badge tone={u.active ? 'success' : 'neutral'}>{u.active ? t('common.active') : t('common.inactive')}</Badge></Td>
@@ -112,12 +114,18 @@ function UserDialog({ user, onClose, onTemp }: { user: MfUser | null; onClose: (
   const [code, setCode] = useState(user?.employeeCode ?? '');
   const [bids, setBids] = useState<string[]>(user?.branchIds ?? []);
   const [link, setLink] = useState(user?.linkedFosUserId ?? '');
+  // samities this person may work in; empty = every samity of their branches (the server's rule too)
+  const [sids, setSids] = useState<string[]>(user?.samityIds ?? []);
+  const allSamities = useSamities();
+  const samityList = allSamities.data ?? [];
+  const setBranches = (next: string[]) => { setBids(next); setSids((cur) => pruneSamityIds(cur, [...samityList, ...(user?.samities ?? [])], next)); };
   const shifts = useShifts();
   const [shiftId, setShiftId] = useState<string>(user?.shiftId ?? '');
   // own weekly off days: off = follows the branch
   const [ownOff, setOwnOff] = useState(!!user?.weeklyOffDays);
   const [off, setOff] = useState<string[]>(user?.weeklyOffDays ?? ['fri']);
   const valid = bn.trim() && phone.trim().length >= 6 && code.trim() && bids.length > 0;
+  const hasSamityField = role !== 'mf_super_admin';
   const roles = ROLES.filter((r) => myRole === 'mf_super_admin' || !['mf_super_admin', 'mf_area_manager', 'mf_branch_manager'].includes(r));
   return (
     <FormDialog
@@ -127,7 +135,7 @@ function UserDialog({ user, onClose, onTemp }: { user: MfUser | null; onClose: (
       submitLabel={t('common.save')}
       disabled={!valid}
       onSubmit={async () => {
-        const body = { name: { bn: bn.trim() }, phone: phone.trim(), role: role as (typeof ROLES)[number], branchIds: bids, employeeCode: code.trim(), shiftId: shiftId || null, weeklyOffDays: ownOff ? (off as ('sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat')[]) : null };
+        const body = { name: { bn: bn.trim() }, phone: phone.trim(), role: role as (typeof ROLES)[number], branchIds: bids, samityIds: hasSamityField ? pruneSamityIds(sids, [...samityList, ...(user?.samities ?? [])], bids) : [], employeeCode: code.trim(), shiftId: shiftId || null, weeklyOffDays: ownOff ? (off as ('sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat')[]) : null };
         if (user) await m.patch.mutateAsync({ id: user.id, body: { ...body, ...(myRole === 'mf_super_admin' ? { linkedFosUserId: link.trim() || null } : {}) } });
         else onTemp((await m.create.mutateAsync(body)).temporaryPassword);
       }}
@@ -162,13 +170,62 @@ function UserDialog({ user, onClose, onTemp }: { user: MfUser | null; onClose: (
         <div className="flex flex-wrap gap-2">
           {(branches.data?.items ?? []).filter((b) => b.active).map((b) => (
             <label key={b.id} className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-sm">
-              <input type="checkbox" checked={bids.includes(b.id)} onChange={(e) => setBids((cur) => (e.target.checked ? [...cur, b.id] : cur.filter((x) => x !== b.id)))} />
+              <input type="checkbox" checked={bids.includes(b.id)} onChange={(e) => setBranches(e.target.checked ? [...bids, b.id] : bids.filter((x) => x !== b.id))} />
               {b.code} · {pickText(b.name)}
             </label>
           ))}
         </div>
       </fieldset>
+      {hasSamityField ? <SamityAccess branchIds={bids} branches={branches.data?.items ?? []} samities={samityList} chosen={sids} onChange={setSids} loading={allSamities.isLoading} /> : null}
       {user && myRole === 'mf_super_admin' ? <Field label={t('users.linkedFos')} help={t('users.linkedFosHelp')}>{(id) => <Input id={id} value={link} onChange={(e) => setLink(e.target.value)} />}</Field> : null}
     </FormDialog>
+  );
+}
+
+/** Short samity list of a staff member: their codes (first two, then +N), or "All samities" when none is limited. */
+function SamityChips({ user }: { user: MfUser }) {
+  const { t } = useTranslation('mf-admin');
+  const list = user.samities ?? [];
+  if (!list.length) return <Badge icon={false}>{t('users.allSamities')}</Badge>;
+  return (
+    <div className="flex flex-wrap gap-1" title={list.map((x) => x.code).join(', ')}>
+      {list.slice(0, 2).map((x) => <Badge key={x.id} tone="brand" icon={false}>{x.code}</Badge>)}
+      {list.length > 2 ? <Badge icon={false}>+{formatNumber(list.length - 2)}</Badge> : null}
+    </div>
+  );
+}
+
+/** "Samities (access)": the samities of the picked branches, grouped by branch. Nothing picked = all of them. */
+function SamityAccess({ branchIds, branches, samities, chosen, onChange, loading }: { branchIds: string[]; branches: { id: string; code: string; name: { bn?: string; en?: string } }[]; samities: MfSamity[]; chosen: string[]; onChange: (ids: string[]) => void; loading: boolean }) {
+  const { t } = useTranslation('mf-admin');
+  const groups = groupByBranch(samities.filter((s) => branchIds.includes(s.branchId)), branchIds);
+  const bLabel = (id: string) => { const b = branches.find((x) => x.id === id); return b ? `${b.code} · ${pickText(b.name)}` : id; };
+  const picked = chosen.filter((id) => groups.some((g) => g.items.some((s) => s.id === id)));
+  return (
+    <fieldset>
+      <legend className="mb-1 flex flex-wrap items-center gap-2 text-sm font-medium">
+        {t('users.samityAccess')}
+        {picked.length ? <Badge tone="brand" icon={false}>{t('users.samityChosen', { n: formatNumber(picked.length) })}</Badge> : <Badge icon={false}>{t('users.allSamities')}</Badge>}
+      </legend>
+      <p className="mb-2 text-xs text-fg-secondary">{t('users.samityHelp')}</p>
+      {!branchIds.length ? <p className="text-xs text-fg-tertiary">{t('users.samityPickBranch')}</p> : loading ? <Skeleton className="h-11 w-full" /> : !groups.length ? <p className="text-xs text-fg-tertiary">{t('users.samityNone')}</p> : (
+        <div className="space-y-3">
+          {groups.map((g) => (
+            <fieldset key={g.branchId}>
+              <legend className="mb-1 text-xs font-medium text-fg-secondary">{bLabel(g.branchId)}</legend>
+              <div className="flex flex-wrap gap-2">
+                {g.items.map((s) => (
+                  <label key={s.id} className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-sm">
+                    <input type="checkbox" checked={chosen.includes(s.id)} onChange={(e) => onChange(e.target.checked ? [...chosen, s.id] : chosen.filter((x) => x !== s.id))} />
+                    <span className="font-mono text-xs">{s.code}</span> {s.name.bn}{s.active ? null : <span className="text-xs text-fg-tertiary"> ({t('users.samityInactive')})</span>}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          {picked.length ? <Button size="sm" variant="ghost" onClick={() => onChange([])}>{t('users.samityClear')}</Button> : null}
+        </div>
+      )}
+    </fieldset>
   );
 }
