@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance Settings page redesigned (FR-MF-160)
+- Microfinance → Administration → Settings (`/mf/admin/settings`): settings are grouped by area (organisation, members, loans, collections, visits, promises, attendance, location and tracking, security and devices, notifications, reports, app and data), taken from the key prefix. Each has a name and one-line help in Bangla and English, a typed control (number with unit, taka amount, switch, select, tick list, time, time range, version), the default value, a "changed" marker and, per branch, an override marker. The JSON settings (default duty shift, location sampling) are small forms with named fields (start and end time, late grace, break limit, weekly off days; the four sampling steps), never a text box.
+- Each setting saves on its own with a reason (shown before to after), can be reset to its default, and checks its value inline (range, whole number, time order). Search (both languages and the key), "only changed from default", a group list, and a branch picker to view or set a branch's own value; "Use organisation value" writes the organisation value as the branch value (the server has no call to delete an override). A 412 (someone else saved) reloads and says so. Toasts, no alerts; 44 px targets and 390 px layout.
+- The shared mock API now serves `GET/PATCH /mf/settings` with one value of every type in field-api's catalog and two branch overrides. Tests: `settings-catalog.test.ts`, `e2e/journeys/mf-settings.spec.ts`; the page is in the accessibility check.
 ### Changed — Microfinance places page: a large map (FR-MF-043)
 - The map now takes the full width and most of the screen height above the list (with a full-screen button); a click on a row centres it on that place. Before it was a small box beside the table.
 ### Changed — Microfinance users page (FR-MF-161)
