@@ -4,6 +4,9 @@
 ### Added — Microfinance places and a places layer on the maps (contract 1.71.0, FR-MF-043)
 - Microfinance → Members & loans → Places (`/mf/places`, `mf.place.view`): list and map of shops, markets, mosques, schools, banks and other landmarks. Anyone with `mf.place.create` adds a place with the map picker and edits their own; `mf.place.manage` moves or removes any. The places Howlader staff set show too ("From Howlader"), read only. The member map and the live staff map have a "Show places" switch (places appear when zoomed in).
 - Test: `e2e/journeys/mf-places.spec.ts`; the new pages are in the accessibility check. The mock API has Microfinance data (`src/test/mocks/mf.ts`), so every Microfinance page can be opened in the browser without a server.
+### Added — monthly attendance and corrections; toasts; no deactivating a super admin (FR-MF-164, FR-MF-031)
+- Microfinance → Attendance has a Day and a Month tab. Day lists every field staff member (also those with nothing recorded); Month is a grid of staff × days with totals. A manager with `mf.attendance.manage` taps a day and either adds a missed punch (type, time in Dhaka) or sets the day's status, always with a reason; the server audits it. Leave decisions, notices and corrections end with a toast and use dialogs, not browser alerts.
+- Users: a super admin has no Deactivate button (change the role first).
 ### Fixed — new customer form without a branch (FR-MF-040)
 - The branch select now takes the first branch when the list arrives after the form opens (it showed one but sent none), and with no branch at all the form says so, links to Microfinance → Branches and keeps the button off. With field-api 1.70+ a super admin and an area manager get every branch in their list.
 

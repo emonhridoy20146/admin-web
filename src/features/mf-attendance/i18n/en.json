@@ -36,7 +36,10 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "cancelled": "Cancelled"
-    }
+    },
+    "approved": "Leave approved",
+    "rejected": "Leave rejected",
+    "rejectTitle": "Reject this leave?"
   },
   "live": {
     "title": "Live duty",
@@ -51,5 +54,29 @@
       "map": "Map"
     },
     "showPlaces": "Show places"
-  }
+  },
+  "tabs": {
+    "day": "Day",
+    "month": "Month"
+  },
+  "edit": {
+    "title": "Correct attendance",
+    "what": "What do you want to do?",
+    "punch": "Add a missed punch",
+    "status": "Set the day's status",
+    "newStatus": "New status",
+    "type": "Punch",
+    "time": "Time (Dhaka)",
+    "reason": "Reason (at least 5 characters)",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Attendance corrected",
+    "types": {
+      "work_in": "Work in",
+      "work_out": "Work out",
+      "break_start": "Break start",
+      "break_end": "Break end"
+    }
+  },
+  "legend": "P present · L late · A absent · H half day · Lv leave · O weekly off · Ho holiday · · nothing recorded. Tap a day to correct it."
 }

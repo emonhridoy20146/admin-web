@@ -18,6 +18,30 @@ export function useStaffNames() {
   return map;
 }
 
+export interface FieldStaff { id: string; name?: { bn?: string; en?: string }; code?: string }
+/** The active field staff (the only people who clock in), for the day and month views. */
+export function useFieldStaff() {
+  const q = useQuery({ queryKey: [K, 'field-staff'], staleTime: 60_000, queryFn: () => unwrapMf(mfApi.GET('/mf/users', { params: { query: { role: 'mf_field_staff', limit: 100 } as never } })) });
+  const list: FieldStaff[] = ((q.data?.items ?? []) as { id: string; name?: { bn?: string; en?: string }; employeeCode?: string; active?: boolean }[])
+    .filter((u) => u.active !== false)
+    .map((u) => ({ id: u.id, name: u.name, code: u.employeeCode }));
+  return { list, isLoading: q.isLoading, error: q.error };
+}
+
+/** The days of a range (a month) of everyone in scope. */
+export const useDaysRange = (from: string, to: string) =>
+  useQuery({ queryKey: [K, 'range', from, to], queryFn: () => unwrapMf(mfApi.GET('/mf/attendance/days', { params: { query: { from, to } as never } })) });
+
+/** Adds a missing punch (the original events stay; the correction is audited with its reason). */
+export function useCorrection() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (b: { userId: string; date: string; type: string; at: string; reason: string }) =>
+      unwrapMf(mfApi.POST('/mf/attendance/corrections', { params: { header: { 'Idempotency-Key': newIdempotencyKey() } } as never, body: b as never })),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: [K] }); },
+  });
+}
+
 export const useLeaves = () =>
   useQuery({ queryKey: [K, 'leave'], queryFn: () => unwrapMf(mfApi.GET('/mf/leave-requests', {})) });
 
