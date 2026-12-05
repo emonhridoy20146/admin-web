@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance users page (FR-MF-161)
+- A person's own shift and weekly off days can be set when creating or editing (blank follows the branch); the table shows both. Deactivated users are visible (All / Active / Deactivated chips with counts) and can be reactivated. Reset password is yellow, Deactivate red and Activate green. Needs field-api 1.72.0.
+
 ### Changed — Microfinance live board and route history are the Howlader pages on Microfinance data (FR-MF-170, FR-MF-171)
 - Microfinance → Field staff → Live duty: the same board as Howlader (freshness filters, battery, break, mock GPS, GPS-off state, visits and money of the day, the day's silent gaps, a link to the route), the places layer and the branch pins. New Microfinance → Field staff → Route history (`/mf/routes`, `mf.location.history.view`): distance, moving and stopped time, where they stopped (with the member there), the time bar, visits and collections of the day on the map. Uses field-api 1.72.0 (`/mf/location/latest` board fields, `/mf/location/history`).
 - Test: `e2e/journeys/mf-location.spec.ts`; both pages are in the accessibility check.
