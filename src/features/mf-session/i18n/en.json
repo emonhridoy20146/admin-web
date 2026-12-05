@@ -24,5 +24,14 @@
     "next": "New password",
     "rule": "At least 8 characters.",
     "submit": "Save password"
-  }
+  },
+  "sections": {
+    "home": "Overview",
+    "members": "Members & loans",
+    "collection": "Collection & follow-up",
+    "people": "Field staff",
+    "reports": "Reports",
+    "admin": "Microfinance settings"
+  },
+  "businessLabel": "Ashar Alo — Microfinance"
 }
