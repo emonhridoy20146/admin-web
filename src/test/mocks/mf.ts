@@ -95,6 +95,26 @@ export const COLLECTIONS = Array.from({ length: 140 }, (_, i) => {
   };
 });
 
+
+/** Staff on duty for the live board: different ages, one on a break, one with a mock GPS, one lost. */
+const ON_DUTY = STAFF.slice(0, 6).map((u, i) => {
+  const b = BRANCHES.find((x) => x.id === u.branchIds[0])!;
+  const ageMin = [1, 3, 9, 22, 48, 2][i]!;
+  return {
+    userId: u.id, name: u.name, employeeCode: u.employeeCode, branchCode: b.code,
+    lat: b.location.lat + (rnd() - 0.5) * 0.04, lng: b.location.lng + (rnd() - 0.5) * 0.04, accuracyM: [8, 12, 25, 9, 40, 7][i], at: new Date(Date.now() - ageMin * 60_000).toISOString(),
+    recordedAt: new Date(Date.now() - ageMin * 60_000).toISOString(), ageSec: ageMin * 60, freshness: ageMin <= 5 ? 'fresh' : ageMin <= 30 ? 'stale' : 'lost',
+    battery: [82, 64, 15, 47, 9, 91][i], mock: i === 5, activity: ['walking', 'still', 'in_vehicle', 'walking', 'unknown', 'still'][i], onBreak: i === 1,
+    todayVisits: [6, 4, 2, 7, 1, 3][i], todayCollectedPoisha: [1250000, 830000, 210000, 1640000, 0, 560000][i],
+  };
+});
+const dayTrack = (id: string) => {
+  const u = ON_DUTY.find((x) => x.userId === id) ?? ON_DUTY[0]!;
+  const pts = Array.from({ length: 40 }, (_, k) => ({ t: new Date(new Date(`${today}T03:00:00Z`).getTime() + k * 12 * 60_000).toISOString(), lat: u.lat - 0.012 + Math.sin(k / 5) * 0.006 + k * 0.0006, lng: u.lng - 0.01 + Math.cos(k / 6) * 0.005 + k * 0.0005 }));
+  const stops = [5, 14, 23, 31].map((k, n) => ({ start: pts[k]!.t, end: new Date(new Date(pts[k]!.t).getTime() + (12 + n * 6) * 60_000).toISOString(), dwellMin: 12 + n * 6, lat: pts[k]!.lat, lng: pts[k]!.lng, customerId: n % 3 === 2 ? null : CUSTOMERS[n]!.id, customerName: n % 3 === 2 ? null : CUSTOMERS[n]!.name.bn, distanceToPinM: n % 3 === 2 ? null : 14 + n * 9 }));
+  return { userId: u.userId, date: today, track: pts, stops, gaps: [{ from: pts[18]!.t, to: pts[20]!.t, minutes: 24 }], summary: { distanceKm: 11.4, movingMin: 214, stoppedMin: 78, stopsCount: 4, customerStops: 3, gapsMin: 24, mockPoints: 0 } };
+};
+
 const PERMS = ['mf.place.view', 'mf.place.create', 'mf.place.manage', 'mf.user.view', 'mf.user.manage', 'mf.rbac.view', 'mf.rbac.manage', 'mf.branch.view', 'mf.branch.manage', 'mf.settings.manage', 'mf.flag.manage', 'mf.device.manage', 'mf.customer.view', 'mf.customer.create', 'mf.customer.edit', 'mf.customer.nid.view', 'mf.customer.phone.manage', 'mf.customer.export', 'mf.loan.view', 'mf.loan.manage', 'mf.loan.adjust', 'mf.pin.approve', 'mf.collection.view', 'mf.collection.void', 'mf.collection.resolve', 'mf.visit.view', 'mf.note.view', 'mf.promise.view', 'mf.attendance.view', 'mf.attendance.manage', 'mf.location.view', 'mf.location.history.view', 'mf.report.view', 'mf.report.export', 'mf.inbox.view', 'mf.notice.broadcast', 'mf.audit.view', 'mf.cash.view'];
 const FLAGS = Object.fromEntries(['customers', 'collections', 'visits', 'promises', 'attendance', 'location', 'notifications', 'reports', 'inbox', 'cash'].map((k) => [`mf.module.${k}`, true]));
 const ME = { id: 'u-sa', name: { bn: 'মালিক', en: 'Owner' }, role: 'mf_super_admin', branches: BRANCHES.map(ref), homeBranchId: 'b1', permissions: PERMS, flags: FLAGS, attendanceRequired: false, mustChangePassword: false, locale: 'bn', digits: 'bn', linkedFos: true };
@@ -115,6 +135,11 @@ const PLACES: Record<string, unknown>[] = [
 ];
 
 export const mfHandlers = [
+  http.get(`${BASE}/location/latest`, () => HttpResponse.json({ items: ON_DUTY })),
+  http.get(`${BASE}/location/history`, ({ request }) => HttpResponse.json(dayTrack(new URL(request.url).searchParams.get('userId') ?? ''))),
+  http.get(`${BASE}/location/route`, ({ request }) => HttpResponse.json({ ...dayTrack(new URL(request.url).searchParams.get('userId') ?? ''), points: dayTrack('').track })),
+  http.get(`${BASE}/tracking/status`, () => HttpResponse.json({ at: new Date().toISOString(), items: ON_DUTY.map((u, i) => ({ userId: u.userId, name: u.name, employeeCode: u.employeeCode, state: i === 4 ? 'gps_off' : 'ok', issues: i === 4 ? ['gps_off', 'tracking_lost'] : i === 3 ? ['tracking_lost'] : [] })) })),
+  http.get(`${BASE}/tracking/gaps`, ({ request }) => HttpResponse.json({ userId: new URL(request.url).searchParams.get('userId'), date: today, gaps: dayTrack('').gaps })),
   http.get(`${BASE}/places`, ({ request }) => {
     const q = (new URL(request.url).searchParams.get('q') ?? '').toLowerCase();
     return HttpResponse.json({ items: PLACES.filter((p) => !q || String(p.name).toLowerCase().includes(q)) });
