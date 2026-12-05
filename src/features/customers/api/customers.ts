@@ -189,3 +189,13 @@ export function useRemovePhone(customerId: string) {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['customers'] }),
   });
 }
+
+/** FR-CUS-016 (contract 1.70.0): change a number added in the field system, in place. The key is made once per form. */
+export function useEditPhone(customerId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { oldNumber: string; newNumber: string; idempotencyKey: string }) =>
+      unwrap(api.PATCH('/customers/{id}/phones/{number}', { params: { path: { id: customerId, number: v.oldNumber } }, body: { newNumber: v.newNumber, idempotencyKey: v.idempotencyKey } })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['customers'] }),
+  });
+}

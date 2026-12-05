@@ -63,3 +63,14 @@ export function checkDrafts(drafts: PhoneDraft[], existing: PhoneDetail[]): { er
   });
   return { errors, phones };
 }
+
+export type EditCheck = { kind: 'unchanged' } | { kind: 'error'; error: Exclude<DraftError, 'repeated'> } | { kind: 'ok'; number: string };
+
+/** FR-CUS-016 (contract 1.70.0): the edit form. Same rules as adding; typing the same number again changes nothing. */
+export function checkEdit(old: string, typed: string, existing: PhoneDetail[]): EditCheck {
+  const n = normalizeMobile(typed);
+  if (!n) return { kind: 'error', error: 'invalid' };
+  if (n === old) return { kind: 'unchanged' };
+  if (existing.some((e) => e.number === n)) return { kind: 'error', error: 'duplicate' };
+  return { kind: 'ok', number: n };
+}

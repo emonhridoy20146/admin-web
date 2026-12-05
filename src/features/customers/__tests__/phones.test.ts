@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addedCount, checkDrafts, normalizeMobile, phoneRows } from '../model/phones';
+import { addedCount, checkDrafts, checkEdit, normalizeMobile, phoneRows } from '../model/phones';
 
 describe('customer phones (FR-CUS-016)', () => {
   it('uses phoneDetails when the server sends them, else treats phones as ERP numbers', () => {
@@ -40,5 +40,16 @@ describe('customer phones (FR-CUS-016)', () => {
     );
     expect(r.errors).toEqual([null, 'invalid', 'duplicate', null, 'repeated', null]);
     expect(r.phones).toEqual([{ number: '01811000004', label: 'wife' }, { number: '01311000005' }]);
+  });
+
+  it('edit form: same rules as adding; the same number changes nothing (contract 1.70.0)', () => {
+    const rows = phoneRows({ phone: '01711000001', phones: ['01711000001', '01811000004'], phoneDetails: [
+      { number: '01711000001', source: 'erp', primary: true },
+      { number: '01811000004', source: 'field', primary: false },
+    ] });
+    expect(checkEdit('01811000004', ' 01811000004 ', rows)).toEqual({ kind: 'unchanged' });
+    expect(checkEdit('01811000004', '+880 1911-000002', rows)).toEqual({ kind: 'ok', number: '01911000002' });
+    expect(checkEdit('01811000004', 'call me', rows)).toEqual({ kind: 'error', error: 'invalid' });
+    expect(checkEdit('01811000004', '01711000001', rows)).toEqual({ kind: 'error', error: 'duplicate' });
   });
 });
