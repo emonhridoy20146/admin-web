@@ -295,7 +295,8 @@ export const mfHandlers = [
   http.post(`${BASE}/customers`, async ({ request }) => {
     await delay(500);
     const key = request.headers.get('idempotency-key') ?? '';
-    const b = (await request.json()) as { branchId: string; name: { bn: string; en?: string }; fatherName: string; motherName: string; phone: string; nid?: string; loan: { openingReceivablePoisha: number; takenOn: string; maturityDate: string; plan?: { instalmentAmountPoisha: number; frequency: string; firstDueDate: string } } };
+    const b = (await request.json()) as { branchId: string; name: { bn: string; en?: string }; fatherName?: string; motherName?: string; phone: string; nid?: string; guarantor?: { name?: string; phone?: string; address?: string; relation?: string }; loan: { openingReceivablePoisha: number; takenOn: string; maturityDate: string; bookLoanNo?: string; plan?: { instalmentAmountPoisha: number; frequency: string; firstDueDate?: string } } };
+    (globalThis as { __mfLastCreate?: unknown }).__mfLastCreate = b; // lets e2e check what the form sent (the service worker hides the body from Playwright)
     if (CREATED.has(key)) return HttpResponse.json(CREATED.get(key), { status: 200 }); // replay: the same member, never a second one
     if (b.name.en === MOCK_FAIL_NAME && !FAILED.has(key)) {
       FAILED.add(key);
@@ -305,9 +306,9 @@ export const mfHandlers = [
     const br = BRANCHES.find((x) => x.id === b.branchId);
     if (!br) return problem(422, 'VALIDATION_FAILED', 'Unknown branch');
     const n = CUSTOMERS.length + 1;
-    const c: Cust = { ...CUSTOMERS[0]!, id: `c-${n}`, code: `${br.code}-${String(100000 + n).slice(1)}`, memberNo: `M-${2000 + n}`, branch: ref(br), name: { bn: b.name.bn, en: b.name.en ?? '' }, fatherName: b.fatherName, motherName: b.motherName, phone: b.phone, nidLast4: (b.nid ?? '0000').slice(-4), hasPin: false, status: 'active', payState: 'onTrack', outstanding: b.loan.openingReceivablePoisha, arrears: 0, daysOverdue: 0, loanTotal: b.loan.openingReceivablePoisha, createdAt: new Date().toISOString() };
+    const c: Cust = { ...CUSTOMERS[0]!, id: `c-${n}`, code: `${br.code}-${String(100000 + n).slice(1)}`, memberNo: `M-${2000 + n}`, branch: ref(br), name: { bn: b.name.bn, en: b.name.en ?? '' }, fatherName: b.fatherName ?? '', motherName: b.motherName ?? '', phone: b.phone, nidLast4: (b.nid ?? '0000').slice(-4), hasPin: false, status: 'active', payState: 'onTrack', outstanding: b.loan.openingReceivablePoisha, arrears: 0, daysOverdue: 0, loanTotal: b.loan.openingReceivablePoisha, createdAt: new Date().toISOString() };
     CUSTOMERS.unshift(c);
-    const out = { ...customerDetail(c), loans: [{ ...loanOf(c), loanNo: `LN-${c.code}`, openingReceivablePoisha: b.loan.openingReceivablePoisha, takenOn: b.loan.takenOn, maturityDate: b.loan.maturityDate, plan: b.loan.plan }], warnings: [] };
+    const out = { ...customerDetail(c), loans: [{ ...loanOf(c), loanNo: `LN-${c.code}`, openingReceivablePoisha: b.loan.openingReceivablePoisha, takenOn: b.loan.takenOn, maturityDate: b.loan.maturityDate, ...(b.loan.bookLoanNo ? { bookLoanNo: b.loan.bookLoanNo } : {}), plan: b.loan.plan }], warnings: [] };
     CREATED.set(key, out);
     return HttpResponse.json(out, { status: 201 });
   }),

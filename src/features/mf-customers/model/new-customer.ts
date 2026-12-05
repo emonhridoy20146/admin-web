@@ -1,7 +1,9 @@
+import { todayDhaka } from '@/shared/lib/time';
+
 /** Form model for "New customer" (FR-MF-040/041): money is typed in taka and sent as poisha integers; the server validates again. */
 export interface NewCustomerForm {
-  branchId: string; nameBn: string; nameEn: string; fatherName: string; motherName: string; phone: string; village: string; line: string; union: string; upazila: string; district: string; nid: string;
-  gName: string; gPhone: string; gAddress: string; receivableTaka: string; takenOn: string; maturityDate: string; planOn: boolean; instalmentTaka: string; frequency: 'daily' | 'weekly' | 'monthly'; firstDueDate: string;
+  branchId: string; nameBn: string; nameEn: string; fatherName: string; motherName: string; phone: string; line: string; nid: string;
+  gName: string; gPhone: string; gRelation: string; gAddress: string; receivableTaka: string; takenOn: string; maturityDate: string; bookLoanNo: string; planOn: boolean; instalmentTaka: string; frequency: 'daily' | 'weekly' | 'monthly';
 }
 export type Errors = Record<string, string>;
 
@@ -19,22 +21,25 @@ export function takaToPoisha(s: string): number | null {
 const mobile = (s: string) => /^(?:\+?88)?01[3-9]\d{8}$/.test(latin(s));
 const nid = (s: string) => /^(\d{10}|\d{13}|\d{17})$/.test(latin(s));
 
-export function validateNewCustomer(f: NewCustomerForm, today = new Date().toISOString().slice(0, 10), nidRequired = true): Errors {
+/**
+ * Required: branch, Bangla name, member mobile, the amount and the two loan dates (and the instalment amount when a plan is on).
+ * Everything else is optional, but checked when given: NID format, guarantor mobile format and difference from the member's mobile.
+ * `today` is the Dhaka business date (pass it in tests so they never depend on the clock).
+ */
+export function validateNewCustomer(f: NewCustomerForm, today = todayDhaka()): Errors {
   const e: Errors = {};
-  const req = (k: keyof NewCustomerForm) => { if (!String(f[k]).trim()) e[k] = 'required'; };
-  (['branchId', 'nameBn', 'fatherName', 'motherName', 'line', 'gName', 'gAddress', 'takenOn', 'maturityDate'] as const).forEach(req);
-  if (!mobile(f.phone)) e.phone = 'mobile';
-  if (!mobile(f.gPhone)) e.gPhone = 'mobile';
-  else if (mobile(f.phone) && latin(f.phone).slice(-10) === latin(f.gPhone).slice(-10)) e.gPhone = 'sameMobile';
-  if (f.nid.trim() ? !nid(f.nid) : nidRequired) e.nid = f.nid.trim() ? 'nid' : 'required';
+  (['branchId', 'nameBn', 'takenOn', 'maturityDate'] as const).forEach((k) => { if (!String(f[k]).trim()) e[k] = 'required'; });
+  if (!f.phone.trim()) e.phone = 'required';
+  else if (!mobile(f.phone)) e.phone = 'mobile';
+  if (f.gPhone.trim()) {
+    if (!mobile(f.gPhone)) e.gPhone = 'mobile';
+    else if (mobile(f.phone) && latin(f.phone).slice(-10) === latin(f.gPhone).slice(-10)) e.gPhone = 'sameMobile';
+  }
+  if (f.nid.trim() && !nid(f.nid)) e.nid = 'nid';
   if (takaToPoisha(f.receivableTaka) === null) e.receivableTaka = 'amount';
   if (f.takenOn && f.takenOn > today) e.takenOn = 'future';
   if (f.takenOn && f.maturityDate && f.maturityDate <= f.takenOn) e.maturityDate = 'afterTaken';
-  if (f.planOn) {
-    if (takaToPoisha(f.instalmentTaka) === null) e.instalmentTaka = 'amount';
-    if (!f.firstDueDate) e.firstDueDate = 'required';
-    else if (f.maturityDate && f.firstDueDate > f.maturityDate) e.firstDueDate = 'afterMaturity';
-  }
+  if (f.planOn && takaToPoisha(f.instalmentTaka) === null) e.instalmentTaka = 'amount';
   return e;
 }
 
@@ -44,9 +49,9 @@ export type Step = (typeof STEPS)[number];
 /** Which form fields belong to which step, in the order they appear: the first invalid one gets the focus. */
 export const STEP_FIELDS: Record<Exclude<Step, 'review'>, (keyof NewCustomerForm)[]> = {
   member: ['branchId', 'nameBn', 'nameEn', 'fatherName', 'motherName'],
-  contact: ['phone', 'nid', 'line', 'village', 'union', 'upazila', 'district'],
-  guarantor: ['gName', 'gPhone', 'gAddress'],
-  loan: ['receivableTaka', 'takenOn', 'maturityDate', 'planOn', 'instalmentTaka', 'frequency', 'firstDueDate'],
+  contact: ['phone', 'nid', 'line'],
+  guarantor: ['gName', 'gPhone', 'gRelation', 'gAddress'],
+  loan: ['receivableTaka', 'takenOn', 'maturityDate', 'bookLoanNo', 'planOn', 'instalmentTaka', 'frequency'],
 };
 export const stepOf = (field: string): Step => (STEPS.find((s) => s !== 'review' && (STEP_FIELDS[s] as string[]).includes(field)) ?? 'member');
 /** The errors of one step only, in field order. */
@@ -81,21 +86,25 @@ function addStep(d: Date, freq: NewCustomerForm['frequency'], n: number): Date {
   return x;
 }
 export interface Schedule { count: number; instalmentPoisha: number; totalPoisha: number; firstDue: string; lastDue: string; maturity: string; receivablePoisha: number; /** total of the instalments minus the receivable: > 0 over, < 0 short */ diffPoisha: number }
-/** The instalment plan as a preview: every due date from the first one up to the maturity date (at most 1000). Null when the plan is off or incomplete. */
+/**
+ * The instalment plan as an estimate: the server starts it one period after the loan date (daily +1 day, weekly +7, monthly +1 month),
+ * so the preview lists every due date from there up to the maturity date (at most 1000). Null when the plan is off or incomplete.
+ */
 export function buildSchedule(f: NewCustomerForm): Schedule | null {
   if (!f.planOn) return null;
   const inst = takaToPoisha(f.instalmentTaka);
   const rec = takaToPoisha(f.receivableTaka);
-  if (inst === null || rec === null || !f.firstDueDate || !f.maturityDate || f.firstDueDate > f.maturityDate) return null;
-  const first = parse(f.firstDueDate);
+  if (inst === null || rec === null || !f.takenOn || !f.maturityDate || f.maturityDate <= f.takenOn) return null;
+  const start = parse(f.takenOn);
+  const firstDue = iso(addStep(start, f.frequency, 1));
   let n = 0;
-  let last = f.firstDueDate;
+  let last = firstDue;
   for (; n < 1000; n++) {
-    const d = iso(addStep(first, f.frequency, n));
+    const d = iso(addStep(start, f.frequency, n + 1));
     if (d > f.maturityDate) break;
     last = d;
   }
-  return { count: n, instalmentPoisha: inst, totalPoisha: inst * n, firstDue: f.firstDueDate, lastDue: last, maturity: f.maturityDate, receivablePoisha: rec, diffPoisha: inst * n - rec };
+  return { count: n, instalmentPoisha: inst, totalPoisha: inst * n, firstDue, lastDue: last, maturity: f.maturityDate, receivablePoisha: rec, diffPoisha: inst * n - rec };
 }
 
 // ---- draft in sessionStorage: survives a reload, never leaves the tab; every access is guarded (private windows, blocked storage)

@@ -176,11 +176,11 @@ export function ReviewGroup({ icon: Icon, title, editLabel, onEdit, children }: 
     </section>
   );
 }
-export function Row({ label, children, full, mono }: { label: string; children: React.ReactNode; full?: boolean; mono?: boolean }) {
+export function Row({ label, children, full, mono, none = '—' }: { label: string; children: React.ReactNode; full?: boolean; mono?: boolean; none?: string }) {
   return (
     <div className={cn('min-w-0', full && 'sm:col-span-2')}>
       <dt className="text-sm text-fg-tertiary">{label}</dt>
-      <dd className={cn('mt-0.5 break-words text-base text-fg', mono && 'tabular font-mono')}>{children || <span className="text-fg-tertiary">—</span>}</dd>
+      <dd className={cn('mt-0.5 break-words text-base text-fg', mono && 'tabular font-mono')}>{children || <span className="font-sans text-fg-tertiary">{none}</span>}</dd>
     </div>
   );
 }

@@ -33,8 +33,9 @@ export function SuccessPanel({ done, onAnother }: { done: Created; onAnother: ()
         <dl className="grid grid-cols-1 gap-x-6 gap-y-3 p-5 sm:grid-cols-2">
           <Row label={t('wiz.ok.member')}>{name}</Row>
           <Row label={t('f.branch')}>{done.branchName}</Row>
-          <Row label={t('wiz.ok.guarantor')}>{f.gName}</Row>
+          <Row label={t('wiz.ok.guarantor')} none={t('wiz.review.none')}>{f.gName}</Row>
           <Row label={t('wiz.ok.loanNo')} mono>{loan?.loanNo ?? t('wiz.ok.pending')}</Row>
+          <Row label={t('f.bookNo')} mono>{loan?.bookLoanNo ?? f.bookLoanNo.trim()}</Row>
           <Row label={t('wiz.ok.receivable')}>{typeof recPoisha === 'number' ? <span className="font-semibold tabular">{formatMoney(recPoisha)}</span> : ''}</Row>
           <Row label={t('wiz.ok.plan')}>{sch && sch.count ? t('wiz.ok.planValue', { n: formatNumber(sch.count), amount: formatMoney(sch.instalmentPoisha), freq: t(`freq.${f.frequency}`) }) : t('wiz.ok.noPlan')}</Row>
         </dl>

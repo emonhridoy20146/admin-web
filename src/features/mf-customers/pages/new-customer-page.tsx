@@ -1,13 +1,14 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, CircleDashed, FileCheck2, Landmark, MapPin, Phone, RotateCcw, Save, ShieldCheck, UserRound, UsersRound } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CircleDashed, FileCheck2, Landmark, Phone, RotateCcw, Save, ShieldCheck, UserRound, UsersRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MfPage } from '@/features/mf-session';
 import { useMfSession } from '@/shared/auth/mf-session';
 import { isApiError } from '@/shared/api/problem';
 import { formatMoney, formatNumber, pickText } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/cn';
+import { todayDhaka, addDays } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
 import { Field, Input, Select } from '@/shared/ui/form';
 import { ErrorBanner } from '@/shared/ui/feedback';
@@ -25,10 +26,11 @@ import {
 } from '../model/new-customer';
 
 const EMPTY: NewCustomerForm = {
-  branchId: '', nameBn: '', nameEn: '', fatherName: '', motherName: '', phone: '', village: '', line: '', union: '', upazila: '', district: '', nid: '',
-  gName: '', gPhone: '', gAddress: '', receivableTaka: '', takenOn: '', maturityDate: '', planOn: false, instalmentTaka: '', frequency: 'weekly', firstDueDate: '',
+  branchId: '', nameBn: '', nameEn: '', fatherName: '', motherName: '', phone: '', line: '', nid: '',
+  gName: '', gPhone: '', gRelation: '', gAddress: '', receivableTaka: '', takenOn: '', maturityDate: '', bookLoanNo: '', planOn: false, instalmentTaka: '', frequency: 'weekly',
 };
-const OPTIONAL = new Set<keyof NewCustomerForm>(['nameEn', 'village', 'union', 'upazila', 'district']);
+const OPTIONAL = new Set<keyof NewCustomerForm>(['nameEn', 'fatherName', 'motherName', 'nid', 'line', 'gName', 'gPhone', 'gRelation', 'gAddress', 'bookLoanNo']);
+const GUARANTOR = ['gName', 'gPhone', 'gRelation', 'gAddress'] as const;
 const STEP_ICON = [UserRound, Phone, ShieldCheck, Landmark, FileCheck2];
 const isMobile = (s: string) => /^(?:\+?88)?01[3-9]\d{8}$/.test(s);
 const isNid = (s: string) => /^(\d{10}|\d{13}|\d{17})$/.test(s);
@@ -81,7 +83,7 @@ function Inner() {
   useEffect(() => {
     const d = loadDraft();
     if (d) {
-      setF({ ...EMPTY, ...d.form });
+      setF({ ...EMPTY, ...Object.fromEntries(Object.entries(d.form).filter(([k]) => k in EMPTY)) }); // an older draft may carry fields that no longer exist
       const ix = STEPS.indexOf(d.step);
       setStepIx(ix);
       setReached(ix);
@@ -195,7 +197,7 @@ function Inner() {
     );
   };
   const money = (k: 'receivableTaka' | 'instalmentTaka', label: string, help: string) => text(k, label, { help, ph: t('wiz.ph.money'), affix: { prefix: '৳' }, input: { inputMode: 'decimal' } });
-  const date = (k: 'takenOn' | 'maturityDate' | 'firstDueDate', label: string, help: string, lim: { min?: string; max?: string } = {}) => (
+  const date = (k: 'takenOn' | 'maturityDate', label: string, help: string, lim: { min?: string; max?: string } = {}) => (
     <Field label={t(`f.${label}`)} help={help} error={errText(k)} required>{(id, d) => <DateField id={id} name={k} label={t(`f.${label}`)} value={f[k]} onChange={(v) => change(k, v)} onBlur={blur(k)} placeholder={t('wiz.date.placeholder')} invalid={!!errCode(k)} describedBy={d} required {...lim} />}</Field>
   );
 
@@ -264,15 +266,9 @@ function Inner() {
                     </Field>
                     {!errCode('nid') ? <div className="mt-1.5"><DupHint state={dNid.state} /></div> : null}
                   </div>
+                  {text('line', 'addressLine', { ph: t('wiz.ph.line'), max: 120, wide: true })}
                   {nidTaken ? <div className="sm:col-span-2"><DupCard kind="nid" matches={[]} /></div> : null}
                   {phoneMatches.length ? <div className="sm:col-span-2"><DupCard ref={phoneCard} kind="phone" matches={phoneMatches} acked={phoneAcked} onAck={() => { setAck((a) => ({ ...a, phone: phoneD })); setBlocked(null); }} onUndo={() => setAck((a) => ({ ...a, phone: undefined }))} />{blocked === 'phone' ? <p role="alert" className="mt-1.5 text-sm text-danger">{t('wiz.dup.phoneBody')}</p> : null}</div> : null}
-                </FormCard>
-                <FormCard icon={MapPin} title={t('wiz.cards.address.title')} hint={t('wiz.cards.address.hint')}>
-                  {text('line', 'addressLine', { ph: t('wiz.ph.line'), max: 120, wide: true })}
-                  {text('village', 'village')}
-                  {text('union', 'union')}
-                  {text('upazila', 'upazila')}
-                  {text('district', 'district')}
                 </FormCard>
               </>
             ) : null}
@@ -280,6 +276,7 @@ function Inner() {
             {step === 'guarantor' ? (
               <FormCard icon={ShieldCheck} title={t('wiz.cards.guarantor.title')} hint={t('wiz.cards.guarantor.hint')}>
                 {text('gName', 'gName', { max: 80 })}
+                {text('gRelation', 'relation', { max: 40, ph: t('wiz.ph.relation') })}
                 {text('gPhone', 'gPhone', { help: t('wiz.help.gPhone'), ph: t('wiz.ph.phone'), affix: { prefix: '+৮৮' }, fn: (v) => digitsOnly(v, 13), input: { inputMode: 'tel', maxLength: 13 }, extra: !errCode('gPhone') ? <div className="mt-1.5"><DupHint state={dG.state} /></div> : null })}
                 {text('gAddress', 'gAddress', { ph: t('wiz.ph.gAddress'), max: 120, wide: true })}
                 {gMatches.length ? <div className="sm:col-span-2"><DupCard ref={gPhoneCard} kind="gPhone" matches={gMatches} acked={gAcked} onAck={() => { setAck((a) => ({ ...a, gPhone: gPhoneD })); setBlocked(null); }} onUndo={() => setAck((a) => ({ ...a, gPhone: undefined }))} />{blocked === 'gPhone' ? <p role="alert" className="mt-1.5 text-sm text-danger">{t('wiz.dup.phoneBody')}</p> : null}</div> : null}
@@ -290,8 +287,9 @@ function Inner() {
               <>
                 <FormCard icon={Landmark} title={t('wiz.cards.loan.title')} hint={t('wiz.cards.loan.hint')}>
                   <div className="sm:col-span-2">{money('receivableTaka', 'receivable', t('wiz.help.receivable'))}</div>
-                  {date('takenOn', 'takenOn', t('wiz.help.takenOn'), { max: new Date().toISOString().slice(0, 10) })}
-                  {date('maturityDate', 'maturity', t('wiz.help.maturity'), { min: f.takenOn || undefined })}
+                  {date('takenOn', 'takenOn', t('wiz.help.takenOn'), { max: todayDhaka() })}
+                  {date('maturityDate', 'maturity', t('wiz.help.maturity'), { min: f.takenOn ? addDay(f.takenOn) : undefined })}
+                  {text('bookLoanNo', 'bookNo', { help: t('wiz.help.bookNo'), max: 20, ph: t('wiz.ph.bookNo') })}
                 </FormCard>
                 <FormCard icon={CircleDashed} title={t('wiz.cards.plan.title')} hint={t('wiz.cards.plan.hint')}>
                   <label className={cn('flex min-h-12 cursor-pointer items-center gap-3 rounded-md border px-3 sm:col-span-2', f.planOn ? 'border-primary bg-primary-subtle text-primary-subtle-fg' : 'border-line-strong bg-surface')}>
@@ -302,7 +300,6 @@ function Inner() {
                     <>
                       {money('instalmentTaka', 'instalment', t('wiz.help.instalment'))}
                       <Field label={t('f.frequency')} required>{(id, d) => <Select id={id} name="frequency" value={f.frequency} onChange={onInput('frequency')} aria-describedby={d}>{['daily', 'weekly', 'monthly'].map((x) => <option key={x} value={x}>{t(`freq.${x}`)}</option>)}</Select>}</Field>
-                      {date('firstDueDate', 'firstDue', t('wiz.help.firstDue'), { max: f.maturityDate || undefined })}
                       <div className="sm:col-span-2"><SchedulePreview f={f} schedule={schedule} compact /></div>
                     </>
                   ) : null}
@@ -342,7 +339,7 @@ function Inner() {
             {last ? (
               <Button variant="primary" size="lg" disabled={!body || noBranch} onClick={() => setConfirm(true)}><Check className="size-4" aria-hidden />{t('wiz.review.save')}</Button>
             ) : (
-              <Button variant="primary" size="lg" type="submit" disabled={noBranch} className="max-sm:px-4">{stepIx === STEPS.length - 2 ? t('wiz.nav.toReview') : t('wiz.nav.next')}<ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Button>
+              <Button variant="primary" size="lg" type="submit" disabled={noBranch} className="max-sm:px-4">{step === 'guarantor' && !GUARANTOR.some((k) => f[k].trim()) ? t('wiz.nav.skip') : stepIx === STEPS.length - 2 ? t('wiz.nav.toReview') : t('wiz.nav.next')}<ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Button>
             )}
           </div>
         </div>
@@ -361,6 +358,7 @@ function Inner() {
   );
 }
 
+const addDay = (d: string) => addDays(d, 1);
 const latinPhone = (s: string) => digitsOnly(s, 13);
 
 /** Sticky card on desktop: what has been entered so far and where each step stands. */
@@ -407,12 +405,17 @@ function SummaryCard({ f, branchName, stepIx, reached, valid, onGo }: { f: NewCu
 function Eye() { return <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>; }
 function EyeOff() { return <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9.9 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.4-1" /><path d="m2 2 20 20" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>; }
 
+/** Optional parts are left out when empty. The generated type still lists the older required fields; the server takes them as optional now. */
 function toBody(f: NewCustomerForm): MfCustomerCreate {
   const poisha = takaToPoisha(f.receivableTaka) as number;
+  const v = (x: string) => x.trim();
+  const g = { name: v(f.gName), phone: v(f.gPhone), address: v(f.gAddress), relation: v(f.gRelation) };
+  const guarantor = Object.fromEntries(Object.entries(g).filter(([, x]) => x));
   return {
-    branchId: f.branchId, name: { bn: f.nameBn.trim(), ...(f.nameEn.trim() ? { en: f.nameEn.trim() } : {}) }, fatherName: f.fatherName.trim(), motherName: f.motherName.trim(), phone: f.phone.trim(),
-    address: { line: f.line.trim(), ...(f.village.trim() ? { village: f.village.trim() } : {}), ...(f.union.trim() ? { union: f.union.trim() } : {}), ...(f.upazila.trim() ? { upazila: f.upazila.trim() } : {}), ...(f.district.trim() ? { district: f.district.trim() } : {}) },
-    ...(f.nid.trim() ? { nid: f.nid.trim() } : {}), guarantor: { name: f.gName.trim(), phone: f.gPhone.trim(), address: f.gAddress.trim() },
-    loan: { openingReceivablePoisha: poisha, takenOn: f.takenOn, maturityDate: f.maturityDate, ...(f.planOn ? { plan: { instalmentAmountPoisha: takaToPoisha(f.instalmentTaka) as number, frequency: f.frequency, firstDueDate: f.firstDueDate } } : {}) },
-  };
+    branchId: f.branchId, name: { bn: v(f.nameBn), ...(v(f.nameEn) ? { en: v(f.nameEn) } : {}) }, phone: v(f.phone),
+    ...(v(f.fatherName) ? { fatherName: v(f.fatherName) } : {}), ...(v(f.motherName) ? { motherName: v(f.motherName) } : {}),
+    ...(v(f.line) ? { address: { line: v(f.line) } } : {}), ...(v(f.nid) ? { nid: v(f.nid) } : {}), ...(Object.keys(guarantor).length ? { guarantor } : {}),
+    // no firstDueDate: the server starts the plan one period after the loan date
+    loan: { openingReceivablePoisha: poisha, takenOn: f.takenOn, maturityDate: f.maturityDate, ...(v(f.bookLoanNo) ? { bookLoanNo: v(f.bookLoanNo) } : {}), ...(f.planOn ? { plan: { instalmentAmountPoisha: takaToPoisha(f.instalmentTaka) as number, frequency: f.frequency } } : {}) },
+  } as unknown as MfCustomerCreate;
 }
