@@ -1,6 +1,14 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance "New customer" is a guided five-step form (FR-MF-040, FR-MF-041)
+- `/mf/customers/new`: stepper with progress (Branch & member, Contact & address, Guarantor, First loan, Review & save), sections in cards, a sticky Back / Save draft / Next bar and, on desktop, a sticky summary card. Owner complaint: the old page was one long column of inputs with a ghost "Review" button.
+- Branch is a labelled combobox "Select a branch" with a placeholder row; with exactly one branch it is chosen and says so, with several it stays empty until chosen, with none the existing no-branch banner stays.
+- Inputs from the shared form kit with help text, inline errors, required markers, counters, a `+88` prefix on mobiles, `৳` on money, an NID field with digits-only input, hide/show and a format hint. Enter moves on, the first invalid field takes the focus. Dates use a new `DateField` (calendar popover, Bangla, Saturday-first) instead of the browser's mm/dd/yyyy box.
+- Duplicate checks per field (NID, member mobile, guarantor mobile) show a warning card naming the member (name, code, branch, link). A mobile match can be accepted with "Continue anyway"; a taken NID blocks the step (the server refuses it).
+- Review step: read-only cards with an Edit link per group, NID masked to its last 4 digits, the instalment plan as a computed schedule preview (count, amount, first and last due date, maturity, sum against the receivable). "Save member" asks for a confirm with a loading state, then a success screen (member code, receipt, Open member / Add another / Go to list). A failed save keeps every input, shows the requestId and a retry that reuses the same Idempotency-Key (a new key only if the data changed after a failed save).
+- The draft is kept in `sessionStorage` (guarded by try/catch), restored on reload, cleared after a successful save.
+- Mock API: duplicates-check and create (member code, loan number, idempotent replay, one scripted 500 for the English name "Server Fail", NID `1111111111` taken). Tests: `e2e/journeys/mf-new-customer.spec.ts` (full wizard, failure and retry, draft and axe, 390 px), `new-customer.test.ts` (schedule, mask, step errors).
 ### Added — Microfinance tracking board (FR-MF-173)
 - `/mf/tracking`: who is on duty, who has GPS off or went silent, last point and place, with the same filters as the Howlader board, on Microfinance data. The Howlader page code with the data source swapped; phone permission / battery / app version are not shown (the Microfinance server does not receive them).
 

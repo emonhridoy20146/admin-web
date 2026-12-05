@@ -37,3 +37,78 @@ export function validateNewCustomer(f: NewCustomerForm, today = new Date().toISO
   }
   return e;
 }
+
+// ---- wizard (FR-MF-040/041) -------------------------------------------------------------------------------------------
+export const STEPS = ['member', 'contact', 'guarantor', 'loan', 'review'] as const;
+export type Step = (typeof STEPS)[number];
+/** Which form fields belong to which step, in the order they appear: the first invalid one gets the focus. */
+export const STEP_FIELDS: Record<Exclude<Step, 'review'>, (keyof NewCustomerForm)[]> = {
+  member: ['branchId', 'nameBn', 'nameEn', 'fatherName', 'motherName'],
+  contact: ['phone', 'nid', 'line', 'village', 'union', 'upazila', 'district'],
+  guarantor: ['gName', 'gPhone', 'gAddress'],
+  loan: ['receivableTaka', 'takenOn', 'maturityDate', 'planOn', 'instalmentTaka', 'frequency', 'firstDueDate'],
+};
+export const stepOf = (field: string): Step => (STEPS.find((s) => s !== 'review' && (STEP_FIELDS[s] as string[]).includes(field)) ?? 'member');
+/** The errors of one step only, in field order. */
+export function stepErrors(all: Errors, step: Step): Errors {
+  if (step === 'review') return all;
+  return Object.fromEntries(STEP_FIELDS[step].filter((k) => all[k]).map((k) => [k, all[k]!]));
+}
+
+/** Only digits, Bangla digits turned into Latin ones, at most `max` of them (NID 17, mobile 11 after the optional 88). */
+export const digitsOnly = (s: string, max = 17) => latin(s).replace(/\D/g, '').slice(0, max);
+/** "1990123456789" -> "•••• ••• 6789": the review shows the last four only (personal data). */
+export function maskNid(s: string): string {
+  const d = latin(s);
+  return d.length <= 4 ? d : `${'•'.repeat(Math.min(d.length - 4, 9))} ${d.slice(-4)}`;
+}
+/** 11 digits -> "01700 000011" for reading; the stored value stays as typed. */
+export const spacedPhone = (s: string) => latin(s).replace(/^(\+?88)?(\d{5})(\d{6})$/, '$1 $2 $3').trim();
+
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+const parse = (s: string) => new Date(`${s}T00:00:00Z`);
+function addStep(d: Date, freq: NewCustomerForm['frequency'], n: number): Date {
+  const x = new Date(d);
+  if (freq === 'daily') x.setUTCDate(x.getUTCDate() + n);
+  else if (freq === 'weekly') x.setUTCDate(x.getUTCDate() + 7 * n);
+  else {
+    const day = d.getUTCDate();
+    x.setUTCDate(1);
+    x.setUTCMonth(x.getUTCMonth() + n);
+    const last = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate();
+    x.setUTCDate(Math.min(day, last));
+  }
+  return x;
+}
+export interface Schedule { count: number; instalmentPoisha: number; totalPoisha: number; firstDue: string; lastDue: string; maturity: string; receivablePoisha: number; /** total of the instalments minus the receivable: > 0 over, < 0 short */ diffPoisha: number }
+/** The instalment plan as a preview: every due date from the first one up to the maturity date (at most 1000). Null when the plan is off or incomplete. */
+export function buildSchedule(f: NewCustomerForm): Schedule | null {
+  if (!f.planOn) return null;
+  const inst = takaToPoisha(f.instalmentTaka);
+  const rec = takaToPoisha(f.receivableTaka);
+  if (inst === null || rec === null || !f.firstDueDate || !f.maturityDate || f.firstDueDate > f.maturityDate) return null;
+  const first = parse(f.firstDueDate);
+  let n = 0;
+  let last = f.firstDueDate;
+  for (; n < 1000; n++) {
+    const d = iso(addStep(first, f.frequency, n));
+    if (d > f.maturityDate) break;
+    last = d;
+  }
+  return { count: n, instalmentPoisha: inst, totalPoisha: inst * n, firstDue: f.firstDueDate, lastDue: last, maturity: f.maturityDate, receivablePoisha: rec, diffPoisha: inst * n - rec };
+}
+
+// ---- draft in sessionStorage: survives a reload, never leaves the tab; every access is guarded (private windows, blocked storage)
+const DRAFT = 'mf-new-customer-draft';
+export function loadDraft(): { form: Partial<NewCustomerForm>; step: Step } | null {
+  try {
+    const raw = sessionStorage.getItem(DRAFT);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as { form?: Partial<NewCustomerForm>; step?: Step };
+    return v.form && typeof v.form === 'object' ? { form: v.form, step: STEPS.includes(v.step as Step) ? (v.step as Step) : 'member' } : null;
+  } catch { return null; }
+}
+export function saveDraft(form: NewCustomerForm, step: Step): boolean {
+  try { sessionStorage.setItem(DRAFT, JSON.stringify({ form, step })); return true; } catch { return false; }
+}
+export function clearDraft() { try { sessionStorage.removeItem(DRAFT); } catch { /* storage blocked: nothing to clear */ } }
