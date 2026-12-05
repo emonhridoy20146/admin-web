@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance places page: a large map (FR-MF-043)
+- The map now takes the full width and most of the screen height above the list (with a full-screen button); a click on a row centres it on that place. Before it was a small box beside the table.
 ### Changed — Microfinance users page (FR-MF-161)
 - A person's own shift and weekly off days can be set when creating or editing (blank follows the branch); the table shows both. Deactivated users are visible (All / Active / Deactivated chips with counts) and can be reactivated. Reset password is yellow, Deactivate red and Activate green. Needs field-api 1.72.0.
 ### Changed — Microfinance member detail page is the Howlader customer page on Microfinance data (FR-MF-043, FR-MF-044, FR-MF-045, FR-MF-141)
