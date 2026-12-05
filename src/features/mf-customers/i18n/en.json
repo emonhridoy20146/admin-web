@@ -148,7 +148,8 @@
     "amount": "Enter an amount in taka",
     "future": "Cannot be in the future",
     "afterTaken": "Must be after the loan taken date",
-    "afterMaturity": "Is after the maturity date"
+    "afterMaturity": "Is after the maturity date",
+    "dupNid": "A member with this NID already exists"
   },
   "map": {
     "title": "Customer map",
@@ -170,5 +171,186 @@
     "title": "No branch to choose from",
     "body": "Create a branch first (Microfinance → Branches), or ask an administrator to give you access to one.",
     "link": "Open Branches"
+  },
+  "wiz": {
+    "stepsLabel": "New customer steps",
+    "stepOf": "Step {{n}} of {{total}}",
+    "steps": {
+      "member": "Branch & member",
+      "contact": "Contact & address",
+      "guarantor": "Guarantor",
+      "loan": "First loan",
+      "review": "Review & save"
+    },
+    "cards": {
+      "branch": {
+        "title": "Branch",
+        "hint": "The branch the member will belong to. To change it later, use Transfer."
+      },
+      "member": {
+        "title": "Who is the member",
+        "hint": "Write the names as they appear on the NID."
+      },
+      "contact": {
+        "title": "Contact and NID",
+        "hint": "Once the mobile and NID are in, we check by ourselves whether the member already exists."
+      },
+      "address": {
+        "title": "Address",
+        "hint": "So the field staff can find the home: give the village or para."
+      },
+      "guarantor": {
+        "title": "Guarantor",
+        "hint": "The person who stands guarantee for the loan. Their mobile must differ from the member's."
+      },
+      "loan": {
+        "title": "First loan",
+        "hint": "How much the member owes now, when it was taken and when it ends."
+      },
+      "plan": {
+        "title": "Instalment plan",
+        "hint": "Set the instalment and its rhythm now if you wish; leave it out and add it later."
+      }
+    },
+    "ph": {
+      "nameBn": "e.g. রহিমা বেগম",
+      "nameEn": "e.g. Rahima Begum",
+      "phone": "017XXXXXXXX",
+      "nid": "10, 13 or 17 digits",
+      "line": "House / road / market",
+      "money": "0",
+      "gAddress": "House / village / para"
+    },
+    "help": {
+      "nameBn": "Full name in Bangla",
+      "nameEn": "Optional — name in English",
+      "phone": "11 digits, starts with 01",
+      "nid": "Digits only · 10, 13 or 17 digits",
+      "nidShow": "Show the digits",
+      "nidHide": "Hide the digits",
+      "gPhone": "11 digits · different from the member's mobile",
+      "receivable": "Total still to be received (with interest)",
+      "instalment": "Amount of each instalment",
+      "firstDue": "Day the first instalment is collected",
+      "maturity": "Last day to repay the loan",
+      "takenOn": "Today or earlier"
+    },
+    "count": "{{n}} / {{max}}",
+    "optional": "Optional",
+    "branchLabel": "Select a branch",
+    "branchHelp": "The branch the member is opened in",
+    "branchList": "Branches",
+    "branchOne": "You have one branch only, so it is already chosen.",
+    "errorsOn": "Fix {{n}} field(s) before you continue",
+    "dup": {
+      "checking": "Checking whether this already exists…",
+      "clear": "Nobody else uses it",
+      "failed": "Could not check right now — it is checked again when you save.",
+      "phoneTitle": "This mobile already belongs to a member",
+      "gPhoneTitle": "The guarantor's mobile matches a member's number",
+      "phoneBody": "Another person may share a number (a family phone, say). If you have checked, continue.",
+      "nidTitle": "A member is already open with this NID",
+      "nidBody": "A second member cannot be opened with the same NID. Check the NID again; if it is right, open the earlier member instead.",
+      "continue": "Continue anyway",
+      "acked": "Noted — you can continue",
+      "undo": "Ask me again",
+      "openMember": "{{name}}'s page",
+      "inBranch": "{{branch}} branch"
+    },
+    "nav": {
+      "back": "Back",
+      "next": "Next",
+      "toReview": "Review",
+      "cancel": "Cancel"
+    },
+    "draft": {
+      "save": "Save draft",
+      "saved": "Draft saved",
+      "failed": "This browser could not keep the draft",
+      "restored": "Your earlier unfinished draft was restored.",
+      "discard": "Discard draft",
+      "note": "The draft lives in this tab only."
+    },
+    "summary": {
+      "title": "Summary",
+      "empty": "Not entered yet",
+      "member": "Member",
+      "branch": "Branch",
+      "phone": "Mobile",
+      "guarantor": "Guarantor",
+      "receivable": "Receivable",
+      "progress": "Progress",
+      "done": "Complete",
+      "todo": "To do",
+      "current": "You are here"
+    },
+    "review": {
+      "intro": "Look through everything once before saving. If something is wrong, press Edit on its card to go back to that step.",
+      "edit": "Edit",
+      "nidMasked": "hidden except the last 4 digits",
+      "address": "Address",
+      "loanTerms": "Loan terms",
+      "none": "Not given",
+      "scheduleTitle": "Instalment schedule (preview)",
+      "scheduleNote": "The loan number and the full list of instalments are made by the server when you save.",
+      "count": "Instalments",
+      "countValue": "{{n}}",
+      "each": "Each instalment",
+      "firstDue": "First instalment",
+      "lastDue": "Last instalment",
+      "maturity": "Maturity",
+      "total": "Instalments add up to",
+      "frequency": "How often",
+      "over": "The instalments add up to {{amount}} more than the receivable — check the amount or the dates.",
+      "short": "The instalments add up to {{amount}} less than the receivable — check whether the last instalment collects the rest.",
+      "exact": "The instalments add up exactly to the receivable.",
+      "noPlan": "No instalment plan was given. Only the maturity date is kept; a plan can be added later.",
+      "tooShort": "No instalment falls between the first due date and the maturity date.",
+      "save": "Save member",
+      "saving": "Saving…",
+      "fixFirst": "Fix the fields marked in red first."
+    },
+    "confirm": {
+      "title": "Save this member?",
+      "body": "{{name}} · {{branch}} branch · receivable {{amount}}. The member code and loan number are made when you save.",
+      "yes": "Yes, save",
+      "no": "Look again"
+    },
+    "fail": {
+      "title": "Could not save — everything you entered is kept",
+      "retry": "Try again",
+      "retryNote": "Pressing it again will not create the same member twice.",
+      "nidTaken": "A member with this NID already exists. Correct the NID.",
+      "fixNid": "Correct the NID"
+    },
+    "ok": {
+      "title": "Member created",
+      "sub": "{{name}} is now a member of {{branch}} branch.",
+      "code": "Member code",
+      "receipt": "What was created",
+      "member": "Member",
+      "loan": "First loan",
+      "loanNo": "Loan number",
+      "receivable": "Receivable",
+      "plan": "Instalments",
+      "planValue": "{{n}} × {{amount}}, {{freq}}",
+      "noPlan": "No plan",
+      "guarantor": "Guarantor",
+      "pending": "Number given by the server",
+      "warnPhone": "This mobile is also on {{n}} other member(s) — compare if needed.",
+      "open": "Open member",
+      "another": "Add another",
+      "list": "Go to the list"
+    },
+    "date": {
+      "pick": "Pick a date",
+      "prev": "Previous month",
+      "next": "Next month",
+      "month": "Month",
+      "year": "Year",
+      "today": "Today",
+      "clear": "Clear",
+      "placeholder": "Pick a date"
+    }
   }
 }
