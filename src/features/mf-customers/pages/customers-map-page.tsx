@@ -12,20 +12,20 @@ import { useUi } from '@/shared/lib/ui-store';
 import { formatMoney, formatNumber } from '@/shared/lib/format';
 import { listOf, useUrlState } from '@/shared/lib/url-state';
 import { boundsOf, centerOf, DEFAULT_VIEW, parseViewpoint, viewpointParam, type Bounds } from '@/shared/map/geo';
-import { MapView, type MapMarker, type MapViewState } from '@/shared/map/map-view';
+import { MapView, type MapCluster, type MapMarker, type MapViewState } from '@/shared/map/map-view';
 import { FULLSCREEN_FALLBACK, FullscreenButton, useFullscreen } from '@/shared/map/fullscreen';
 import { branchMarkers, isBranchMarker } from '@/shared/map/branch-markers';
+import { PinIcon } from '@/shared/map/pin-icon';
 import { PageHeader } from '@/shared/ui/page';
 import { ErrorBanner, Skeleton } from '@/shared/ui/feedback';
-import { FilterChip } from '@/shared/ui/primitives';
 import { useCustomerMap } from '../api/hooks';
 import { PayBadge } from '../components/pay-badge';
+import { isMfPay, MF_PAY_STATES, payLook, payRank, PS_CLASS, psToken, type MfPay } from '../model/pay';
 
-/** Colour by pay state; the legend and the list say the same in words (never colour alone). Worst first. */
-const STATES = ['bad', 'missedMany', 'missedOne', 'dueToday', 'onTrack', 'paidOff'] as const;
-type State = (typeof STATES)[number];
-const TOKEN: Record<State, string> = { bad: '--st-overdue-fg', missedMany: '--st-overdue-fg', missedOne: '--st-due-today-fg', dueToday: '--st-promised-fg', onTrack: '--st-current-fg', paidOff: '--st-paid-fg' };
-const RANK = Object.fromEntries(STATES.map((s, i) => [s, i])) as Record<string, number>;
+const STATES = MF_PAY_STATES;
+type State = MfPay;
+/** At or past this zoom every member is a pin; further out they gather into counted clusters (colour mix as a ring). */
+const PIN_ZOOM = 14;
 const LIST_MAX = 60;
 
 /** Keeps the map's place in the address bar without a router round trip (it changes on every pan). */
@@ -68,10 +68,30 @@ function Inner() {
     return n;
   }, [all]);
   const pins = useMemo(() => (pay.length ? all.filter((p) => pay.includes(p.payState as State)) : all), [all, pay]);
+  const fmt = useCallback((n: number) => formatNumber(n), []);
+  const pinned = !view || view.zoom >= PIN_ZOOM;
   const markers: MapMarker[] = useMemo(
-    () => pins.map((p) => ({ id: p.id, lat: p.point.lat, lng: p.point.lng, token: TOKEN[p.payState as State] ?? '--fg-secondary', title: `${p.name} · ${t(`pay.${p.payState}`, { defaultValue: p.payState })} · ${formatMoney(p.outstandingPoisha)}`, z: RANK[p.payState] != null ? STATES.length - RANK[p.payState]! : 0 })),
-    [pins, t],
+    () => (pinned ? pins : []).filter((p) => isMfPay(p.payState)).map((p) => ({ id: p.id, lat: p.point.lat, lng: p.point.lng, token: psToken(p.payState as State, 'pin'), pin: payLook(p.payState as State, fmt), title: `${p.name} · ${t(`pay.${p.payState}`, { defaultValue: p.payState })} · ${formatMoney(p.outstandingPoisha)}` })),
+    [pins, pinned, t, fmt],
   );
+  // far out: gather the members into a grid whose cell shrinks with the zoom; each cluster shows its count and the mix of colours
+  const clusters: MapCluster[] = useMemo(() => {
+    if (pinned) return [];
+    const cell = 360 / 2 ** (view!.zoom + 1.5);
+    const cells = new Map<string, { lat: number; lng: number; n: number; mix: Record<State, number> }>();
+    for (const p of pins) {
+      if (!isMfPay(p.payState)) continue;
+      const key = `${Math.floor(p.point.lat / cell)}:${Math.floor(p.point.lng / cell)}`;
+      const c = cells.get(key) ?? { lat: 0, lng: 0, n: 0, mix: Object.fromEntries(STATES.map((x) => [x, 0])) as Record<State, number> };
+      c.lat += p.point.lat; c.lng += p.point.lng; c.n += 1; c.mix[p.payState] += 1;
+      cells.set(key, c);
+    }
+    return [...cells.values()].map((c) => {
+      const worst = STATES.find((x) => c.mix[x] > 0) ?? 'onTrack';
+      return { lat: c.lat / c.n, lng: c.lng / c.n, count: c.n, token: psToken(worst, 'pin'), label: formatNumber(c.n), ring: STATES.map((x) => ({ token: psToken(x, 'pin'), n: c.mix[x] })), title: STATES.filter((x) => c.mix[x]).map((x) => `${t(`pay.${x}`)}: ${formatNumber(c.mix[x])}`).join(' · ') };
+    });
+  }, [pins, pinned, view, t]);
+  const zoomTo = useCallback((c: { lat: number; lng: number }) => setFit({ minLat: c.lat - 0.012, maxLat: c.lat + 0.012, minLng: c.lng - 0.016, maxLng: c.lng + 0.016 }), []);
   const shown = useMemo(() => [...branchPins, ...places, ...markers], [branchPins, places, markers]);
   // where the map opens: the place kept in the link, else all the pins, else the default view (Galachipa)
   const start = useMemo(() => parseViewpoint(url.get('at')), [url]);
@@ -91,7 +111,7 @@ function Inner() {
   const inView = useMemo(() => {
     const b = view?.bounds;
     const list = b ? pins.filter((p) => p.point.lat >= b.minLat && p.point.lat <= b.maxLat && p.point.lng >= b.minLng && p.point.lng <= b.maxLng) : pins;
-    return [...list].sort((a, c) => (RANK[a.payState] ?? 9) - (RANK[c.payState] ?? 9) || c.outstandingPoisha - a.outstandingPoisha);
+    return [...list].sort((a, c) => payRank(a.payState) - payRank(c.payState) || c.outstandingPoisha - a.outstandingPoisha);
   }, [pins, view]);
   const togglePay = (s: State) => url.set({ pay: pay.includes(s) ? pay.filter((x) => x !== s) : [...pay, s] });
 
@@ -104,12 +124,22 @@ function Inner() {
         <span>{t('map.subtitle', { n: formatNumber(all.length) })}</span>
       </PageHeader>
 
-      <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label={t('map.legend')}>
-        {STATES.map((s) => (
-          <FilterChip key={s} selected={pay.includes(s)} count={formatNumber(counts[s])} onClick={() => togglePay(s)}>{t(`pay.${s}`)}</FilterChip>
-        ))}
-        {pay.length ? <button type="button" className="min-h-9 rounded-sm px-2 text-sm font-medium text-primary hover:bg-surface-hover" onClick={() => url.set({ pay: null })}>{t('map.clear')}</button> : null}
-        <FilterChip selected={!hidePlaces} onClick={() => url.set({ places: hidePlaces ? null : '0' })}>{t('map.showPlaces')}</FilterChip>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div role="group" aria-label={t('map.legend')} className="scrollbar-thin -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+          {STATES.map((s) => {
+            const on = pay.includes(s);
+            const n = !pay.length || on ? counts[s] : null;
+            return (
+              <button key={s} type="button" aria-pressed={on} onClick={() => togglePay(s)} className={cn('inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium [@media(pointer:coarse)]:h-11', on ? cn('border-current', PS_CLASS[s].badge) : 'border-line bg-surface text-fg-secondary hover:border-line-strong hover:text-fg')}>
+                <PinIcon look={payLook(s, fmt)} size={18} />
+                {t(`pay.${s}`)}
+                {n != null ? <span className="tabular rounded-full bg-surface-hover px-1.5 text-xs text-fg-secondary">{formatNumber(n)}</span> : null}
+              </button>
+            );
+          })}
+          {pay.length ? <button type="button" className="inline-flex h-9 shrink-0 items-center rounded-full px-2.5 text-sm font-medium text-primary hover:bg-surface-hover" onClick={() => url.set({ pay: null })}>{t('map.clear')}</button> : null}
+        </div>
+        <button type="button" aria-pressed={!hidePlaces} onClick={() => url.set({ places: hidePlaces ? null : '0' })} className={cn('inline-flex h-9 shrink-0 items-center rounded-full border px-3 text-sm font-medium', hidePlaces ? 'border-line bg-surface text-fg-secondary' : 'border-current bg-primary-soft text-primary')}>{t('map.showPlaces')}</button>
         {branches.length > 1 ? (
           <select aria-label={t('map.branch')} className="h-9 rounded-sm border border-line bg-surface px-2 text-sm text-fg" value={branchId ?? ''} onChange={(e) => url.set({ branch: e.target.value || null })}>
             <option value="">{t('map.allBranches')}</option>
@@ -132,7 +162,9 @@ function Inner() {
               center={(start ?? DEFAULT_VIEW).center}
               zoom={(start ?? DEFAULT_VIEW).zoom}
               markers={shown}
+              clusters={clusters}
               fit={fit}
+              onClusterClick={zoomTo}
               onView={onView}
               onMarkerClick={open}
               locate
@@ -157,7 +189,7 @@ function Inner() {
                       <button type="button" onClick={() => open(p.id)} className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-2.5 text-start hover:bg-surface-hover">
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium text-fg" lang={locale}>{p.name}</span>
-                          <span className="mt-0.5 block"><PayBadge state={p.payState} /></span>
+                          <span className="mt-0.5 flex items-center gap-1.5">{isMfPay(p.payState) ? <PinIcon look={payLook(p.payState, fmt)} size={16} /> : null}<PayBadge state={p.payState} /></span>
                         </span>
                         <span className="tabular shrink-0 text-sm font-medium text-fg">{formatMoney(p.outstandingPoisha)}</span>
                       </button>

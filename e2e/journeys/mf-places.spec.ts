@@ -39,4 +39,9 @@ test('Microfinance member map: colour chips with counts filter, the people in vi
   await expect(page).toHaveURL(/places=0/);
   await expect(places).toHaveAttribute('aria-pressed', 'false');
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/mf-member-map.png`, fullPage: true });
+  // zoomed in the members are pins in the Howlader shape (a round head with a glyph), not dots
+  await page.goto('/mf/customers/map/?at=22.35000,90.35000,15');
+  await expect(page.locator('.leaflet-marker-icon').first()).toBeVisible();
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/mf-member-map-pins.png`, fullPage: true });
 });
+
