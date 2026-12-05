@@ -24,7 +24,7 @@ async function axeClean(page: Page, include: string) {
 test('the sidebar shows the sections as submenus; a heading folds its pages; no tab strip above the page', async ({ page }) => {
   await login(page);
   const menu = page.getByRole('navigation').first();
-  // six foldable sections (Inbox, Customers, Collections, Field work, Staff, Admin); Overview and Reports are plain items
+  // six foldable sections (Inbox, Customers, Collections, Field & visits, Team, Administration); Overview and Reports are plain items
   for (const sec of [S.inbox, S.customers, S.collections, S.field, S.staff, S.admin]) await expect(heading(page, sec)).toHaveAttribute('aria-expanded', 'true');
   await expect(heading(page, S.reports)).toHaveCount(0);
   await expect(menu.getByRole('link', { name: labelRe(S.reports) })).toBeVisible();
