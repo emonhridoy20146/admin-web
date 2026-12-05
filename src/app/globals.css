@@ -94,6 +94,8 @@
   --color-sidebar-line: var(--sidebar-line);
   --color-sidebar-active-bg: var(--sidebar-active-bg);
   --color-sidebar-active-fg: var(--sidebar-active-fg);
+  --color-sidebar-mf-bg: var(--sidebar-mf-bg);
+  --color-sidebar-mf-line: var(--sidebar-mf-line);
   --color-st-overdue: var(--st-overdue-fg);
   --color-st-overdue-bg: var(--st-overdue-bg);
   --color-st-due-today: var(--st-due-today-fg);

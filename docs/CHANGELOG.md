@@ -8,6 +8,8 @@
 - The mock API serves realistic notices (priorities, audiences, read counts); test `e2e/journeys/mf-notices.spec.ts` (+ `mf-notices.mobile.spec.ts`), both listed pages are in the accessibility check.
 - Needs field-api (not changed here): sent-by name, read counts and the office list on `GET /mf/notices`, `priority`, `expiresAt`, and `userIds` on `POST /mf/notices`. "Specific staff" is offered only in the mock until the server accepts `userIds`.
 
+### Changed — sidebar: a soft tint behind Microfinance (FR-MF-001)
+- Owner follow-up 2026-12-05: the Microfinance block (its label and items) sits on one very soft green tint panel with a thin ring, in the wide sidebar, the icon rail and the phone menu, so it reads as its own area. The open page keeps the blue pill. New admin-only tokens `--sidebar-mf-bg|line` (light `#EEF6F0` / `#D6EADC`, dark `#121D18` / `#1C3327`); contrast test extended (AA).
 ### Changed — Microfinance member map (FR-MF-052)
 - The member map now has the Howlader map's layout on Microfinance data: colour chips with counts that filter the map and the list, the people in view listed beside it (worst colour first, then the biggest balance), branch markers, a branch picker, full screen, the map's place kept in the link, and a switch for places. Pins and data stay Microfinance only; no Howlader customer appears.
 ### Added — Microfinance tracking board (FR-MF-173)
