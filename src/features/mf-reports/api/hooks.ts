@@ -51,3 +51,15 @@ export function useInboxAction() {
     onSuccess: () => { void qc.invalidateQueries({ queryKey: [K, 'inbox'] }); },
   });
 }
+
+export interface RecipientRow { userId: string; name?: { bn?: string; en?: string } | null; employeeCode?: string; acked: boolean; ackedAt?: string }
+export const useRecipients = (id: string | null) =>
+  useQuery({ queryKey: [K, 'recipients', id], enabled: !!id, queryFn: async () => (await unwrapMf(mfApi.GET('/mf/notices/{id}/recipients', { params: { path: { id: id! } } }))) as unknown as { items: RecipientRow[] } });
+
+export function useExport() {
+  return useMutation({
+    mutationFn: (b: { kind: string; params?: Record<string, string> }) =>
+      unwrapMf(mfApi.POST('/mf/exports', { params: { header: { 'Idempotency-Key': newIdempotencyKey() } } as never, body: b as never })) as unknown as Promise<{ id: string; url?: string; rows: number }>,
+    onSuccess: (r) => { if (r.url) window.open(r.url, '_blank', 'noopener'); },
+  });
+}

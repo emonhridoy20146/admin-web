@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — CSV export and notice read list (roadmap W6, FR-MF-206/186)
+- Microfinance → Reports: "CSV নামান" for the portfolio and for collections of the chosen dates (needs `mf.report.export`; the file link opens in a new tab). Microfinance → Notices: "কে পড়েছে" shows each recipient and whether they acknowledged. Uses field-api A9j and A9d. Not yet: XLSX/PDF.
 ### Added — Ashar Alo inbox page; contract 1.68.0 (roadmap W6, FR-MF-208)
 - Microfinance → Inbox (`mf.inbox.view`, `mf.module.inbox`): open / snoozed / resolved items with severity, a link to the thing to fix, snooze for one day and resolve. The pinned contract is refreshed to field-api 1.68.0 (notice ack, additive). Not yet: per-notice acknowledgement view.
 ### Added — Ashar Alo notices page (roadmap W6, FR-MF-186)

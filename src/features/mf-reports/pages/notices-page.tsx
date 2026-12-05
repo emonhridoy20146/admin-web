@@ -8,7 +8,7 @@ import { Input, Textarea } from '@/shared/ui/form';
 import { Badge } from '@/shared/ui/badge';
 import { ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { formatDate, pickText } from '@/shared/lib/format';
-import { useCreateNotice, useNotices } from '../api/hooks';
+import { useCreateNotice, useNotices, useRecipients } from '../api/hooks';
 
 export function MfNoticesPage() {
   return <MfPage permission="mf.notice.broadcast"><Inner /></MfPage>;
@@ -21,6 +21,8 @@ function Inner() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [ack, setAck] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const rec = useRecipients(open);
   const send = () => {
     if (!title.trim() || !body.trim()) return;
     // The button names what will happen: the notice goes to every staff member of your branches.
@@ -44,6 +46,12 @@ function Inner() {
             <li key={n.id} className="px-3 py-2 text-sm">
               <div className="flex items-center gap-2"><span className="font-medium">{pickText(n.title)}</span>{n.requireAck ? <Badge tone="warning">{t('notices.ack')}</Badge> : null}<span className="ml-auto text-xs text-fg-tertiary">{formatDate(n.createdAt)}</span></div>
               <p className="mt-1 text-fg-secondary">{pickText(n.body)}</p>
+              <Button size="sm" variant="secondary" className="mt-2" onClick={() => setOpen(open === n.id ? null : n.id)}>{t('notices.whoRead')}</Button>
+              {open === n.id ? (
+                <ul className="mt-2 text-xs">
+                  {(rec.data?.items ?? []).map((r) => <li key={r.userId} className="flex gap-2"><span>{pickText(r.name ?? undefined)} {r.employeeCode}</span><span className="ml-auto">{r.acked ? t('notices.acked') : t('notices.notAcked')}</span></li>)}
+                </ul>
+              ) : null}
             </li>
           ))}
           {res.data?.items.length ? null : <li className="p-4 text-sm text-fg-tertiary">{t('notices.empty')}</li>}
