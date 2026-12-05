@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — new loan for an existing member (FR-MF-040)
+- Microfinance → customer → Loans tab: "নতুন ঋণ" (`mf.loan.manage`) opens a form (amount, dates, optional instalment plan) and calls `POST /mf/loans` with one Idempotency-Key per opening. Before this a loan could only be created together with a new member.
+
 ### Added — CSV export and notice read list (roadmap W6, FR-MF-206/186)
 - Microfinance → Reports: "CSV নামান" for the portfolio and for collections of the chosen dates (needs `mf.report.export`; the file link opens in a new tab). Microfinance → Notices: "কে পড়েছে" shows each recipient and whether they acknowledged. Uses field-api A9j and A9d. Not yet: XLSX/PDF.
 ### Added — Ashar Alo inbox page; contract 1.68.0 (roadmap W6, FR-MF-208)

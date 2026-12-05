@@ -7,6 +7,7 @@ type S = components['schemas'];
 export type MfCustomerListItem = S['MfCustomerListItem'];
 export type MfCustomer = S['MfCustomer'];
 export type MfCustomerCreate = S['MfCustomerCreate'];
+export type MfLoanCreate = S['MfLoanCreate'];
 const K = 'mf-customers';
 
 export interface CustomerFilters {
@@ -63,6 +64,14 @@ export function useCreateCustomer(key: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: MfCustomerCreate) => unwrapMf(mfApi.POST('/mf/customers', { params: { header: { 'Idempotency-Key': key } }, body })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: [K] }),
+  });
+}
+/** A new loan for a member who already exists. One Idempotency-Key per dialog opening (FR-MF-040). */
+export function useCreateLoan(key: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: MfLoanCreate) => unwrapMf(mfApi.POST('/mf/loans', { params: { header: { 'Idempotency-Key': key } }, body })),
     onSuccess: () => void qc.invalidateQueries({ queryKey: [K] }),
   });
 }
