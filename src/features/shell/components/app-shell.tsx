@@ -217,7 +217,11 @@ function SidebarContent({ collapsed, mobile, onNavigate }: { collapsed: boolean;
           const showLabel = label && (!prev || GROUP_LABEL[prev] !== label);
           const mf = g === 'business';
           return (
-            <ul key={g} className={cn('space-y-0.5', prev && (showLabel ? 'mt-5' : 'mt-0.5'), mf && 'mt-4 border-t border-sidebar-line pt-4', !wide && prev && 'mt-2 border-t border-sidebar-line pt-2')}>
+            <ul key={g} className={cn('space-y-0.5', prev && (showLabel ? 'mt-5' : 'mt-0.5'), !wide && prev && 'mt-2 border-t border-sidebar-line pt-2',
+              // Ashar Alo, the other business: one very soft tint panel behind its label and items (design guide §2.4b)
+              mf && 'mt-4 -mx-1.5 rounded-xl bg-sidebar-mf-bg p-1 pt-3 ring-1 ring-sidebar-mf-line ring-inset',
+              mf && !wide && 'mx-0 mt-3 border-0 px-1 pt-1.5',
+              mf && !mobile && wide && 'max-lg:mx-0 max-lg:mt-3 max-lg:px-1 max-lg:pt-1.5')}>
               {showLabel && wide ? (
                 <li aria-hidden className={cn('px-3 pb-1.5 text-[11px] leading-4 font-semibold tracking-[0.08em] text-sidebar-label uppercase', !mobile && 'hidden lg:block')}>
                   {t(label)}

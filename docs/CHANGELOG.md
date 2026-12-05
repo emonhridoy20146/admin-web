@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — sidebar: a soft tint behind Microfinance (FR-MF-001)
+- Owner follow-up 2026-12-05: the Microfinance block (its label and items) sits on one very soft green tint panel with a thin ring, in the wide sidebar, the icon rail and the phone menu, so it reads as its own area. The open page keeps the blue pill. New admin-only tokens `--sidebar-mf-bg|line` (light `#EEF6F0` / `#D6EADC`, dark `#121D18` / `#1C3327`); contrast test extended (AA).
 ### Added — Microfinance tracking board (FR-MF-173)
 - `/mf/tracking`: who is on duty, who has GPS off or went silent, last point and place, with the same filters as the Howlader board, on Microfinance data. The Howlader page code with the data source swapped; phone permission / battery / app version are not shown (the Microfinance server does not receive them).
 
