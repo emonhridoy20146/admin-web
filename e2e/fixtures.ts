@@ -89,3 +89,8 @@ export async function openErpPanel(page: Page) {
   await expect(panel).toBeVisible();
   return panel;
 }
+
+/** Turns the Microfinance master flag on in the mock for this page (the shared mock keeps it off, like the real default). */
+export async function enableMf(page: Page) {
+  await page.addInitScript(() => localStorage.setItem('fos-mock-mf', '1'));
+}

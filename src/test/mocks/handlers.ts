@@ -8,6 +8,7 @@ import { DateTime } from 'luxon';
 import type { components } from '@/shared/api/schema';
 import * as db from './db';
 import * as hr from './hr';
+import { mfHandlers } from './mf';
 
 type S = components['schemas'];
 const BASE = '/api/v1';
@@ -67,6 +68,8 @@ function flagsFor(u: db.MockUser): Record<string, boolean> {
     const ov = f.branchOverrides?.find((o) => u.branchIds?.includes(o.branchId!) && u.role !== 'super_admin');
     out[f.key!] = ov ? !!ov.enabled : !!f.defaultEnabled;
   }
+  // e2e of the Microfinance pages: the master flag is off in the shared mock (Howlader journeys must not see the MF block).
+  if (typeof localStorage !== 'undefined' && localStorage.getItem('fos-mock-mf') === '1') out['module.microfinance'] = true;
   return out;
 }
 type Ctx = { user: db.MockUser };
@@ -487,6 +490,7 @@ function hrPerson(ctx: Ctx, url: URL, id: string | undefined, key: string, fn: (
 }
 
 export const handlers = [
+  ...mfHandlers,
   http.post(`${BASE}/auth/login`, async ({ request }) => {
     await lag();
     const body = (await request.json()) as S['LoginRequest'];

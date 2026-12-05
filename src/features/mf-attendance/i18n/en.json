@@ -52,7 +52,8 @@
       "seen": "Last seen",
       "battery": "Battery",
       "map": "Map"
-    }
+    },
+    "showPlaces": "Show places"
   },
   "tabs": {
     "day": "Day",

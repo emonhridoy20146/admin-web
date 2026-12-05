@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { login } from '../fixtures';
 
-const PAGES = ['/', '/handovers/', '/map/', '/pin-approvals/', '/address-requests/', '/address-requests/?status=approved', '/areas/', '/live/', '/tracking/', '/tracking/?state=gps_off', '/routes/', '/promises/', '/prospects/', '/visits/', '/visits/?kind=joint&range=30d', '/cowork/?range=30d', '/tasks/', '/tasks/?status=resolve_requested', '/places/', '/places/move-requests/', '/places/?status=deleted', '/attendance/', '/staff/', '/reports/', '/reports/?tab=reconciliation', '/reports/?tab=exports', '/targets/', '/data-quality/', '/leaderboard/', '/attendance/?view=month', '/attendance/leave/', '/attendance/calendar/', '/attendance/calendar/?tab=shifts', '/notices/', '/inbox/', '/customers/', '/customers/?pay=missed_many&kind=installment', '/map/?at=22.35960,90.32990,14', '/collections/', '/collections/conflicts/', '/cash/', '/admin/users/', '/admin/devices/', '/admin/system/', '/admin/photos/', '/admin/permissions/', '/admin/settings/', '/admin/flags/', '/admin/audit/', '/admin/audit/?range=30d', '/requests/', '/requests/?queue=all&status=any'];
+const PAGES = ['/', '/handovers/', '/map/', '/pin-approvals/', '/address-requests/', '/address-requests/?status=approved', '/areas/', '/live/', '/tracking/', '/tracking/?state=gps_off', '/routes/', '/promises/', '/prospects/', '/visits/', '/visits/?kind=joint&range=30d', '/cowork/?range=30d', '/tasks/', '/tasks/?status=resolve_requested', '/places/', '/places/move-requests/', '/places/?status=deleted', '/attendance/', '/staff/', '/reports/', '/reports/?tab=reconciliation', '/reports/?tab=exports', '/targets/', '/data-quality/', '/leaderboard/', '/attendance/?view=month', '/attendance/leave/', '/attendance/calendar/', '/attendance/calendar/?tab=shifts', '/notices/', '/inbox/', '/customers/', '/customers/?pay=missed_many&kind=installment', '/map/?at=22.35960,90.32990,14', '/collections/', '/collections/conflicts/', '/cash/', '/admin/users/', '/admin/devices/', '/admin/system/', '/admin/photos/', '/admin/permissions/', '/admin/settings/', '/admin/flags/', '/admin/audit/', '/admin/audit/?range=30d', '/requests/', '/requests/?queue=all&status=any', '/mf/customers/map/', '/mf/places/', '/mf/live/', '/mf/routes/?user=u-fs-1'];
 
 test('login page has no serious axe violations', async ({ page }) => {
   await page.goto('/login/');
@@ -23,6 +23,8 @@ for (const [i, pages] of CHUNKS.entries()) test(`main pages have no serious axe 
   const found: string[] = [];
   for (const path of pages) {
     // client-side navigation keeps the session; reloads restore it from the mock session too
+    // the Microfinance pages need the master flag, which the shared mock keeps off (Howlader pages are checked without it)
+    await page.evaluate((on) => (on ? localStorage.setItem('fos-mock-mf', '1') : localStorage.removeItem('fos-mock-mf')), path.startsWith('/mf/'));
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.waitForLoadState('networkidle');
