@@ -47,12 +47,33 @@ export function useUserMutations() {
 export const usePermissionCatalog = () => useQuery({ queryKey: [K, 'perm-catalog'], queryFn: () => unwrapMf(mfApi.GET('/mf/rbac/permissions')) });
 export const useEffective = (userId: string | null) =>
   useQuery({ queryKey: [K, 'effective', userId], enabled: !!userId, queryFn: () => unwrapMf(mfApi.GET('/mf/rbac/users/{id}/effective', { params: { path: { id: userId! } } })) });
-export function useSetOverride() {
+export interface OverrideChange { key: string; effect: 'allow' | 'deny' | 'inherit' }
+/**
+ * The server takes one key per call (`PUT /mf/rbac/overrides/{user|branch}/{id}`, reason min 3). Sent one after the other so
+ * the audit log reads in order; on the first failure it stops and says how many were saved (a retry re-sends only the rest,
+ * because saved ones no longer differ from the server).
+ */
+export class PartialSaveError extends Error {
+  constructor(public done: number, public total: number, public override cause: unknown) {
+    super('PARTIAL_SAVE');
+  }
+}
+export function useSetOverrides() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ scope, id, body }: { scope: 'user' | 'branch'; id: string; body: S['MfOverride'] }) =>
-      unwrapMf(scope === 'user' ? mfApi.PUT('/mf/rbac/overrides/user/{id}', { params: { path: { id } }, body }) : mfApi.PUT('/mf/rbac/overrides/branch/{id}', { params: { path: { id } }, body })),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: [K, 'effective'] }),
+    mutationFn: async ({ scope, id, role, changes, reason }: { scope: 'user' | 'branch'; id: string; role?: string; changes: OverrideChange[]; reason: string }) => {
+      let done = 0;
+      try {
+        for (const c of changes) {
+          const body: S['MfOverride'] = { key: c.key, effect: c.effect, reason, ...(role ? { role } : {}) };
+          await unwrapMf(scope === 'user' ? mfApi.PUT('/mf/rbac/overrides/user/{id}', { params: { path: { id } }, body }) : mfApi.PUT('/mf/rbac/overrides/branch/{id}', { params: { path: { id } }, body }));
+          done++;
+        }
+      } catch (e) {
+        throw done > 0 ? new PartialSaveError(done, changes.length, e) : e;
+      }
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: [K, 'effective'] }),
   });
 }
 

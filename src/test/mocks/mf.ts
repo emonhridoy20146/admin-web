@@ -3,6 +3,7 @@
  * and checked without a server. Fictional people, phones and amounts only. Shapes follow field-api `/api/v1/mf/*`.
  */
 import { http, HttpResponse, delay } from 'msw';
+import catalogJson from '../../../contract/mf-permission-catalog.json';
 
 const BASE = '/api/v1/mf';
 const problem = (status: number, code: string, title: string) => HttpResponse.json({ code, status, title }, { status });
@@ -213,6 +214,40 @@ const PLACES: Record<string, unknown>[] = [
   { id: 'hw:2', name: 'বাউফল বাস স্ট্যান্ড', icon: 'bus_stop', source: 'howlader', location: { lat: 22.3655, lng: 90.441 }, version: 1 },
 ];
 
+
+// ---- RBAC: the server's catalog (descriptions English only, like the real answer), overrides kept in memory, effective = neverFor > user > branch > role
+type OverrideRow = { scope: 'user' | 'branch'; scopeId: string; role: string | null; key: string; effect: 'allow' | 'deny' };
+const CATALOG = catalogJson as { key: string; description: string; defaults: Record<string, boolean>; neverFor: string[] }[];
+const OVERRIDES: OverrideRow[] = [
+  { scope: 'user', scopeId: 'u-bm1', role: null, key: 'mf.customer.export', effect: 'allow' },
+  { scope: 'user', scopeId: 'u-bm1', role: null, key: 'mf.report.export', effect: 'deny' },
+  { scope: 'user', scopeId: 'u-vw', role: null, key: 'mf.location.view', effect: 'allow' },
+  { scope: 'branch', scopeId: 'b1', role: 'mf_field_staff', key: 'mf.customer.nid.view', effect: 'allow' },
+];
+const effectiveOf = (u: { id: string; role: string; branchIds: string[] }) =>
+  CATALOG.map((p) => {
+    if (p.neverFor.includes(u.role)) return { key: p.key, allowed: false, source: 'neverFor' };
+    const mine = OVERRIDES.filter((o) => o.key === p.key);
+    const uo = mine.find((o) => o.scope === 'user' && o.scopeId === u.id);
+    if (uo) return { key: p.key, allowed: uo.effect === 'allow', source: 'user' };
+    const bo = mine.filter((o) => o.scope === 'branch' && u.branchIds.includes(o.scopeId) && (!o.role || o.role === u.role));
+    if (bo.length) return { key: p.key, allowed: bo.some((o) => o.effect === 'allow') && !bo.some((o) => o.effect === 'deny'), source: 'branch' };
+    return { key: p.key, allowed: p.defaults[u.role] === true, source: 'role' };
+  });
+const putOverride = (scope: 'user' | 'branch') => async ({ request, params }: { request: Request; params: Record<string, unknown> }) => {
+  await delay(60);
+  const b = (await request.json()) as { role?: string; key?: string; effect?: string; reason?: string };
+  const def = CATALOG.find((p) => p.key === b.key);
+  if (!def) return problem(422, 'VALIDATION_FAILED', 'unknown permission');
+  if (!b.reason || b.reason.trim().length < 3) return problem(422, 'VALIDATION_FAILED', 'reason is required');
+  const id = String(params.id);
+  if (scope === 'user' ? !USERS.some((u) => u.id === id) : !BRANCHES.some((x) => x.id === id)) return problem(404, 'NOT_FOUND', 'Not found');
+  if (b.effect === 'allow' && b.role && def.neverFor.includes(b.role)) return problem(422, 'BUSINESS_RULE', 'This role can never hold this permission');
+  const i = OVERRIDES.findIndex((o) => o.scope === scope && o.scopeId === id && o.key === b.key && (o.role ?? null) === (b.role ?? null));
+  if (i >= 0) OVERRIDES.splice(i, 1);
+  if (b.effect === 'allow' || b.effect === 'deny') OVERRIDES.push({ scope, scopeId: id, role: b.role ?? null, key: b.key!, effect: b.effect });
+  return new HttpResponse(null, { status: 204 });
+};
 // ---- settings: one value of every type in field-api's catalog (string, bool, int, enum, list, json), some changed and some per branch
 type SType = 'string' | 'bool' | 'int' | 'enum' | 'list' | 'json';
 const SHIFT0 = { start: '09:00', end: '17:00', weeklyOff: ['fri'], lateGraceMin: 15, breakLimitMin: 60 };
@@ -251,6 +286,13 @@ function settingProblem(key: string, branchId: string | null, v: unknown): Respo
 }
 
 export const mfHandlers = [
+  http.get(`${BASE}/rbac/permissions`, () => HttpResponse.json({ items: CATALOG.map((p) => ({ ...p, description: { bn: p.description, en: p.description } })) })),
+  http.get(`${BASE}/rbac/users/:id/effective`, ({ params }) => {
+    const u = USERS.find((x) => x.id === params.id);
+    return u ? HttpResponse.json({ items: effectiveOf(u) }) : problem(404, 'NOT_FOUND', 'User not found');
+  }),
+  http.put(`${BASE}/rbac/overrides/user/:id`, putOverride('user')),
+  http.put(`${BASE}/rbac/overrides/branch/:id`, putOverride('branch')),
   http.get(`${BASE}/location/latest`, () => HttpResponse.json({ items: ON_DUTY })),
   http.get(`${BASE}/location/history`, ({ request }) => HttpResponse.json(dayTrack(new URL(request.url).searchParams.get('userId') ?? ''))),
   http.get(`${BASE}/location/route`, ({ request }) => HttpResponse.json({ ...dayTrack(new URL(request.url).searchParams.get('userId') ?? ''), points: dayTrack('').track })),

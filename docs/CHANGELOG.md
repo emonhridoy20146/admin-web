@@ -1,6 +1,12 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance permissions page redesigned (FR-MF-024, `/mf/admin/permissions`)
+- Three tabs: **Roles** (role x permission matrix with sticky header row and first column; on a phone a per-role list), **One user** (what a person can do and where each result comes from, with personal exceptions) and **One branch** (an exception for every holder of a role in a branch).
+- Permissions are grouped by area taken from the key (`mf.customer.*`, `mf.collection.*` ...), collapsible, each with a Bangla and English name and a one-line description (mf-admin i18n; the server's descriptions are English only). Search matches both languages and the key. Role filter, "changed from default only" filter, a changed marker, and reset to default per row.
+- States are icon + words, never colour alone: Allowed, Not allowed, Never (locked by the catalog `neverFor`, with the reason as tooltip and in text), Always on (protected). Safety rails derived client side: a super admin cannot lose rbac, user, branch, settings and flag management; nobody can switch off their own `mf.rbac.view` / `mf.rbac.manage`.
+- Saving: a review dialog shows the diff (from -> to and the resulting access, with a warning when access grows) and asks for a mandatory reason (the server needs `reason` on every override); a toast confirms. The server takes one key per call, so changes are sent one after another and a partial failure keeps the unsaved rest. No contract change; the server cannot list existing branch overrides, so the branch tab says so and shows them as "branch override" in a user's result.
+- Mock API: `/mf/rbac/permissions`, `/mf/rbac/users/:id/effective` and the two override PUTs with seeded overrides. Tests: `e2e/journeys/mf-permissions.spec.ts` (desktop and 390 px), `permissions-model.test.ts`; the page is in the accessibility check.
 ### Changed — shell on Microfinance pages; calmer nav counts (FR-W-075, FR-MF-001)
 - On a Microfinance page the Howlader sections start folded (and on a Howlader page the Microfinance ones), the open page's section is unfolded and the open page is scrolled into view. A section the user opens or folds is remembered (`fos.ui.navOpen` / `navClosed`).
 - Microfinance pages show Ashar Alo branding in the sidebar, no Howlader ERP chip or dot in the header, and the search hint "Go to a page or command…" (bn "পাতা বা কমান্ডে যান…"). No Microfinance page content changed.

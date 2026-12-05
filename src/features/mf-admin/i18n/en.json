@@ -80,22 +80,410 @@
   },
   "permissions": {
     "title": "Permissions",
-    "subtitle": "Defaults per role, and the effective permissions of one user with the source of each.",
-    "key": "Permission",
-    "pickUser": "User",
-    "matrixOnly": "Role defaults only",
-    "legend": "● granted by default · ○ not granted (can be overridden) · — never",
-    "effective": "Effective",
-    "allowed": "Allowed",
-    "denied": "Not allowed",
-    "allow": "Allow",
-    "deny": "Deny",
-    "overrideTitle": "Override {{key}} for this user",
+    "subtitle": "What each role may do, and the exceptions given to a branch or one person. Every change needs a reason and is written to the audit log.",
+    "tabs": {
+      "roles": "Roles",
+      "user": "One user",
+      "branch": "One branch"
+    },
+    "search": "Search permissions",
+    "searchPlaceholder": "Search by name, description or key",
+    "roleFilter": "Show role",
+    "allRoles": "All roles",
+    "changedOnly": "Changed from default only",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "groupCount": "{{n}} permissions",
+    "noMatch": "No permission matches your search or filter.",
+    "clearFilters": "Clear filters",
+    "col": {
+      "permission": "Permission",
+      "default": "Role default",
+      "override": "Setting",
+      "effective": "Result",
+      "source": "Where it comes from"
+    },
+    "state": {
+      "on": "Allowed",
+      "off": "Not allowed",
+      "never": "Never",
+      "protected": "Always on"
+    },
+    "stateLong": {
+      "on": "{{role}}: allowed",
+      "off": "{{role}}: not allowed",
+      "never": "{{role}}: never allowed",
+      "protected": "{{role}}: always on (protected)"
+    },
+    "neverHint": "Locked by the system: {{role}} can never hold this permission, and no override can give it.",
+    "protectedHint": "Protected: removing this from {{role}} could lock everyone out of administration, so it cannot be turned off.",
+    "selfHint": "Protected: you cannot remove your own access to manage permissions.",
+    "matrixNote": "Role defaults are fixed by the system. To make an exception, open One user or One branch.",
+    "legend": {
+      "title": "Legend",
+      "on": "Allowed by default",
+      "off": "Not allowed by default (can be overridden)",
+      "never": "Never for this role (locked)",
+      "protected": "Always on (protected)",
+      "changed": "Changed from default"
+    },
+    "role": "Role",
+    "pickRole": "Choose a role",
+    "effect": {
+      "inherit": "Default",
+      "allow": "Allow",
+      "deny": "Deny"
+    },
+    "reset": "Reset to default",
+    "resetNamed": "Reset {{name}} to default",
+    "changed": "Changed",
+    "changedFrom": "Changed from the default",
+    "stagedChange": "Unsaved change",
     "source": {
       "role": "role default",
       "branch": "branch override",
       "user": "user override",
       "neverFor": "never for this role"
+    },
+    "pickUser": "Choose a user",
+    "pickUserHint": "Search by name, phone or employee code. See what this person can do and why, and make a personal exception.",
+    "searchUser": "Search users",
+    "changeUser": "Change user",
+    "noUsers": "No user found.",
+    "userLine": "{{code}} · {{role}}",
+    "userNotice": "A personal exception beats a branch exception, which beats the role default. Locked rows can never be changed.",
+    "viewOnly": "You can view permissions but not change them (needs “Manage permissions”).",
+    "branch": "Branch",
+    "pickBranch": "Choose a branch",
+    "affects": "Affects {{n}} users with this role in this branch",
+    "affectsNone": "No user with this role works in this branch yet",
+    "branchNotice": "A branch exception applies to every user with the chosen role in the branch. The server cannot list existing branch exceptions; they show as “branch override” in each user’s result. Choosing “Default” removes an exception.",
+    "inheritedFrom": "Default: {{value}}",
+    "review": "Review changes",
+    "staged_one": "{{n}} unsaved change",
+    "staged_other": "{{n}} unsaved changes",
+    "discard": "Discard",
+    "reviewTitle": "Save {{n}} permission changes?",
+    "reviewTitleOne": "Save 1 permission change?",
+    "scopeUser": "For {{name}} ({{role}}).",
+    "scopeBranch": "For every {{role}} in {{branch}}.",
+    "summaryAllowed": "{{n}} of {{total}} allowed",
+    "summaryOverrides": "{{n}} personal exceptions",
+    "exceptionRemoved": "Exception removed (back to default)",
+    "diffFrom": "now",
+    "diffTo": "becomes",
+    "from": "From",
+    "to": "To",
+    "diffRisk": "{{n}} change(s) give more access. Check them before saving.",
+    "reasonNote": "The reason is saved in the audit log with each change.",
+    "confirm": "Save changes",
+    "saved_one": "1 permission change saved",
+    "saved_other": "{{n}} permission changes saved",
+    "savePartial": "{{done}} of {{total}} saved before an error. The rest are still waiting; try again.",
+    "resultAllowed": "Allowed",
+    "resultDenied": "Not allowed",
+    "rowOpen": "Show {{name}} details",
+    "groupToggle": "{{group}}: {{n}} permissions",
+    "expanded": "Expanded",
+    "collapsed": "Collapsed",
+    "mobileRole": "Role",
+    "keyLabel": "Key",
+    "loadError": "Could not load the permission list.",
+    "groups": {
+      "user": {
+        "label": "Users",
+        "desc": "Staff accounts and who manages them."
+      },
+      "rbac": {
+        "label": "Permissions",
+        "desc": "Who may change what others can do."
+      },
+      "branch": {
+        "label": "Branches",
+        "desc": "Branch records and their map point."
+      },
+      "settings": {
+        "label": "Settings",
+        "desc": "Organisation rules, shifts and holidays."
+      },
+      "flag": {
+        "label": "Feature flags",
+        "desc": "Turning parts of the app on or off."
+      },
+      "device": {
+        "label": "Devices",
+        "desc": "Phone approval and sessions."
+      },
+      "customer": {
+        "label": "Customers",
+        "desc": "Member records, NID, phones, export and import."
+      },
+      "loan": {
+        "label": "Loans",
+        "desc": "Loan records, plans and adjustments."
+      },
+      "pin": {
+        "label": "Location pins",
+        "desc": "Customer map pins and their approval."
+      },
+      "collection": {
+        "label": "Collections",
+        "desc": "Money collected in the field."
+      },
+      "visit": {
+        "label": "Visits",
+        "desc": "Check-ins at customers."
+      },
+      "note": {
+        "label": "Notes",
+        "desc": "Notes on customers."
+      },
+      "place": {
+        "label": "Places",
+        "desc": "Shops, mosques, markets and other map places."
+      },
+      "promise": {
+        "label": "Promises to pay",
+        "desc": "Promises customers make to pay on a date."
+      },
+      "attendance": {
+        "label": "Attendance",
+        "desc": "Work-in, work-out, breaks and corrections."
+      },
+      "leave": {
+        "label": "Leave",
+        "desc": "Leave requests."
+      },
+      "location": {
+        "label": "Staff location",
+        "desc": "Live location and route history (only while on duty)."
+      },
+      "report": {
+        "label": "Reports",
+        "desc": "Dashboard and reports."
+      },
+      "inbox": {
+        "label": "Inbox",
+        "desc": "Items that need attention."
+      },
+      "notice": {
+        "label": "Notices",
+        "desc": "Messages to staff."
+      },
+      "audit": {
+        "label": "Audit",
+        "desc": "The audit log."
+      },
+      "media": {
+        "label": "Photos",
+        "desc": "Stored photos."
+      },
+      "cash": {
+        "label": "Cash",
+        "desc": "Cash in hand and deposits (proposed)."
+      }
+    },
+    "perm": {
+      "user_view": {
+        "label": "View users",
+        "desc": "See the list and details of staff in your branches."
+      },
+      "user_manage": {
+        "label": "Manage users",
+        "desc": "Create, edit or deactivate users, assign branches and reset passwords. Only a super admin manages managers."
+      },
+      "rbac_view": {
+        "label": "View permissions",
+        "desc": "See roles, overrides and the effective permissions of a user."
+      },
+      "rbac_manage": {
+        "label": "Manage permissions",
+        "desc": "Change branch and user permission overrides."
+      },
+      "branch_view": {
+        "label": "View branches",
+        "desc": "See the list of branches."
+      },
+      "branch_manage": {
+        "label": "Manage branches",
+        "desc": "Create, edit or deactivate branches and set the branch map point."
+      },
+      "settings_manage": {
+        "label": "Manage settings",
+        "desc": "Change organisation settings, shifts and holidays."
+      },
+      "flag_manage": {
+        "label": "Manage feature flags",
+        "desc": "Turn parts of the app on or off, for everyone or for one branch."
+      },
+      "device_manage": {
+        "label": "Manage devices",
+        "desc": "See phones, approve or unbind them and end sessions."
+      },
+      "customer_view": {
+        "label": "View customers",
+        "desc": "See customers in scope: list, details and timeline."
+      },
+      "customer_create": {
+        "label": "Create customers",
+        "desc": "Add a customer together with the first loan."
+      },
+      "customer_edit": {
+        "label": "Edit customers",
+        "desc": "Change customer details and transfer a customer to another branch."
+      },
+      "customer_nid_view": {
+        "label": "See full NID",
+        "desc": "Sees the full national ID number; everyone else sees only the last 4 digits."
+      },
+      "customer_phone_manage": {
+        "label": "Manage customer phones",
+        "desc": "Add or remove extra phone numbers of a customer."
+      },
+      "customer_export": {
+        "label": "Export customers",
+        "desc": "Download customer and loan lists."
+      },
+      "customer_import": {
+        "label": "Import customers",
+        "desc": "Bulk-import customers and loans from a file (proposed)."
+      },
+      "loan_view": {
+        "label": "View loans",
+        "desc": "See loans and their history."
+      },
+      "loan_manage": {
+        "label": "Manage loans",
+        "desc": "Create a loan for an existing customer; edit dates, instalment plan and note."
+      },
+      "loan_adjust": {
+        "label": "Adjust loans",
+        "desc": "Adjust the receivable with a reason; close, write off or reopen a loan."
+      },
+      "pin_propose": {
+        "label": "Propose a pin",
+        "desc": "Propose a customer location from the app."
+      },
+      "pin_approve": {
+        "label": "Approve pins",
+        "desc": "Approve or reject pin proposals; set or delete a pin on the map."
+      },
+      "collection_record": {
+        "label": "Record collections",
+        "desc": "Record a field collection from a customer."
+      },
+      "collection_view": {
+        "label": "View collections",
+        "desc": "See collections in scope."
+      },
+      "collection_void": {
+        "label": "Void collections",
+        "desc": "Cancel a collection with a reason; the outstanding amount comes back."
+      },
+      "collection_resolve": {
+        "label": "Resolve conflicts",
+        "desc": "Settle collection conflicts found during sync."
+      },
+      "visit_record": {
+        "label": "Record visits",
+        "desc": "Check in and out at a customer."
+      },
+      "visit_view": {
+        "label": "View visits",
+        "desc": "See visits in scope."
+      },
+      "note_create": {
+        "label": "Add notes",
+        "desc": "Add notes on a customer."
+      },
+      "note_view": {
+        "label": "View notes",
+        "desc": "Read notes in scope."
+      },
+      "place_view": {
+        "label": "View places",
+        "desc": "See places such as shops, mosques and markets on the map."
+      },
+      "place_create": {
+        "label": "Add places",
+        "desc": "Add a place and edit the ones you added."
+      },
+      "place_manage": {
+        "label": "Manage all places",
+        "desc": "Edit, move or remove any place."
+      },
+      "promise_create": {
+        "label": "Manage promises",
+        "desc": "Record, cancel and follow up a promise to pay."
+      },
+      "promise_view": {
+        "label": "View promises",
+        "desc": "See promises to pay in scope."
+      },
+      "attendance_record": {
+        "label": "Record own attendance",
+        "desc": "Own work-in, work-out and breaks."
+      },
+      "attendance_view": {
+        "label": "View attendance",
+        "desc": "See the attendance of other staff in scope."
+      },
+      "attendance_manage": {
+        "label": "Manage attendance",
+        "desc": "Correct attendance, decide leave, assign shifts and override a day."
+      },
+      "attendance_exempt": {
+        "label": "Exempt from attendance",
+        "desc": "Does not do attendance: hidden in the app and never counted as absent."
+      },
+      "leave_request": {
+        "label": "Request leave",
+        "desc": "Apply for leave from the app."
+      },
+      "location_view": {
+        "label": "View live location",
+        "desc": "See the latest location map and tracking health."
+      },
+      "location_history_view": {
+        "label": "View route history",
+        "desc": "See a staff member’s route and stops for a day."
+      },
+      "report_view": {
+        "label": "View reports",
+        "desc": "See the dashboard and reports in scope."
+      },
+      "report_export": {
+        "label": "Export reports",
+        "desc": "Download reports as CSV, XLSX or PDF."
+      },
+      "inbox_view": {
+        "label": "View inbox",
+        "desc": "See the needs-attention inbox."
+      },
+      "notice_broadcast": {
+        "label": "Send notices",
+        "desc": "Send notices to staff in scope."
+      },
+      "audit_view": {
+        "label": "View audit log",
+        "desc": "Read the audit log in scope."
+      },
+      "media_delete": {
+        "label": "Delete photos",
+        "desc": "Delete old photos after typing a confirmation; the log row stays."
+      },
+      "cash_view": {
+        "label": "View cash in hand",
+        "desc": "See cash in hand (field staff see their own). Proposed."
+      },
+      "cash_deposit_record": {
+        "label": "Record deposits",
+        "desc": "Record a deposit of collected cash to the branch. Proposed."
+      },
+      "cash_deposit_verify": {
+        "label": "Verify deposits",
+        "desc": "Verify or reject deposits. Proposed."
+      }
     }
   },
   "devices": {
