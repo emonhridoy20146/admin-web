@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { login } from '../fixtures';
+import { enableMf, login } from '../fixtures';
 import locBn from '../../src/features/location/i18n/bn.json' with { type: 'json' };
 
 /** Ashar Alo live board and route (FR-MF-170, FR-MF-171): the Howlader pages on Microfinance data. */
 test('Microfinance live board: staff on duty with their state, a person opens, the route link goes to their day', async ({ page }) => {
+  await enableMf(page);
   await login(page);
   await page.goto('/mf/live/');
   await expect(page.getByRole('heading', { level: 1, name: locBn.live.title })).toBeVisible();
@@ -22,6 +23,7 @@ test('Microfinance live board: staff on duty with their state, a person opens, t
 });
 
 test('Microfinance route: stats, stops and the work of the day', async ({ page }) => {
+  await enableMf(page);
   await login(page);
   await page.goto('/mf/routes/?user=u-fs-1');
   await expect(page.getByText(locBn.routes.distance).first()).toBeVisible();
