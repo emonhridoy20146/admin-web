@@ -960,7 +960,15 @@ export interface paths {
         delete: operations["removeCustomerPhone"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * @description 1.70.0 (FR-CUS-016): replace a number that was added in FOS by another one, in one atomic step (label and who added
+         *     it stay). `{number}` is the old number, any accepted spelling; `newNumber` is checked like an added number (400 when
+         *     invalid). An ERP number is never changed: 422 BUSINESS_RULE `PHONE_FROM_ERP`. A `newNumber` the customer already has:
+         *     422 `PHONE_DUPLICATE`. Idempotent: when the old number is gone and the new one is there, answers `changed: false`.
+         *     `idempotencyKey` is the client's UUID (the sync mutation id). Audited as `customer.phone.edited` (last four digits only).
+         *     Permission `customer.phone.manage`; out of scope → 404. Offline phones use the sync mutation `customer_phone_edit`.
+         */
+        patch: operations["editCustomerPhone"];
         trace?: never;
     };
     "/location-proposals": {
@@ -8336,7 +8344,7 @@ export interface components {
         DepositCreate: {
             /** Format: uuid */
             clientId: string;
-            /** @description 1.35.0 (FR-CASH-010): must equal all the cash in hand (422 BUSINESS_RULE DEPOSIT_MUST_BE_ALL / DEPOSIT_EXCEEDS_ON_HAND, details.onHandPoisha); 0 when only mobile banking, bank or card collections are handed in (nothing at all: NOTHING_TO_DEPOSIT). Before 1.35.0 minimum 1 and any part of it. */
+            /** @description 1.35.0 (FR-CASH-010): 1.69.0: any whole amount up to the cash in hand (more: 422 BUSINESS_RULE DEPOSIT_EXCEEDS_ON_HAND, details.onHandPoisha; DEPOSIT_MUST_BE_ALL is no longer raised). Cash collections are covered oldest-first; one goes into the deposit only when the amount covers all that is still in hand of it, a part-covered one stays in hand with its rest and can no longer be edited or withdrawn (COVERED_BY_DEPOSIT). Non-cash collections always go with any deposit. 0 only when there is no cash in hand (with cash in hand: 400); 0 when only mobile banking, bank or card collections are handed in (nothing at all: NOTHING_TO_DEPOSIT). 1.35.0 to 1.68.0: had to equal all the cash in hand. */
             amountPoisha: number;
             /** @enum {string} */
             destination: "branch_cashier" | "bank" | "manager";
@@ -9120,6 +9128,20 @@ export interface components {
                  */
                 reason: "duplicate" | "limit";
             }[];
+            phones: string[];
+            phoneDetails: components["schemas"]["PhoneDetail"][];
+        };
+        /** @description Added in 1.70.0 */
+        EditPhoneRequest: {
+            /** @example 01811000007 */
+            newNumber: string;
+            /** Format: uuid */
+            idempotencyKey: string;
+        };
+        /** @description Added in 1.70.0 */
+        EditPhoneResult: {
+            /** @description false on a repeat (nothing changed) */
+            changed: boolean;
             phones: string[];
             phoneDetails: components["schemas"]["PhoneDetail"][];
         };
@@ -9916,10 +9938,10 @@ export interface components {
             /** Format: uuid */
             mutationId: string;
             /**
-             * @description customer_secondary_address (1.65.0, FR-CUS-025) payload { customerId, clientId, action: set|edit|remove, text? (set, edit), reason? (edit, remove; 5–500) }; needs customer.address.request and module.customers; see the payload description. request (1.48.0) payload RequestCreate (same as POST /requests; needs request.create and module.requests; idempotent by clientId). request_comment (1.48.0) payload RequestComment plus `requestId` (server id) or `requestClientId` (the clientId of a request sent before; send it after that request, dependsOn); needs module.requests; idempotent by the comment clientId. prospect (1.45.0) payload ProspectCreate (same as POST /prospects; needs prospect.create and module.prospects; idempotent by clientId). promise (1.45.0) may carry followUpOf. place, place_edit, place_move_request (1.38.0): see the payload description. collection_withdraw (1.32.0) payload { collectionId | clientId, reason? }: same as POST /collections/{id}/withdraw; needs collection.withdraw; send it after the collection (dependsOn). collection_edit (1.32.0) payload { collectionId | clientId, amountPoisha?, note?, payerName? }: same as PATCH /collections/{id}; needs collection.edit; a repeat with the same values is a replay. customer_phone (1.23.0) payload { customerId, phones: [{ number, label? }] }: same body as POST /customers/{id}/phones; needs permission customer.phone.manage; a repeat adds nothing. attendance_selfie (1.21.0) payload { eventClientId, selfieMediaId }: adds the photo to an attendance event that was sent before its photo uploaded; send it after that event (dependsOn). 1.57.0: attendance_event may carry `selfiePending: true` (photo taken, uploading); the attendance_selfie clears it.
+             * @description customer_secondary_address (1.65.0, FR-CUS-025) payload { customerId, clientId, action: set|edit|remove, text? (set, edit), reason? (edit, remove; 5–500) }; needs customer.address.request and module.customers; see the payload description. request (1.48.0) payload RequestCreate (same as POST /requests; needs request.create and module.requests; idempotent by clientId). request_comment (1.48.0) payload RequestComment plus `requestId` (server id) or `requestClientId` (the clientId of a request sent before; send it after that request, dependsOn); needs module.requests; idempotent by the comment clientId. prospect (1.45.0) payload ProspectCreate (same as POST /prospects; needs prospect.create and module.prospects; idempotent by clientId). promise (1.45.0) may carry followUpOf. place, place_edit, place_move_request (1.38.0): see the payload description. collection_withdraw (1.32.0) payload { collectionId | clientId, reason? }: same as POST /collections/{id}/withdraw; needs collection.withdraw; send it after the collection (dependsOn). collection_edit (1.32.0) payload { collectionId | clientId, amountPoisha?, note?, payerName? }: same as PATCH /collections/{id}; needs collection.edit; a repeat with the same values is a replay. customer_phone_edit (1.70.0) payload { customerId, oldNumber, newNumber }: same as PATCH /customers/{id}/phones/{oldNumber}; needs customer.phone.manage; a repeat changes nothing. customer_phone (1.23.0) payload { customerId, phones: [{ number, label? }] }: same body as POST /customers/{id}/phones; needs permission customer.phone.manage; a repeat adds nothing. attendance_selfie (1.21.0) payload { eventClientId, selfieMediaId }: adds the photo to an attendance event that was sent before its photo uploaded; send it after that event (dependsOn). 1.57.0: attendance_event may carry `selfiePending: true` (photo taken, uploading); the attendance_selfie clears it.
              * @enum {string}
              */
-            entity: "visit" | "collection" | "note" | "promise" | "promise_cancel" | "deposit" | "attendance_event" | "tag" | "location_proposal" | "visit_checkout" | "handover_decision" | "cash_closing" | "contact_attempt" | "broadcast_ack" | "task_resolve_request" | "attendance_selfie" | "customer_phone" | "collection_withdraw" | "collection_edit" | "place" | "place_edit" | "place_move_request" | "prospect" | "request" | "request_comment" | "customer_secondary_address";
+            entity: "visit" | "collection" | "note" | "promise" | "promise_cancel" | "deposit" | "attendance_event" | "tag" | "location_proposal" | "visit_checkout" | "handover_decision" | "cash_closing" | "contact_attempt" | "broadcast_ack" | "task_resolve_request" | "attendance_selfie" | "customer_phone" | "customer_phone_edit" | "collection_withdraw" | "collection_edit" | "place" | "place_edit" | "place_move_request" | "prospect" | "request" | "request_comment" | "customer_secondary_address";
             /** @enum {string} */
             op: "create" | "update";
             /**
@@ -13863,6 +13885,47 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             /** @description BUSINESS_RULE PHONE_FROM_ERP */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    editCustomerPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                /** @description The old mobile number, any accepted spelling */
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditPhoneRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditPhoneResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            /** @description BUSINESS_RULE PHONE_FROM_ERP or PHONE_DUPLICATE */
             422: {
                 headers: {
                     [name: string]: unknown;

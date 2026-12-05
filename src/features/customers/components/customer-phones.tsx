@@ -1,8 +1,8 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useGate } from '@/shared/feature/useGate';
 import { formatDate, formatNumber } from '@/shared/lib/format';
 import { useUi } from '@/shared/lib/ui-store';
@@ -11,8 +11,8 @@ import { Button } from '@/shared/ui/button';
 import { ErrorBanner } from '@/shared/ui/feedback';
 import { Field, Input } from '@/shared/ui/form';
 import { Dialog } from '@/shared/ui/overlay';
-import { useAddPhones, useRemovePhone, type CustomerDetail } from '../api/customers';
-import { MAX_EXTRA_PHONES, addedCount, checkDrafts, phoneRows, type PhoneDetail, type PhoneDraft } from '../model/phones';
+import { useAddPhones, useEditPhone, useRemovePhone, type CustomerDetail } from '../api/customers';
+import { MAX_EXTRA_PHONES, addedCount, checkDrafts, checkEdit, phoneRows, type PhoneDetail, type PhoneDraft } from '../model/phones';
 
 /**
  * FR-CUS-016 (contract 1.23.0): the customer's phone numbers. The ERP's numbers come first and are marked "ERP"
@@ -28,6 +28,7 @@ export function CustomerPhones({ c }: { c: CustomerDetail }) {
   const room = MAX_EXTRA_PHONES - addedCount(rows);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<PhoneDetail | null>(null);
+  const [editing, setEditing] = useState<PhoneDetail | null>(null);
 
   return (
     <div>
@@ -44,6 +45,11 @@ export function CustomerPhones({ c }: { c: CustomerDetail }) {
                 <Badge tone="info" icon={false}>{t('phone.added')}</Badge>
               )}
               {p.label && <span className="text-sm text-fg-secondary">{p.label}</span>}
+              {p.source === 'field' && canManage && (
+                <Button variant="ghost" size="icon-sm" aria-label={t('phone.editAria', { number: p.number })} onClick={() => setEditing(p)}>
+                  <Pencil className="size-4" aria-hidden />
+                </Button>
+              )}
               {p.source === 'field' && canManage && (
                 <Button variant="ghost" size="icon-sm" aria-label={t('phone.removeAria', { number: p.number })} onClick={() => setRemoving(p)}>
                   <Trash2 className="size-4 text-danger" aria-hidden />
@@ -68,6 +74,7 @@ export function CustomerPhones({ c }: { c: CustomerDetail }) {
           <p className="mt-1.5 text-xs text-fg-tertiary">{t('phone.full', { n: formatNumber(MAX_EXTRA_PHONES) })}</p>
         ))}
       {canManage && <AddPhonesDialog open={adding} customer={c} room={room} onClose={() => setAdding(false)} />}
+      {canManage && editing && <EditPhoneDialog customer={c} phone={editing} onClose={() => setEditing(null)} />}
       {canManage && removing && <RemovePhoneDialog customer={c} phone={removing} onClose={() => setRemoving(null)} />}
     </div>
   );
@@ -198,6 +205,55 @@ function RemovePhoneDialog({ customer, phone, onClose }: { customer: CustomerDet
           {phone.label && <span className="ms-2 text-sm text-fg-secondary">{phone.label}</span>}
         </div>
         {del.isError && <ErrorBanner error={del.error} />}
+      </div>
+    </Dialog>
+  );
+}
+
+/** FR-CUS-016 (contract 1.70.0): change one added number. Prefilled; the same number again just closes the form. */
+function EditPhoneDialog({ customer, phone, onClose }: { customer: CustomerDetail; phone: PhoneDetail; onClose: () => void }) {
+  const { t } = useTranslation('customers');
+  const { t: tc } = useTranslation();
+  const edit = useEditPhone(customer.id ?? '');
+  const key = useRef(crypto.randomUUID());
+  const [typed, setTyped] = useState(phone.number);
+  const [touched, setTouched] = useState(false);
+  const check = checkEdit(phone.number, typed, phoneRows(customer));
+  const err = touched && check.kind === 'error' ? check.error : null;
+
+  const submit = async () => {
+    setTouched(true);
+    if (check.kind === 'unchanged') return onClose();
+    if (check.kind !== 'ok') return;
+    try {
+      await edit.mutateAsync({ oldNumber: phone.number, newNumber: check.number, idempotencyKey: key.current });
+      toast.success(t('phone.edited', { number: check.number }));
+      onClose();
+    } catch {
+      // shown in the banner
+    }
+  };
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t('phone.editTitle')}
+      description={t('phone.editDesc')}
+      footer={
+        <>
+          <Button onClick={onClose}>{tc('actions.cancel')}</Button>
+          <Button variant="primary" loading={edit.isPending} onClick={() => void submit()}>{t('phone.editSave')}</Button>
+        </>
+      }
+    >
+      <div className="space-y-3 pb-2">
+        <Field label={t('phone.numberLabel')} error={err ? t(`phone.err.${err}`) : undefined} required>
+          {(id, describedBy) => (
+            <Input id={id} aria-describedby={describedBy} aria-invalid={!!err} type="tel" inputMode="tel" autoComplete="off" maxLength={30} className="tabular font-mono" value={typed} onChange={(e) => setTyped(e.target.value)} />
+          )}
+        </Field>
+        {edit.isError && <ErrorBanner error={edit.error} />}
       </div>
     </Dialog>
   );

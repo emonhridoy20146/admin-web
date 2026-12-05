@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — edit a field-added phone number; contract 1.70.0 (FR-CUS-016, owner request 2026-12-05)
+- Customer page / drawer → phone numbers: a pencil on each "added" number (`customer.phone.manage`) opens a prefilled form with the same checks as adding; it calls `PATCH /customers/{id}/phones/{number}` with one Idempotency key made per form. Typing the same number again just closes it. ERP numbers have no pencil. The pinned contract is refreshed to field-api 1.70.0. Not yet: an e2e journey step for the edit (unit and component tests only).
 ### Added — new loan for an existing member (FR-MF-040)
 - Microfinance → customer → Loans tab: "নতুন ঋণ" (`mf.loan.manage`) opens a form (amount, dates, optional instalment plan) and calls `POST /mf/loans` with one Idempotency-Key per opening. Before this a loan could only be created together with a new member.
 

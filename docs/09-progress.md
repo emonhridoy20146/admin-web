@@ -165,3 +165,5 @@ All answered in contract 1.3.0 (2026-11-15):
 **2026-12-04 (contract 1.66.0):** Ashar Alo W1 done in code: MF session (exchange / MF login), `mf.*` gating, Microfinance section and badge, nine administration pages (FR-W-086, ADR-W42). Not yet exercised against a live staging API; Playwright journey for it is still to be written.
 
 **2026-12-04:** Ashar Alo W2 (customers and loans pages) done in code; map page and import still open.
+
+**2026-12-05 (contract 1.70.0):** FR-W-036 extended: a pencil on added phone numbers edits them in place (`PATCH /customers/{id}/phones/{number}`); unit and component tests; e2e step still to add.

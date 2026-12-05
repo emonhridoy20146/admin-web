@@ -917,6 +917,26 @@ export const handlers = [
     if (added.length) db.addAudit({ actor: actor(ctx.user), action: 'customer.phone.added', entity: 'customer', entityId: c.item.id, branchId: c.branchId, before: {}, after: { numbers: added.map((n) => `…${n.slice(-4)}`) }, reason: '' });
     return HttpResponse.json({ added, skipped, phones: c.detail.phones, phoneDetails: rows });
   })),
+  http.patch(`${BASE}/customers/:id/phones/:number`, authed(async ({ request, params, ctx }) => {
+    const deny = need(ctx, 'customer.phone.manage');
+    if (deny) return deny;
+    const c = db.customerById(params.id!);
+    if (!c || !custBranchOk(ctx, c)) return problem(404, 'NOT_FOUND', 'Customer not found');
+    const b = (await request.json()) as { newNumber?: string; idempotencyKey?: string };
+    const old = mockMobile(decodeURIComponent(String(params.number)));
+    const next = mockMobile(b.newNumber ?? '');
+    if (!old || !next || !b.idempotencyKey) return problem(400, 'VALIDATION_FAILED', 'Bangladesh mobile number, 01XXXXXXXXX');
+    const rows = mockPhoneRows(c.detail);
+    const hit = rows.find((r) => r.number === old);
+    if (hit?.source === 'erp') return problem(422, 'BUSINESS_RULE', 'This number comes from the ERP', undefined, { rule: 'PHONE_FROM_ERP' });
+    if (!hit) return rows.some((r) => r.number === next) ? HttpResponse.json({ changed: false, phones: c.detail.phones, phoneDetails: rows }) : problem(404, 'NOT_FOUND', 'Number not found');
+    if (old !== next && rows.some((r) => r.number === next)) return problem(422, 'BUSINESS_RULE', 'The customer already has this number', undefined, { rule: 'PHONE_DUPLICATE' });
+    hit.number = next;
+    c.detail.phoneDetails = rows;
+    c.detail.phones = rows.map((r) => r.number!);
+    db.addAudit({ actor: actor(ctx.user), action: 'customer.phone.edited', entity: 'customer', entityId: c.item.id, branchId: c.branchId, before: { numbers: [`…${old.slice(-4)}`] }, after: { numbers: [`…${next.slice(-4)}`] }, reason: '' });
+    return HttpResponse.json({ changed: old !== next, phones: c.detail.phones, phoneDetails: rows });
+  })),
   http.delete(`${BASE}/customers/:id/phones/:number`, authed(({ params, ctx }) => {
     const deny = need(ctx, 'customer.phone.manage');
     if (deny) return deny;
