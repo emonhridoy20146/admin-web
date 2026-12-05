@@ -257,6 +257,26 @@ export const mfHandlers = [
     return HttpResponse.json({ items, nextCursor: null, total: items.length });
   }),
 
+  http.post(`${BASE}/users`, async ({ request }) => {
+    const b = (await request.json()) as Record<string, unknown>;
+    const u = { id: `u-new-${USERS.length + 1}`, active: true, linkedFosUserId: null, lastLoginAt: null, shiftId: null, weeklyOffDays: null, ...b } as unknown as (typeof USERS)[number];
+    USERS.push(u);
+    return HttpResponse.json({ user: u, temporaryPassword: 'Tmp-Pass-123' }, { status: 201 });
+  }),
+  http.patch(`${BASE}/users/:id`, async ({ request, params }) => {
+    const u = USERS.find((x) => x.id === params.id);
+    if (!u) return problem(404, 'NOT_FOUND', 'User not found');
+    Object.assign(u, (await request.json()) as object);
+    return HttpResponse.json(u);
+  }),
+  http.post(`${BASE}/users/:id/:action`, ({ params }) => {
+    const u = USERS.find((x) => x.id === params.id);
+    if (!u) return problem(404, 'NOT_FOUND', 'User not found');
+    if (params.action === 'deactivate') u.active = false;
+    if (params.action === 'activate') u.active = true;
+    return params.action === 'reset-password' ? HttpResponse.json({ temporaryPassword: 'Tmp-Pass-456' }) : new HttpResponse(null, { status: 204 });
+  }),
+
   http.get(`${BASE}/customers/map`, () => HttpResponse.json({ pins: CUSTOMERS.filter((c) => c.hasPin && c.status === 'active').map((c) => ({ id: c.id, point: c.point, payState: c.payState, name: c.name.bn, outstandingPoisha: c.outstanding })) })),
   http.get(`${BASE}/customers`, async ({ request }) => {
     await delay(150);

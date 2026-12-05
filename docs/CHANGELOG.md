@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance users page (FR-MF-161)
+- A person's own shift and weekly off days can be set when creating or editing (blank follows the branch); the table shows both. Deactivated users are visible (All / Active / Deactivated chips with counts) and can be reactivated. Reset password is yellow, Deactivate red and Activate green. Needs field-api 1.72.0.
 ### Changed — Microfinance member detail page is the Howlader customer page on Microfinance data (FR-MF-043, FR-MF-044, FR-MF-045, FR-MF-141)
 - `/mf/customers/view?id=…`: header with name, code, member no., branch, assignee, status and the pay-state badge (map-pin glyph + words, pay-state colours); a figures strip with the official outstanding (tinted by pay state), arrears (red with icon when owed), next due and active loans; quick actions (call, open loan, receipts, pin). Tabs: Overview (details, guarantor, NID masked unless `mf.customer.nid.view`, photo, note, phone numbers with add/remove, assign, edit), Loans (each loan with principal, receivable, paid, outstanding, arrears, next due, plan and its instalment schedule, link to adjust), Collections, Visits and notes, Promises (grouped into follow-up chains with status), Pin and location (map, set/move/delete pin, pin proposals with status and approve/reject, pin history), Timeline (sentences, never JSON or ids) and Changes (field, before → after, who, when). The tab is in the URL (`?tab=`).
 - Statement: CSV download (loans and receipts, no phone or NID) and print/PDF. Guarantor phone is masked outside the phone card.
