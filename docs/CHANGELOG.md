@@ -1,6 +1,12 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance notices page is the Howlader notices page on Microfinance data (FR-MF-185, FR-MF-186)
+- `/mf/notices`: table of sent notices (title and message start, priority, audience in words, sent by name, sent time relative with the exact time on hover, read count with a progress bar, status Active / Waiting for reads / Everyone read / Expired), a summary strip, and filters kept in the link (search, priority, audience kind, shared date range). Cards on a phone. Empty, loading and error states.
+- Row drawer: full message (Bangla and English), audience, expiry, and who has and has not read it (Not read / Read / All).
+- New-notice dialog: title and message with counters, priority (Normal / Important / Urgent, each with colour, icon and word), audience (All staff / By branch / By role / Specific staff) with a live recipient count, optional expiry day, a phone preview, then a confirm step "Send to N staff?" and a toast on success. Colours are design tokens and are always paired with an icon or text.
+- The mock API serves realistic notices (priorities, audiences, read counts); test `e2e/journeys/mf-notices.spec.ts` (+ `mf-notices.mobile.spec.ts`), both listed pages are in the accessibility check.
+- Needs field-api (not changed here): sent-by name, read counts and the office list on `GET /mf/notices`, `priority`, `expiresAt`, and `userIds` on `POST /mf/notices`. "Specific staff" is offered only in the mock until the server accepts `userIds`.
 ### Changed — Microfinance permissions page redesigned (FR-MF-024, `/mf/admin/permissions`)
 - Three tabs: **Roles** (role x permission matrix with sticky header row and first column; on a phone a per-role list), **One user** (what a person can do and where each result comes from, with personal exceptions) and **One branch** (an exception for every holder of a role in a branch).
 - Permissions are grouped by area taken from the key (`mf.customer.*`, `mf.collection.*` ...), collapsible, each with a Bangla and English name and a one-line description (mf-admin i18n; the server's descriptions are English only). Search matches both languages and the key. Role filter, "changed from default only" filter, a changed marker, and reset to default per row.
