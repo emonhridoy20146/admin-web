@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,8 +27,11 @@ export function NewCustomerPage() {
 function Inner() {
   const { t } = useTranslation('mf-customers');
   const router = useRouter();
-  const branches = useMfSession((s) => s.me?.branches) ?? [];
+  const me = useMfSession((s) => s.me);
+  const branches = useMemo(() => me?.branches ?? [], [me]);
   const [f, setF] = useState<NewCustomerForm>({ ...EMPTY, branchId: branches[0]?.id ?? '' });
+  // The branch list can arrive after the form opens: take the first one then, so the select is never empty on screen but blank in the form.
+  useEffect(() => { if (!f.branchId && branches[0]) setF((c) => ({ ...c, branchId: branches[0]!.id })); }, [branches, f.branchId]);
   const [errors, setErrors] = useState<Errors>({});
   const [review, setReview] = useState(false);
   const [key] = useState(() => newIdempotencyKey()); // one key per opening of the form: a retry never makes a second customer
@@ -53,12 +57,18 @@ function Inner() {
   return (
     <>
       <PageHeader title={t('newTitle')} crumbs={[{ label: t('title'), href: '/mf/customers/' }, { label: t('new') }]} />
+      {branches.length === 0 ? (
+        <div role="alert" className="mb-4 rounded-md border border-warning/30 bg-warning-bg px-4 py-3 text-sm text-warning">
+          <p className="font-medium">{t('noBranches.title')}</p>
+          <p className="mt-0.5">{t('noBranches.body')} <Link href="/mf/admin/branches/" className="font-medium underline">{t('noBranches.link')}</Link></p>
+        </div>
+      ) : null}
       {dup.data?.nidTaken ? <p role="alert" className="mb-3 rounded-md border border-danger/30 bg-danger-bg px-3 py-2 text-sm text-danger">{t('dup.nid')}</p> : null}
       {dup.data?.phoneMatches?.length ? <p role="status" className="mb-3 rounded-md border border-warning/30 bg-warning-bg px-3 py-2 text-sm text-warning">{t('dup.phone', { names: dup.data.phoneMatches.map((c) => pickText(c.name)).join(', ') })}</p> : null}
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title={t('sections.customer')}>
           <div className="space-y-3">
-            <Field label={t('f.branch')} required>{(id) => <Select id={id} value={f.branchId} onChange={set('branchId')}>{branches.map((b) => <option key={b.id} value={b.id}>{b.code} · {pickText(b.name)}</option>)}</Select>}</Field>
+            <Field label={t('f.branch')} required>{(id) => <Select id={id} value={f.branchId} onChange={set('branchId')}><option value="" disabled>{t('f.branchPlaceholder')}</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.code} · {pickText(b.name)}</option>)}</Select>}</Field>
             {text('nameBn', 'nameBn')}{text('nameEn', 'nameEn')}{text('fatherName', 'father')}{text('motherName', 'mother')}
             {text('phone', 'phone', { inputMode: 'tel' })}{text('nid', 'nid', { inputMode: 'numeric' })}
             {text('line', 'addressLine')}{text('village', 'village')}{text('union', 'union')}{text('upazila', 'upazila')}{text('district', 'district')}
@@ -83,7 +93,7 @@ function Inner() {
           </Section>
         </div>
       </div>
-      <div className="mt-6 flex gap-2"><Button onClick={next}>{t('reviewBtn')}</Button></div>
+      <div className="mt-6 flex gap-2"><Button onClick={next} disabled={branches.length === 0}>{t('reviewBtn')}</Button></div>
       <Dialog
         open={review && !!body}
         onOpenChange={setReview}

@@ -117,7 +117,8 @@
     "frequency": "How often",
     "firstDue": "First due date",
     "outstanding": "Outstanding",
-    "arrears": "Arrears"
+    "arrears": "Arrears",
+    "branchPlaceholder": "Choose a branch"
   },
   "freq": {
     "daily": "Daily",
@@ -154,5 +155,10 @@
     "subtitle": "{{n}} customers with a pin",
     "legend": "Colours",
     "empty": "No customer has a pin yet."
+  },
+  "noBranches": {
+    "title": "No branch to choose from",
+    "body": "Create a branch first (Microfinance → Branches), or ask an administrator to give you access to one.",
+    "link": "Open Branches"
   }
 }

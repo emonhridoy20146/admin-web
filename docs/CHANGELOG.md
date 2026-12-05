@@ -4,6 +4,8 @@
 ### Added — monthly attendance and corrections; toasts; no deactivating a super admin (FR-MF-164, FR-MF-031)
 - Microfinance → Attendance has a Day and a Month tab. Day lists every field staff member (also those with nothing recorded); Month is a grid of staff × days with totals. A manager with `mf.attendance.manage` taps a day and either adds a missed punch (type, time in Dhaka) or sets the day's status, always with a reason; the server audits it. Leave decisions, notices and corrections end with a toast and use dialogs, not browser alerts.
 - Users: a super admin has no Deactivate button (change the role first).
+### Fixed — new customer form without a branch (FR-MF-040)
+- The branch select now takes the first branch when the list arrives after the form opens (it showed one but sent none), and with no branch at all the form says so, links to Microfinance → Branches and keeps the button off. With field-api 1.70+ a super admin and an area manager get every branch in their list.
 
 ### Changed — sidebar background and module headings (FR-MF-001)
 - The whole sidebar (wide, icon rail and phone menu) now sits on a grey background, not white. Each module heading is a white chip with bold text so it stands out from its pages. The Microfinance section has its own blue panel and blue heading, open or folded, in the wide sidebar, the icon-only rail and the phone menu, so the other business is not mistaken for Howlader's menu.
