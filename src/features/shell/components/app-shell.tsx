@@ -1,9 +1,9 @@
 'use client';
-import { Suspense, useEffect, useId, useState } from 'react';
+import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Lock, PanelLeftClose, PanelLeftOpen, PowerOff, WifiOff } from 'lucide-react';
+import { ChevronDown, HandCoins, Lock, PanelLeftClose, PanelLeftOpen, PowerOff, WifiOff } from 'lucide-react';
 import * as D from '@radix-ui/react-dialog';
 import { cn } from '@/shared/lib/cn';
 import { useSession } from '@/shared/auth/session';
@@ -14,7 +14,6 @@ import { useGate } from '@/shared/feature/useGate';
 import type { NavGroup } from '@/shared/feature/types';
 import type { LucideIcon } from 'lucide-react';
 import { useUi } from '@/shared/lib/ui-store';
-import { formatNumber } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/feedback';
 import { Tooltip } from '@/shared/ui/primitives';
@@ -24,7 +23,7 @@ import { IdleWatcher } from './idle-watcher';
 import { CommandPalette } from './command-palette';
 import { PrintMasthead } from './print-masthead';
 import { useBranchSync } from './branch-switcher';
-import { isFolded, lastTabHref, toggleFold, useBadgeSum, useRememberFilters } from './nav-state';
+import { countLabel, foldChange, isFolded, isForeign, lastTabHref, useBadgeSum, useRememberFilters } from './nav-state';
 import { useBranchFlags, useErpFreshnessWatch, useMe } from '../api/queries';
 import { hardNavigate, loginUrl } from '@/shared/lib/hard-nav';
 
@@ -193,21 +192,34 @@ function SidebarContent({ collapsed, mobile, onNavigate }: { collapsed: boolean;
   // a section's page is open on the page itself and on pages below it (a customer's page, move requests)
   const hit = sectionForPath(pathname, gate);
   const activeSection = hit?.nav.section.id;
+  const navRef = useRef<HTMLElement>(null);
+  // the open page is always in view, also when it sits low in the menu (a Microfinance page)
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current=page]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [pathname, activeSection]);
+  const mfPage = pathname === '/mf' || pathname.startsWith('/mf/');
   const isActive = (r: NavRoute) => (r.path === '/' ? pathname === '/' : pathname === r.path || pathname.startsWith(r.path.replace(/\/$/, '') + '/'));
 
   return (
     <>
       <div className={cn('flex h-14 shrink-0 items-center gap-2.5 px-4', !wide && 'lg:justify-center lg:px-0', !mobile && 'max-lg:justify-center max-lg:px-0')}>
-        <Link href="/" className="flex items-center gap-2.5" aria-label={t('appName')}>
-          <BrandMark className="size-7" />
+        {/* on a Microfinance page the brand is Ashar Alo's, so the other business is not shown as Howlader's */}
+        <Link href={mfPage ? '/mf/dashboard/' : '/'} className="flex items-center gap-2.5" aria-label={mfPage ? t('mf-session:brandName') : t('appName')}>
+          {mfPage ? (
+            <span className="grid size-7 place-items-center rounded-md bg-sidebar-mf-bg text-sidebar-fg ring-1 ring-sidebar-mf-line ring-inset" aria-hidden>
+              <HandCoins className="size-4" />
+            </span>
+          ) : (
+            <BrandMark className="size-7" />
+          )}
           <span className={cn('leading-tight', wide ? (mobile ? '' : 'hidden lg:block') : 'hidden')}>
-            <span className="block text-base font-semibold text-fg">{t('appName')}</span>
-            <span className="block text-xs text-fg-secondary">{t('appTagline')}</span>
+            <span className="block text-base font-semibold text-fg">{mfPage ? t('mf-session:brandName') : t('appName')}</span>
+            <span className="block text-xs text-fg-secondary">{mfPage ? t('mf-session:brandTagline') : t('appTagline')}</span>
           </span>
         </Link>
       </div>
       {/* a tap on a link closes the phone menu even when it opens the page already shown; a section heading does not */}
-      <nav className="scrollbar-thin flex-1 overflow-y-auto px-3 pt-2 pb-4" aria-label={t('nav.menu')} onClick={(e) => (e.target as HTMLElement).closest('a') && onNavigate?.()}>
+      <nav ref={navRef} className="scrollbar-thin flex-1 overflow-y-auto px-3 pt-2 pb-4" aria-label={t('nav.menu')} onClick={(e) => (e.target as HTMLElement).closest('a') && onNavigate?.()}>
         {/* FR-W-075 (ADR-W32): sections fold open into their pages; groups are separated by a rule */}
         {GROUPS.map((g, gi) => {
           const items = entries.filter((e) => e.group === g);
@@ -285,11 +297,13 @@ function NavSectionItem({
 }) {
   const { t } = useTranslation();
   const closed = useUi((s) => s.navClosed);
+  const opened = useUi((s) => s.navOpen);
+  const pathname = usePathname();
   const setUi = useUi((s) => s.set);
   const listId = useId();
   const { section, tabs } = nav;
   const holds = activeSection === section.id;
-  const folded = isFolded(section.id, activeSection, closed);
+  const folded = isFolded(section.id, activeSection, closed, opened, isForeign(section.id, pathname));
   const [badge, probes] = useBadgeSum(tabs.filter((r) => r.useBadge && (!section.badgeFrom || section.badgeFrom.includes(r.path))));
   const label = t(section.title);
   const Icon = section.icon;
@@ -303,7 +317,7 @@ function NavSectionItem({
         type="button"
         aria-expanded={!folded}
         aria-controls={listId}
-        onClick={() => setUi({ navClosed: toggleFold(section.id, closed) })}
+        onClick={() => setUi(foldChange(section.id, folded, closed, opened))}
         className={cn(ROW, IDLE, holds && folded && 'text-sidebar-active-fg', headingShown || 'flex')}
       >
         <Icon className={cn('size-5 shrink-0', holds ? 'text-sidebar-active-fg' : 'text-sidebar-icon')} aria-hidden />
@@ -322,7 +336,8 @@ function NavSectionItem({
 }
 
 function CountPill({ n, className }: { n: number; className?: string }) {
-  return <span className={cn('tabular rounded-full bg-danger-bg px-1.5 text-xs leading-5 font-semibold text-danger ring-1 ring-danger/15 ring-inset', className)}>{formatNumber(n > 99 ? 99 : n)}</span>;
+  // a count is not an alarm: one neutral tonal pill (design guide §2.4b), capped at 99+
+  return <span className={cn('tabular rounded-full bg-sidebar-line px-1.5 text-xs leading-5 font-semibold text-sidebar-fg', className)}>{countLabel(n)}</span>;
 }
 
 function NavItem({ label, icon: Icon, badges, active, wide, mobile, href, sub }: { label: string; icon?: LucideIcon; badges: NavRoute[]; active: boolean; wide: boolean; mobile?: boolean; href: string; sub?: boolean }) {

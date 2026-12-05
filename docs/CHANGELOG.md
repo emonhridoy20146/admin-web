@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — shell on Microfinance pages; calmer nav counts (FR-W-075, FR-MF-001)
+- On a Microfinance page the Howlader sections start folded (and on a Howlader page the Microfinance ones), the open page's section is unfolded and the open page is scrolled into view. A section the user opens or folds is remembered (`fos.ui.navOpen` / `navClosed`).
+- Microfinance pages show Ashar Alo branding in the sidebar, no Howlader ERP chip or dot in the header, and the search hint "Go to a page or command…" (bn "পাতা বা কমান্ডে যান…"). No Microfinance page content changed.
+- Nav counts are a neutral tonal pill instead of red, capped at "99+".
 ### Changed — sidebar: a soft tint behind Microfinance (FR-MF-001)
 - Owner follow-up 2026-12-05: the Microfinance block (its label and items) sits on one very soft green tint panel with a thin ring, in the wide sidebar, the icon rail and the phone menu, so it reads as its own area. The open page keeps the blue pill. New admin-only tokens `--sidebar-mf-bg|line` (light `#EEF6F0` / `#D6EADC`, dark `#121D18` / `#1C3327`); contrast test extended (AA).
 ### Changed — Microfinance member map (FR-MF-052)
