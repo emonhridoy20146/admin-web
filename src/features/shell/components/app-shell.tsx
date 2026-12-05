@@ -32,15 +32,21 @@ import { hardNavigate, loginUrl } from '@/shared/lib/hard-nav';
 const GROUPS: NavGroup[] = ['top', 'field', 'people', 'insights', 'admin', 'business'];
 
 /**
- * Sidebar colours (design guide §2.4b, admin-only tokens): every Howlader section shares one teal accent; Microfinance has a
- * deeper navy panel. Class names are written out in full so Tailwind sees them.
+ * Small muted labels above the groups (design guide §2.4b). Insights and Administration share one label; Microfinance is
+ * set apart by a divider and its own label only, never by colour.
  */
-type Tone = 'hw' | 'mf';
-const TONES: Record<Tone, { head: string; icon: string; active: string; bar: string; sub: string }> = {
-  hw: { head: 'bg-nav-bg text-nav ring-nav/30 hover:bg-nav-bg/70', icon: 'text-nav', active: 'bg-nav-bg text-nav', bar: 'bg-nav', sub: 'border-nav/40' },
-  mf: { head: 'bg-nav-mf-head text-nav-mf-fg ring-nav-mf-line hover:bg-nav-mf-head/80', icon: 'text-nav-mf-fg', active: 'bg-nav-mf-active text-nav-mf-fg', bar: 'bg-nav-mf-fg', sub: 'border-nav-mf-line' },
+const GROUP_LABEL: Partial<Record<NavGroup, string>> = {
+  field: 'shell:groups.operations',
+  people: 'shell:groups.operations',
+  insights: 'shell:groups.manage',
+  admin: 'shell:groups.manage',
+  business: 'mf-session:businessLabel',
 };
-const toneOf = (sectionId: string): Tone => (sectionId.startsWith('mf-') ? 'mf' : 'hw');
+
+/** One look for every row (heading or page): 40 px, 14 px medium, 20 px icon; 44 px on touch screens. */
+const ROW = 'group relative flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-[var(--dur-fast)] [@media(pointer:coarse)]:h-11 focus-visible:outline-2 focus-visible:-outline-offset-2';
+const IDLE = 'text-sidebar-fg hover:bg-sidebar-hover';
+const ON = 'bg-sidebar-active-bg text-sidebar-active-fg font-semibold';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const status = useSession((s) => s.status);
@@ -138,7 +144,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
       </a>
       <aside
         className={cn(
-          'fixed inset-y-0 start-0 z-20 hidden flex-col border-e border-line bg-surface-hover transition-[width] duration-[var(--dur-base)] ease-standard md:flex print:hidden',
+          'fixed inset-y-0 start-0 z-20 hidden flex-col border-e border-sidebar-line bg-sidebar-bg transition-[width] duration-[var(--dur-base)] ease-standard md:flex print:hidden',
           collapsed ? 'w-16' : 'w-16 lg:w-[248px]',
         )}
       >
@@ -147,7 +153,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
       <D.Root open={mobileOpen} onOpenChange={setMobileOpen}>
         <D.Portal>
           <D.Overlay className="fixed inset-0 z-40 bg-overlay animate-fade md:hidden" />
-          <D.Content className="fixed inset-y-0 start-0 z-40 flex w-[min(300px,86vw)] flex-col bg-surface-hover shadow-e3 animate-drawer focus:outline-none md:hidden">
+          <D.Content className="fixed inset-y-0 start-0 z-40 flex w-[min(300px,86vw)] flex-col bg-sidebar-bg shadow-e3 animate-drawer focus:outline-none md:hidden">
             <D.Title className="sr-only">{t('nav.menu')}</D.Title>
             <D.Description className="sr-only">{t('nav.menu')}</D.Description>
             <SidebarContent collapsed={false} mobile onNavigate={() => setMobileOpen(false)} />
@@ -191,7 +197,7 @@ function SidebarContent({ collapsed, mobile, onNavigate }: { collapsed: boolean;
 
   return (
     <>
-      <div className={cn('flex h-14 shrink-0 items-center gap-2.5 border-b border-line px-4', !wide && 'lg:justify-center lg:px-0', !mobile && 'max-lg:justify-center max-lg:px-0')}>
+      <div className={cn('flex h-14 shrink-0 items-center gap-2.5 px-4', !wide && 'lg:justify-center lg:px-0', !mobile && 'max-lg:justify-center max-lg:px-0')}>
         <Link href="/" className="flex items-center gap-2.5" aria-label={t('appName')}>
           <BrandMark className="size-7" />
           <span className={cn('leading-tight', wide ? (mobile ? '' : 'hidden lg:block') : 'hidden')}>
@@ -201,18 +207,25 @@ function SidebarContent({ collapsed, mobile, onNavigate }: { collapsed: boolean;
         </Link>
       </div>
       {/* a tap on a link closes the phone menu even when it opens the page already shown; a section heading does not */}
-      <nav className="scrollbar-thin flex-1 overflow-y-auto px-2 py-3" aria-label={t('nav.menu')} onClick={(e) => (e.target as HTMLElement).closest('a') && onNavigate?.()}>
+      <nav className="scrollbar-thin flex-1 overflow-y-auto px-3 pt-2 pb-4" aria-label={t('nav.menu')} onClick={(e) => (e.target as HTMLElement).closest('a') && onNavigate?.()}>
         {/* FR-W-075 (ADR-W32): sections fold open into their pages; groups are separated by a rule */}
-        {GROUPS.map((g) => {
+        {GROUPS.map((g, gi) => {
           const items = entries.filter((e) => e.group === g);
           if (!items.length) return null;
+          const label = GROUP_LABEL[g];
+          const prev = GROUPS.slice(0, gi).filter((p) => entries.some((e) => e.group === p)).at(-1);
+          const showLabel = label && (!prev || GROUP_LABEL[prev] !== label);
+          const mf = g === 'business';
           return (
-            <ul key={g} className="mt-2 space-y-px border-t border-line/70 pt-2 first:mt-0 first:border-0 first:pt-0">
-              {/* the other business gets its own label, so its menu is not read as part of Howlader's */}
-              {g === 'business' && wide ? <li aria-hidden className={cn('px-2.5 pb-1 text-xs font-semibold tracking-wide text-info uppercase', !mobile && 'hidden lg:block')}>{t('mf-session:businessLabel')}</li> : null}
+            <ul key={g} className={cn('space-y-0.5', prev && (showLabel ? 'mt-5' : 'mt-0.5'), mf && 'mt-4 border-t border-sidebar-line pt-4', !wide && prev && 'mt-2 border-t border-sidebar-line pt-2')}>
+              {showLabel && wide ? (
+                <li aria-hidden className={cn('px-3 pb-1.5 text-[11px] leading-4 font-semibold tracking-[0.08em] text-sidebar-label uppercase', !mobile && 'hidden lg:block')}>
+                  {t(label)}
+                </li>
+              ) : null}
               {items.map((e) => {
                 if (e.kind === 'route')
-                  return <NavItem key={e.route.path} tone="hw" label={t(e.route.title)} icon={e.route.icon} badges={e.route.useBadge ? [e.route] : []} active={!hit && isActive(e.route)} wide={wide} mobile={mobile} href={withBranch(e.route.path)} />;
+                  return <NavItem key={e.route.path} label={t(e.route.title)} icon={e.route.icon} badges={e.route.useBadge ? [e.route] : []} active={!hit && isActive(e.route)} wide={wide} mobile={mobile} href={withBranch(e.route.path)} />;
                 const only = e.nav.tabs.length === 1 ? e.nav.tabs[0]! : null;
                 // a section with one page this user may open (Reports) is a plain item named after the section
                 if (only)
@@ -223,7 +236,6 @@ function SidebarContent({ collapsed, mobile, onNavigate }: { collapsed: boolean;
                       icon={e.nav.section.icon}
                       badges={only.useBadge ? [only] : []}
                       active={activeSection === e.nav.section.id}
-                      tone={toneOf(e.nav.section.id)}
                       wide={wide}
                       mobile={mobile}
                       href={withBranch(lastTabHref(only.path))}
@@ -236,8 +248,8 @@ function SidebarContent({ collapsed, mobile, onNavigate }: { collapsed: boolean;
         })}
       </nav>
       {!mobile && (
-        <div className="hidden border-t border-line p-2 lg:block">
-          <Button variant="ghost" size="sm" className={cn('w-full justify-start text-fg-secondary', collapsed && 'justify-center px-0')} onClick={() => setUi({ sidebarCollapsed: !collapsed })} aria-label={collapsed ? t('nav.expand') : t('nav.collapse')}>
+        <div className="hidden border-t border-sidebar-line p-3 lg:block">
+          <Button variant="ghost" size="sm" className={cn('w-full justify-start text-sidebar-fg hover:bg-sidebar-hover', collapsed && 'justify-center px-0')} onClick={() => setUi({ sidebarCollapsed: !collapsed })} aria-label={collapsed ? t('nav.expand') : t('nav.collapse')}>
             {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
             {!collapsed && t('nav.collapse')}
           </Button>
@@ -277,43 +289,28 @@ function NavSectionItem({
   const [badge, probes] = useBadgeSum(tabs.filter((r) => r.useBadge && (!section.badgeFrom || section.badgeFrom.includes(r.path))));
   const label = t(section.title);
   const Icon = section.icon;
-  const tone = toneOf(section.id);
-  const look = tone ? TONES[tone] : undefined;
   // where the heading shows: always in the phone menu, from lg up in the wide sidebar, never in the icon rail
   const headingShown = wide ? (mobile ? '' : 'hidden lg:flex') : 'hidden';
   const hideWhenFolded = folded && wide ? (mobile ? 'hidden' : 'lg:hidden') : '';
   return (
-    <li
-      data-section={section.id}
-      className={cn(
-        !wide && 'mt-1 border-t border-line/70 pt-1',
-        !mobile && wide && 'max-lg:mt-1 max-lg:border-t max-lg:border-line/70 max-lg:pt-1',
-        // Ashar Alo is the other business: its whole section, folded or open, sits on a tinted panel so it is not read as Howlader's.
-        tone === 'mf' && 'my-1 rounded-md bg-nav-mf-panel p-1 ring-1 ring-nav-mf-line ring-inset',
-      )}
-    >
+    <li data-section={section.id} className={cn(!wide && 'mt-1 border-t border-sidebar-line pt-1', !mobile && wide && 'max-lg:mt-1 max-lg:border-t max-lg:border-sidebar-line max-lg:pt-1')}>
       {probes}
       <button
         type="button"
         aria-expanded={!folded}
         aria-controls={listId}
         onClick={() => setUi({ navClosed: toggleFold(section.id, closed) })}
-        className={cn(
-          'group/sec h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-base font-semibold ring-1 ring-inset transition-colors duration-[var(--dur-fast)] [@media(pointer:coarse)]:h-11',
-          // a module heading stands out from its pages: a chip in the section's own colour (Ashar Alo: its deeper panel colour)
-          look ? look.head : 'bg-surface text-fg ring-line hover:bg-surface-subtle',
-          headingShown || 'flex',
-        )}
+        className={cn(ROW, IDLE, holds && folded && 'text-sidebar-active-fg', headingShown || 'flex')}
       >
-        <Icon className={cn('size-[18px] shrink-0', look ? look.icon : holds ? 'text-primary' : 'text-fg-secondary')} aria-hidden />
+        <Icon className={cn('size-5 shrink-0', holds ? 'text-sidebar-active-fg' : 'text-sidebar-icon')} aria-hidden />
         <span className="truncate">{label}</span>
         {folded && badge ? <CountPill n={badge} className="ms-auto" /> : null}
-        <ChevronDown className={cn('size-4 shrink-0 transition-transform duration-[var(--dur-fast)]', !(folded && badge) && 'ms-auto', tone === 'mf' ? 'text-nav-mf-item' : 'text-fg-tertiary', folded && '-rotate-90 rtl:rotate-90')} aria-hidden />
+        <ChevronDown className={cn('size-4 shrink-0 text-sidebar-icon transition-transform duration-[var(--dur-fast)]', !(folded && badge) && 'ms-auto', folded && '-rotate-90 rtl:rotate-90')} aria-hidden />
       </button>
-      <ul id={listId} aria-label={t('shell:sections.tabs', { section: label })} className={cn('space-y-px', wide && (mobile ? 'ms-4 border-s ps-1' : 'lg:ms-4 lg:border-s lg:ps-1'), wide && (look ? look.sub : 'border-line'), hideWhenFolded)}>
+      <ul id={listId} aria-label={t('shell:sections.tabs', { section: label })} className={cn('space-y-0.5', wide && (mobile ? 'mt-0.5 mb-1.5 ms-[21px] border-s border-sidebar-line ps-2' : 'lg:mt-0.5 lg:mb-1.5 lg:ms-[21px] lg:border-s lg:border-sidebar-line lg:ps-2'), hideWhenFolded)}>
         {tabs.map((r) => (
           // the open page's own link starts it afresh (as the tab strip did); the others reopen with their last filters
-          <NavItem key={r.path} sub tone={tone} label={t(r.title)} icon={r.icon} badges={r.useBadge ? [r] : []} active={r.path === activePath} wide={wide} mobile={mobile} href={withBranch(r.path === activePath ? `${r.path}/` : lastTabHref(r.path))} />
+          <NavItem key={r.path} sub label={t(r.title)} icon={r.icon} badges={r.useBadge ? [r] : []} active={r.path === activePath} wide={wide} mobile={mobile} href={withBranch(r.path === activePath ? `${r.path}/` : lastTabHref(r.path))} />
         ))}
       </ul>
     </li>
@@ -324,30 +321,17 @@ function CountPill({ n, className }: { n: number; className?: string }) {
   return <span className={cn('tabular rounded-full bg-danger-bg px-1.5 text-xs leading-5 font-semibold text-danger ring-1 ring-danger/15 ring-inset', className)}>{formatNumber(n > 99 ? 99 : n)}</span>;
 }
 
-function NavItem({ label, icon: Icon, badges, active, wide, mobile, href, sub, tone }: { label: string; icon?: LucideIcon; badges: NavRoute[]; active: boolean; wide: boolean; mobile?: boolean; href: string; sub?: boolean; tone?: Tone }) {
+function NavItem({ label, icon: Icon, badges, active, wide, mobile, href, sub }: { label: string; icon?: LucideIcon; badges: NavRoute[]; active: boolean; wide: boolean; mobile?: boolean; href: string; sub?: boolean }) {
   const [badge, probes] = useBadgeSum(badges);
-  const look = tone ? TONES[tone] : undefined;
+  // pages inside a section drop their icon in the wide sidebar (the heading carries it) and keep it in the icon rail
+  const iconHidden = sub && wide ? (mobile ? 'hidden' : 'lg:hidden') : '';
   const link = (
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={cn(
-        'group relative flex h-9 items-center gap-2.5 rounded-md px-2.5 transition-colors duration-[var(--dur-fast)] [@media(pointer:coarse)]:h-11',
-        sub ? 'text-sm' : 'text-base',
-        active
-          ? cn('font-semibold', look ? look.active : 'bg-primary-subtle text-primary-subtle-fg')
-          : tone === 'mf'
-            ? 'font-medium text-nav-mf-item hover:bg-nav-mf-active/60 hover:text-nav-mf-fg'
-            : 'font-medium text-fg-secondary hover:bg-surface hover:text-fg',
-        // a lone Microfinance page (no submenu) carries the panel colour itself
-        tone === 'mf' && !sub && 'my-1 bg-nav-mf-panel ring-1 ring-nav-mf-line ring-inset',
-        tone === 'mf' && !sub && active && 'bg-nav-mf-active',
-        !wide && 'justify-center px-0',
-        !mobile && wide && 'max-lg:justify-center max-lg:px-0',
-      )}
+      className={cn(ROW, active ? ON : IDLE, sub && wide && (mobile ? 'h-9 px-2.5' : 'lg:h-9 lg:px-2.5'), !wide && 'justify-center px-0', !mobile && wide && 'max-lg:justify-center max-lg:px-0')}
     >
-      {active && <span className={cn('absolute inset-y-1.5 start-0 w-[3px] rounded-full', look ? look.bar : 'bg-primary')} aria-hidden />}
-      {Icon && <Icon className={cn('shrink-0', sub ? 'size-4' : 'size-[18px]', active ? (look ? look.icon : 'text-primary') : tone === 'mf' ? 'text-nav-mf-item' : 'text-fg-tertiary group-hover:text-fg-secondary')} aria-hidden />}
+      {Icon && <Icon className={cn('size-5 shrink-0', active ? 'text-sidebar-active-fg' : 'text-sidebar-icon', iconHidden)} aria-hidden />}
       <span className={cn('truncate', !wide && 'sr-only', !mobile && wide && 'max-lg:sr-only')}>{label}</span>
       {badge ? (
         <CountPill
@@ -408,7 +392,7 @@ function useOnline() {
 function ShellSkeleton() {
   return (
     <div className="min-h-dvh bg-bg" aria-busy="true">
-      <div className="fixed inset-y-0 start-0 hidden w-16 border-e border-line bg-surface-hover md:block lg:w-[248px] print:hidden" />
+      <div className="fixed inset-y-0 start-0 hidden w-16 border-e border-sidebar-line bg-sidebar-bg md:block lg:w-[248px] print:hidden" />
       <div className="h-14 border-b border-line bg-surface md:ms-16 lg:ms-[248px] print:hidden" />
     </div>
   );

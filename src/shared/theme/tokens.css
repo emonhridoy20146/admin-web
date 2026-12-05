@@ -83,15 +83,15 @@
   --biz-mf-fg: #13784c;
   --biz-mf-bg: #eaf7f0;
   --biz-mf-line: #b7e4cc;
-  /* sidebar accents (v1.6, admin-web only — not in staff-app): one teal pair for every Howlader section; Microfinance a deeper navy panel */
-  --nav-fg: #115e59;
-  --nav-bg: #d5f3f0;
-  --nav-mf-panel: #0b3a6b;
-  --nav-mf-head: #072a4f;
-  --nav-mf-fg: #ffffff;
-  --nav-mf-item: #dbeafe;
-  --nav-mf-active: #1d5ba3;
-  --nav-mf-line: #3f74ad;
+  /* sidebar (v1.7, admin-web only — not in staff-app): one neutral surface; one brand accent marks the open page */
+  --sidebar-bg: #f6f7f9;
+  --sidebar-fg: #374050;
+  --sidebar-icon: #5b6577;
+  --sidebar-label: #646e80;
+  --sidebar-hover: #eceef2;
+  --sidebar-line: #e3e6eb;
+  --sidebar-active-bg: #e3e9ff;
+  --sidebar-active-fg: #1f3085;
   --st-overdue-fg: #c62828;
   --st-overdue-bg: #fdecec;
   --st-due-today-fg: #92400e;
@@ -215,15 +215,15 @@
   --biz-mf-fg: #6fd3a0;
   --biz-mf-bg: #0f2a1a;
   --biz-mf-line: #1f5a3a;
-  /* sidebar accents (v1.6, admin-web only — not in staff-app): one teal pair for every Howlader section; Microfinance a deeper navy panel */
-  --nav-fg: #5eead4;
-  --nav-bg: #0c2f2c;
-  --nav-mf-panel: #0f3a6e;
-  --nav-mf-head: #0a2a52;
-  --nav-mf-fg: #ffffff;
-  --nav-mf-item: #dbeafe;
-  --nav-mf-active: #1d5ba3;
-  --nav-mf-line: #4a7fb8;
+  /* sidebar (v1.7, admin-web only — not in staff-app): one neutral surface; one brand accent marks the open page */
+  --sidebar-bg: #0f131b;
+  --sidebar-fg: #c9cfda;
+  --sidebar-icon: #98a1b0;
+  --sidebar-label: #8790a0;
+  --sidebar-hover: #1a2030;
+  --sidebar-line: #212837;
+  --sidebar-active-bg: #1d2754;
+  --sidebar-active-fg: #c7d2ff;
   --st-overdue-fg: #f87171;
   --st-overdue-bg: #2d1212;
   --st-due-today-fg: #fbbf24;
