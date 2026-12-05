@@ -126,7 +126,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
       </a>
       <aside
         className={cn(
-          'fixed inset-y-0 start-0 z-20 hidden flex-col border-e border-line bg-surface transition-[width] duration-[var(--dur-base)] ease-standard md:flex print:hidden',
+          'fixed inset-y-0 start-0 z-20 hidden flex-col border-e border-line bg-surface-hover transition-[width] duration-[var(--dur-base)] ease-standard md:flex print:hidden',
           collapsed ? 'w-16' : 'w-16 lg:w-[248px]',
         )}
       >
@@ -135,7 +135,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
       <D.Root open={mobileOpen} onOpenChange={setMobileOpen}>
         <D.Portal>
           <D.Overlay className="fixed inset-0 z-40 bg-overlay animate-fade md:hidden" />
-          <D.Content className="fixed inset-y-0 start-0 z-40 flex w-[min(300px,86vw)] flex-col bg-surface shadow-e3 animate-drawer focus:outline-none md:hidden">
+          <D.Content className="fixed inset-y-0 start-0 z-40 flex w-[min(300px,86vw)] flex-col bg-surface-hover shadow-e3 animate-drawer focus:outline-none md:hidden">
             <D.Title className="sr-only">{t('nav.menu')}</D.Title>
             <D.Description className="sr-only">{t('nav.menu')}</D.Description>
             <SidebarContent collapsed={false} mobile onNavigate={() => setMobileOpen(false)} />
@@ -272,7 +272,7 @@ function NavSectionItem({
         !wide && 'mt-1 border-t border-line/70 pt-1',
         !mobile && wide && 'max-lg:mt-1 max-lg:border-t max-lg:border-line/70 max-lg:pt-1',
         // Ashar Alo is the other business: its whole section, folded or open, sits on a tinted panel so it is not read as Howlader's.
-        section.id === 'microfinance' && 'my-1 rounded-md bg-info-bg/70 ring-1 ring-info/20 ring-inset',
+        section.id === 'microfinance' && 'my-1 rounded-md bg-info-bg/60 p-1 ring-1 ring-info/30 ring-inset',
       )}
     >
       {probes}
@@ -282,12 +282,13 @@ function NavSectionItem({
         aria-controls={listId}
         onClick={() => setUi({ navClosed: toggleFold(section.id, closed) })}
         className={cn(
-          'group/sec h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-base font-medium transition-colors duration-[var(--dur-fast)] hover:bg-surface-hover [@media(pointer:coarse)]:h-11',
-          holds ? 'text-fg' : 'text-fg-secondary hover:text-fg',
+          'group/sec h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-base font-semibold ring-1 ring-inset transition-colors duration-[var(--dur-fast)] [@media(pointer:coarse)]:h-11',
+          // a module heading stands out from its pages: a white chip on the grey sidebar (Ashar Alo: its own blue)
+          nav.section.id === 'microfinance' ? 'bg-info-bg text-info ring-info/30 hover:bg-info-bg/70' : 'bg-surface text-fg ring-line hover:bg-surface-subtle',
           headingShown || 'flex',
         )}
       >
-        <Icon className={cn('size-[18px] shrink-0', holds ? 'text-primary' : 'text-fg-tertiary group-hover/sec:text-fg-secondary')} aria-hidden />
+        <Icon className={cn('size-[18px] shrink-0', nav.section.id === 'microfinance' ? 'text-info' : holds ? 'text-primary' : 'text-fg-secondary')} aria-hidden />
         <span className="truncate">{label}</span>
         {folded && badge ? <CountPill n={badge} className="ms-auto" /> : null}
         <ChevronDown className={cn('size-4 shrink-0 text-fg-tertiary transition-transform duration-[var(--dur-fast)]', !(folded && badge) && 'ms-auto', folded && '-rotate-90 rtl:rotate-90')} aria-hidden />
@@ -315,7 +316,7 @@ function NavItem({ label, icon: Icon, badges, active, wide, mobile, href, sub }:
       className={cn(
         'group relative flex h-9 items-center gap-2.5 rounded-md px-2.5 transition-colors duration-[var(--dur-fast)] [@media(pointer:coarse)]:h-11',
         sub ? 'text-sm' : 'text-base',
-        active ? 'bg-primary-subtle font-semibold text-primary-subtle-fg' : 'font-medium text-fg-secondary hover:bg-surface-hover hover:text-fg',
+        active ? 'bg-primary-subtle font-semibold text-primary-subtle-fg' : 'font-medium text-fg-secondary hover:bg-surface hover:text-fg',
         !wide && 'justify-center px-0',
         !mobile && wide && 'max-lg:justify-center max-lg:px-0',
       )}
@@ -382,7 +383,7 @@ function useOnline() {
 function ShellSkeleton() {
   return (
     <div className="min-h-dvh bg-bg" aria-busy="true">
-      <div className="fixed inset-y-0 start-0 hidden w-16 border-e border-line bg-surface md:block lg:w-[248px] print:hidden" />
+      <div className="fixed inset-y-0 start-0 hidden w-16 border-e border-line bg-surface-hover md:block lg:w-[248px] print:hidden" />
       <div className="h-14 border-b border-line bg-surface md:ms-16 lg:ms-[248px] print:hidden" />
     </div>
   );

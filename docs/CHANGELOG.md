@@ -1,8 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
-### Changed — Microfinance menu has its own background (FR-MF-001)
-- The Microfinance section of the sidebar (heading and its pages, open or folded, wide or icon-only, and in the phone menu) sits on a tinted panel, so the other business is not mistaken for Howlader's menu.
+### Changed — sidebar background and module headings (FR-MF-001)
+- The whole sidebar (wide, icon rail and phone menu) now sits on a grey background, not white. Each module heading is a white chip with bold text so it stands out from its pages. The Microfinance section has its own blue panel and blue heading, open or folded, in the wide sidebar, the icon-only rail and the phone menu, so the other business is not mistaken for Howlader's menu.
 
 ### Changed — Microfinance flag on the flags page (FR-MF-001)
 - `module.microfinance` has its own colour and an "Ashar Alo" badge, and no Howlader branch list or "on in n of m branches" (the microfinance business has its own branches, set in Microfinance → Feature flags).
