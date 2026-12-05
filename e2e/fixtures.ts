@@ -77,8 +77,12 @@ export async function confirmWithReason(page: Page, reason: string, confirm: str
 
 /** Picks a preset of the shared date filter (FR-W-063), by its Bangla label (e.g. commonBn.range['7d']). */
 export async function pickRange(page: Page, label: string) {
-  await page.getByTestId('date-range').click();
-  await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${label}`) }).click();
+  // a list page re-mounts its filter bar once its first data lands, which closes a popover opened a moment earlier
+  // (seen on slow CI runners): open it again and pick, as a person would, until the preset has been taken
+  await expect(async () => {
+    if (!(await page.getByRole('dialog').isVisible())) await page.getByTestId('date-range').click();
+    await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${label}`) }).click({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
   await expect(page.getByTestId('date-range')).toContainText(label);
 }
 
