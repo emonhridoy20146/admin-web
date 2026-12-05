@@ -194,9 +194,14 @@ function SidebarContent({ collapsed, mobile, onNavigate }: { collapsed: boolean;
   const activeSection = hit?.nav.section.id;
   const navRef = useRef<HTMLElement>(null);
   // the open page is always in view, also when it sits low in the menu (a Microfinance page)
+  // Only on a new page, and only the menu's own scroll: scrollIntoView would also scroll the page and its open popovers.
   useEffect(() => {
-    navRef.current?.querySelector('[aria-current=page]')?.scrollIntoView?.({ block: 'nearest' });
-  }, [pathname, activeSection]);
+    const nav = navRef.current;
+    const el = nav?.querySelector<HTMLElement>('[aria-current=page]');
+    if (!nav || !el) return;
+    const top = el.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+    if (top < 0 || top + el.offsetHeight > nav.clientHeight) nav.scrollTop += top - nav.clientHeight / 3;
+  }, [pathname]);
   const mfPage = pathname === '/mf' || pathname.startsWith('/mf/');
   const isActive = (r: NavRoute) => (r.path === '/' ? pathname === '/' : pathname === r.path || pathname.startsWith(r.path.replace(/\/$/, '') + '/'));
 
