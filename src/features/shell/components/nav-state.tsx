@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { sectionForPath, type NavRoute } from '@/shared/feature/registry';
 import { useGate } from '@/shared/feature/useGate';
+import { formatNumber } from '@/shared/lib/format';
 
 /**
  * FR-W-069 / FR-W-075: the last filters used on each page of a sidebar section, so going back to a page from its
@@ -43,13 +44,21 @@ export function useRememberFilters() {
  * FR-W-075 (ADR-W32): whether a sidebar section's submenu is folded. The user's choice (kept in the browser), except
  * that the section holding the open page is always unfolded so the open page is never hidden.
  */
-export function isFolded(sectionId: string, activeSectionId: string | undefined, closed: readonly string[]): boolean {
-  return sectionId !== activeSectionId && closed.includes(sectionId);
+export function isFolded(sectionId: string, activeSectionId: string | undefined, closed: readonly string[], opened: readonly string[] = [], foreign = false): boolean {
+  if (sectionId === activeSectionId) return false;
+  // the other business's sections (Howlader's on a Microfinance page, and the reverse) start folded so the open page is in view
+  return closed.includes(sectionId) || (foreign && !opened.includes(sectionId));
 }
 
-/** Folds or unfolds a section: the new list of folded section ids. */
-export function toggleFold(sectionId: string, closed: readonly string[]): string[] {
-  return closed.includes(sectionId) ? closed.filter((x) => x !== sectionId) : [...closed, sectionId];
+/** Whether a section belongs to the other business than the open page (Microfinance pages live under /mf). */
+export function isForeign(sectionId: string, pathname: string): boolean {
+  return sectionId.startsWith('mf-') !== (pathname === '/mf' || pathname.startsWith('/mf/'));
+}
+
+/** A heading click: the new folded and explicitly opened lists. */
+export function foldChange(sectionId: string, folded: boolean, closed: readonly string[], opened: readonly string[]): { navClosed: string[]; navOpen: string[] } {
+  const without = (l: readonly string[]) => l.filter((x) => x !== sectionId);
+  return folded ? { navClosed: without(closed), navOpen: [...without(opened), sectionId] } : { navClosed: [...without(closed), sectionId], navOpen: without(opened) };
 }
 
 /** Calls each route's badge hook in its own child (hooks cannot run in a loop of changing length) and adds them up. */
@@ -66,4 +75,9 @@ function BadgeProbe({ path, use, report }: { path: string; use: () => number | u
   const n = use() ?? 0;
   useEffect(() => report(path, n), [path, n, report]);
   return null;
+}
+
+/** A nav count: capped at 99+ so the pill keeps its size. */
+export function countLabel(n: number): string {
+  return n > 99 ? `${formatNumber(99)}+` : formatNumber(n);
 }

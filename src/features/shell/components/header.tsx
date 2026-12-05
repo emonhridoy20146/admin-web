@@ -1,4 +1,5 @@
 'use client';
+import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +26,10 @@ export function Header({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
   const { t } = useTranslation();
   const { t: ts } = useTranslation('shell');
   const canSync = useCan('erp.sync');
+  // Microfinance pages: no Howlader ERP chip, and a search hint that does not promise ERP customers or invoices
+  const pathname = usePathname();
+  const mfPage = pathname === '/mf' || pathname.startsWith('/mf/');
+  const hint = mfPage ? t('mf-session:searchHint') : t('search.placeholder');
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-1.5 border-b border-line bg-surface/90 px-2 backdrop-blur-md min-[400px]:px-3 sm:gap-3 lg:px-6 print:hidden">
       <Button variant="ghost" size="icon" className="md:hidden" onClick={onMenu} aria-label={ts('openMenu')}>
@@ -36,10 +41,10 @@ export function Header({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
         type="button"
         onClick={onSearch}
         className="ms-auto flex h-9 shrink-0 items-center gap-2 rounded-sm border border-line bg-surface-subtle px-3 text-sm text-fg-tertiary transition-colors hover:border-line-strong hover:text-fg-secondary max-sm:size-9 max-sm:justify-center max-sm:px-0 sm:ms-2 sm:w-[min(440px,40vw)] [@media(pointer:coarse)]:h-11 max-sm:[@media(pointer:coarse)]:w-11"
-        aria-label={t('search.placeholder')}
+        aria-label={hint}
       >
         <Search className="size-4 shrink-0" aria-hidden />
-        <span className="hidden flex-1 truncate text-start sm:inline">{t('search.placeholder')}</span>
+        <span className="hidden flex-1 truncate text-start sm:inline">{hint}</span>
         <span className="hidden gap-0.5 lg:flex">
           <Kbd>⌘</Kbd>
           <Kbd>K</Kbd>
@@ -47,7 +52,7 @@ export function Header({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
       </button>
       <div className="flex shrink-0 items-center gap-0.5 sm:ms-auto sm:gap-1">
         {/* FR-W-077: with erp.sync the freshness chip (status, webhook, sync buttons); without it the read-only ERP dot */}
-        {canSync ? <ErpFreshnessChip /> : <ErpIndicator />}
+        {mfPage ? null : canSync ? <ErpFreshnessChip /> : <ErpIndicator />}
         <HeaderBells />
         <UserMenu />
       </div>
