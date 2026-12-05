@@ -9,12 +9,12 @@ const all: Gate = { can: () => true, flag: () => true };
 describe('panel navigation', () => {
   it('has the 9 sidebar sections in order for a super admin with every module on', () => {
     const ids = navEntries(all).map((e) => (e.kind === 'section' ? e.nav.section.id : e.route.path));
-    expect(ids).toEqual(['/', 'inbox', 'customers', 'collections', 'field', 'staff', 'reports', 'microfinance', 'admin']);
+    expect(ids).toEqual(['/', 'inbox', 'customers', 'collections', 'field', 'staff', 'reports', 'mf-home', 'mf-members', 'mf-collection', 'mf-people', 'mf-reports', 'mf-admin', 'admin']);
   });
 
   it('gives every section but Reports more than one page, so they show as submenus; Reports stays a plain item', () => {
     const multi = navEntries(all).flatMap((e) => (e.kind === 'section' && e.nav.tabs.length > 1 ? [e.nav.section.id] : []));
-    expect(multi).toEqual(['inbox', 'customers', 'collections', 'field', 'staff', 'microfinance', 'admin']);
+    expect(multi).toEqual(['inbox', 'customers', 'collections', 'field', 'staff', 'mf-home', 'mf-members', 'mf-collection', 'mf-people', 'mf-admin', 'admin']);
   });
 
   it('places every nav page in a section except the overview', () => {
