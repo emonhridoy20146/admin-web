@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — new customer form without a branch (FR-MF-040)
+- The branch select now takes the first branch when the list arrives after the form opens (it showed one but sent none), and with no branch at all the form says so, links to Microfinance → Branches and keeps the button off. With field-api 1.70+ a super admin and an area manager get every branch in their list.
+
 ### Added — staff live map and customer map in Microfinance (FR-MF-165, FR-MF-043)
 - Microfinance → Live duty now shows the on-duty staff on a map above the list. New Microfinance → Customer map (`/mf/customers/map`, `mf.customer.view`) shows every member with a pin, coloured by pay state with a legend; a tap opens the member. Attendance and leave pages show the staff name and code, not the id.
 
