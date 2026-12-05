@@ -101,6 +101,8 @@ export const SECTIONS: SectionDef[] = [
       { key: 'erp.hrCacheMin', type: 'int', min: 1, max: 1440, unit: 'min' },
     ],
   },
+  // Ashar Alo (microfinance) master switch gate: `module.microfinance` stays locked until this is on (field-api FR-MF-001).
+  { id: 'microfinance', fields: [{ key: 'microfinance.legalApproved', type: 'bool' }] },
   { id: 'tags', fields: [{ key: 'tags.requireApproval', type: 'bool', branch: true }] },
   { id: 'promises', fields: [{ key: 'promises.graceDays', type: 'int', min: 0, max: 14, unit: 'days', branch: true }] },
   {
