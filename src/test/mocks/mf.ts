@@ -141,7 +141,51 @@ const PLACES: Record<string, unknown>[] = [
   { id: 'hw:2', name: 'বাউফল বাস স্ট্যান্ড', icon: 'bus_stop', source: 'howlader', location: { lat: 22.3655, lng: 90.441 }, version: 1 },
 ];
 
+// ---- notices (FR-MF-185/186): the sent list with sender, priority, expiry, audience and read counts ------------------
+interface MockNotice { id: string; title: { bn: string; en: string }; body: { bn: string; en: string }; branchIds: string[]; roles: string[]; userIds: string[]; requireAck: boolean; priority: 'normal' | 'important' | 'urgent'; expiresAt: string | null; createdBy: { id: string; name: { bn: string; en: string } }; createdAt: string; recipientIds: string[]; acks: Record<string, string> }
+const recipientsFor = (branchIds: string[], roles: string[], userIds: string[]) =>
+  USERS.filter((u) => u.active && (userIds.length ? userIds.includes(u.id) : (!branchIds.length || u.branchIds.some((b) => branchIds.includes(b))) && (!roles.length || roles.includes(u.role))));
+const NOTICES: MockNotice[] = [];
+const seedNotice = (minutesAgo: number, by: (typeof OFFICE)[number], o: { title: [string, string]; body: [string, string]; branchIds?: string[]; roles?: string[]; userIds?: string[]; requireAck?: boolean; priority?: MockNotice['priority']; expireInDays?: number; read: number }) => {
+  const recipients = recipientsFor(o.branchIds ?? [], o.roles ?? [], o.userIds ?? []);
+  const at = Date.now() - minutesAgo * 60_000;
+  NOTICES.push({
+    id: `n-${NOTICES.length + 1}`, title: { bn: o.title[0], en: o.title[1] }, body: { bn: o.body[0], en: o.body[1] }, branchIds: o.branchIds ?? [], roles: o.roles ?? [], userIds: o.userIds ?? [], requireAck: !!o.requireAck, priority: o.priority ?? 'normal',
+    expiresAt: o.expireInDays == null ? null : new Date(at + o.expireInDays * 86400_000).toISOString(), createdBy: { id: by.id, name: by.name }, createdAt: new Date(at).toISOString(), recipientIds: recipients.map((u) => u.id),
+    acks: Object.fromEntries(recipients.slice(0, o.read).map((u, i) => [u.id, new Date(at + (i + 2) * 17 * 60_000).toISOString()])),
+  });
+};
+seedNotice(25, OFFICE[2]!, { title: ['আজ বিকেলে জরুরি সভা', 'Urgent meeting this afternoon'], body: ['আজ বিকাল ৪টায় গলাচিপা শাখায় সব কর্মী উপস্থিত থাকবেন। আদায়ের হিসাব সঙ্গে আনুন।', 'All staff to be at the Galachipa branch at 4 pm today. Bring your collection sheets.'], branchIds: ['b1'], requireAck: true, priority: 'urgent', expireInDays: 1, read: 1 });
+seedNotice(190, OFFICE[1]!, { title: ['সাপ্তাহিক আদায়ের লক্ষ্য', 'Weekly collection target'], body: ['এই সপ্তাহে প্রত্যেক কর্মী কমপক্ষে ৯০% কিস্তি আদায়ের চেষ্টা করুন। পিছিয়ে থাকা সদস্যদের আগে দেখা করুন।', 'Aim to collect at least 90% of due instalments this week. Visit lagging members first.'], requireAck: true, priority: 'important', expireInDays: 6, read: 5 });
+seedNotice(60 * 30, OFFICE[0]!, { title: ['বিকাশ ও নগদে আদায়ের নিয়ম', 'Rules for bKash and Nagad collections'], body: ['মোবাইল ব্যাংকিংয়ে আদায় হলে ট্রানজেকশন নম্বর রসিদে লিখুন। নম্বর ছাড়া আদায় গ্রহণ করা হবে না।', 'Write the transaction number on the receipt for mobile-banking payments. Collections without it will not be accepted.'], roles: ['mf_field_staff'], requireAck: true, priority: 'important', read: 8 });
+seedNotice(60 * 52, OFFICE[1]!, { title: ['ঈদের ছুটির সূচি', 'Eid holiday schedule'], body: ['ঈদ উপলক্ষে ২৮ থেকে ৩০ তারিখ পর্যন্ত সব শাখা বন্ধ থাকবে। ছুটির আগে সব আদায় জমা দিন।', 'All branches are closed from the 28th to the 30th for Eid. Deposit every collection before the break.'], priority: 'normal', read: 7 });
+seedNotice(60 * 80, OFFICE[2]!, { title: ['নতুন ফোন অ্যাপ আপডেট', 'New phone app update'], body: ['প্লে স্টোর থেকে অ্যাপের নতুন সংস্করণ নামিয়ে নিন। পুরোনো সংস্করণ সোমবার থেকে বন্ধ হবে।', 'Install the new app version from the store. The old version stops working on Monday.'], branchIds: ['b1', 'b2'], roles: ['mf_field_staff'], priority: 'normal', read: 3 });
+seedNotice(60 * 24 * 6, OFFICE[0]!, { title: ['দুমকি শাখার ব্যবস্থাপকদের বৈঠক', 'Dumki branch managers meeting'], body: ['দুমকি শাখার ব্যবস্থাপক ও এলাকা ব্যবস্থাপক বৈঠকে আসুন।', 'Dumki branch manager and area manager to attend the meeting.'], branchIds: ['b2'], roles: ['mf_branch_manager', 'mf_area_manager'], priority: 'important', expireInDays: 2, read: 1 });
+seedNotice(60 * 24 * 9, OFFICE[1]!, { title: ['তিনজন কর্মীর প্রশিক্ষণ', 'Training for three staff'], body: ['রহিম, সালমা ও জামালকে সোমবার সকাল ১০টায় প্রশিক্ষণে আসতে বলা হলো।', 'Rahim, Salma and Jamal are asked to attend training on Monday at 10 am.'], userIds: ['u-fs-1', 'u-fs-2', 'u-fs-3'], requireAck: true, priority: 'normal', read: 3 });
+seedNotice(60 * 24 * 21, OFFICE[0]!, { title: ['গত মাসের সেরা আদায়কারী', 'Top collectors of last month'], body: ['গত মাসে সবচেয়ে বেশি আদায়কারী কর্মীদের অভিনন্দন।', 'Congratulations to last month’s top collectors.'], priority: 'normal', read: 11 });
+const mockNoticeDto = (n: MockNotice) => ({ id: n.id, title: n.title, body: n.body, branchIds: n.branchIds, roles: n.roles, userIds: n.userIds, requireAck: n.requireAck, priority: n.priority, expiresAt: n.expiresAt, createdBy: n.createdBy, createdAt: n.createdAt, acked: false, recipientCount: n.recipientIds.length, ackCount: Object.keys(n.acks).length });
+const noticeHandlers = [
+  http.get(`${BASE}/notices`, async () => { await delay(120); return HttpResponse.json({ items: NOTICES.slice().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).map(mockNoticeDto) }); }),
+  http.post(`${BASE}/notices`, async ({ request }) => {
+    const b = (await request.json()) as { title?: { bn?: string; en?: string }; body?: { bn?: string; en?: string }; branchIds?: string[]; roles?: string[]; userIds?: string[]; requireAck?: boolean; priority?: MockNotice['priority']; expiresAt?: string | null };
+    if (!b.title?.bn?.trim() || !b.body?.bn?.trim()) return problem(400, 'VALIDATION_FAILED', 'Bangla title and body are required');
+    const recipients = recipientsFor(b.branchIds ?? [], b.roles ?? [], b.userIds ?? []);
+    if (!recipients.length) return problem(422, 'BUSINESS_RULE', 'Nobody would receive this notice');
+    await delay(300);
+    const n: MockNotice = { id: `n-${NOTICES.length + 1}`, title: { bn: b.title.bn.trim(), en: b.title.en?.trim() || b.title.bn.trim() }, body: { bn: b.body.bn.trim(), en: b.body.en?.trim() || b.body.bn.trim() }, branchIds: b.branchIds ?? [], roles: b.roles ?? [], userIds: b.userIds ?? [], requireAck: !!b.requireAck, priority: b.priority ?? 'normal', expiresAt: b.expiresAt ?? null, createdBy: { id: ME.id, name: ME.name }, createdAt: new Date().toISOString(), recipientIds: recipients.map((u) => u.id), acks: {} };
+    NOTICES.push(n);
+    return HttpResponse.json(mockNoticeDto(n), { status: 201 });
+  }),
+  http.get(`${BASE}/notices/:id/recipients`, ({ params }) => {
+    const n = NOTICES.find((x) => x.id === params.id);
+    if (!n) return problem(404, 'NOT_FOUND', 'Notice not found');
+    const items = n.recipientIds.map((id) => { const u = USERS.find((x) => x.id === id)!; return { userId: id, name: u.name, employeeCode: u.employeeCode, role: u.role, branchIds: u.branchIds, acked: !!n.acks[id], ...(n.acks[id] ? { ackedAt: n.acks[id] } : {}) }; });
+    return HttpResponse.json({ items });
+  }),
+];
+
 export const mfHandlers = [
+  ...noticeHandlers,
   http.get(`${BASE}/location/latest`, () => HttpResponse.json({ items: ON_DUTY })),
   http.get(`${BASE}/location/history`, ({ request }) => HttpResponse.json(dayTrack(new URL(request.url).searchParams.get('userId') ?? ''))),
   http.get(`${BASE}/location/route`, ({ request }) => HttpResponse.json({ ...dayTrack(new URL(request.url).searchParams.get('userId') ?? ''), points: dayTrack('').track })),

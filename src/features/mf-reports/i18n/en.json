@@ -36,20 +36,139 @@
   },
   "notices": {
     "title": "Notices",
-    "subtitle": "Send a notice to your branch staff",
-    "titleField": "Title",
-    "bodyField": "Message",
-    "requireAck": "Ask staff to acknowledge",
-    "send": "Send to staff",
-    "confirm": "Send this notice to all staff of your branches?",
-    "ack": "Acknowledge",
-    "empty": "No notices yet.",
-    "whoRead": "Who has read",
-    "acked": "Acknowledged",
-    "notAcked": "Not yet",
-    "sent": "Notice sent",
-    "confirmTitle": "Send this notice?",
-    "cancel": "Cancel"
+    "subtitle": "Messages sent to field staff phones, and who has read them",
+    "new": "New notice",
+    "search": "Search title, message or sender",
+    "allPriorities": "All priorities",
+    "allAudiences": "All audiences",
+    "clear": "Clear filters",
+    "empty": "No notices sent yet",
+    "emptyBody": "Send the first notice to reach your staff on their phones.",
+    "emptyFiltered": "No notice matches these filters",
+    "emptyFilteredBody": "Change or clear the filters to see more.",
+    "col": {
+      "title": "Notice",
+      "priority": "Priority",
+      "audience": "Sent to",
+      "at": "Sent",
+      "read": "Delivered and read",
+      "status": "Status"
+    },
+    "stat": {
+      "sent": "Notices",
+      "waiting": "Waiting for reads",
+      "urgent": "Urgent, active",
+      "share": "Read rate"
+    },
+    "priority": {
+      "normal": "Normal",
+      "important": "Important",
+      "urgent": "Urgent"
+    },
+    "priorityHelp": {
+      "normal": "For information",
+      "important": "Staff should read it today",
+      "urgent": "Needs action now"
+    },
+    "state": {
+      "waiting": "Waiting for reads",
+      "allRead": "Everyone read",
+      "active": "Active",
+      "expired": "Expired"
+    },
+    "mode": {
+      "all": "All staff",
+      "branch": "By branch",
+      "role": "By role",
+      "staff": "Specific staff"
+    },
+    "modeHelp": {
+      "all": "Everyone with an active account",
+      "branch": "Staff of the branches you tick",
+      "role": "Everyone with the roles you tick",
+      "staff": "Pick people one by one"
+    },
+    "aud": {
+      "all": "All staff",
+      "branch": "Branch: {{names}}",
+      "role": "Role: {{names}}",
+      "staff": "{{n}} chosen staff",
+      "more": "+{{n}} more",
+      "none": "Nothing chosen yet"
+    },
+    "role": {
+      "mf_field_staff": "Field staff",
+      "mf_branch_manager": "Branch manager",
+      "mf_area_manager": "Area manager",
+      "mf_viewer": "Viewer",
+      "mf_super_admin": "Super admin"
+    },
+    "readOf": "{{read}} of {{total}} read",
+    "mustRead": "Must confirm",
+    "message": "Message",
+    "expiry": "Expires",
+    "noExpiry": "Does not expire",
+    "sentBy": "{{name}} · {{at}}",
+    "unknownSender": "Office",
+    "lang": {
+      "bn": "Bangla",
+      "en": "English"
+    },
+    "recipients": {
+      "title": "Who got it",
+      "show": "Show",
+      "unread": "Not read",
+      "read": "Read",
+      "all": "All",
+      "none": "Nobody here.",
+      "noneUnread": "Everyone has read it.",
+      "readAt": "Read {{at}}",
+      "readNoTime": "Read",
+      "notRead": "Not read"
+    },
+    "compose": {
+      "title": "New notice",
+      "desc": "Write it once; it appears on the phones of everyone you choose.",
+      "next": "Review and send",
+      "titleBn": "Title (Bangla)",
+      "bodyBn": "Message (Bangla)",
+      "englishToggle": "Add an English version (optional)",
+      "titleEn": "Title (English)",
+      "bodyEn": "Message (English)",
+      "enHelp": "Staff whose phone is set to English see this.",
+      "priority": "Priority",
+      "audience": "Who should get it",
+      "findStaff": "Search staff by name or code",
+      "noMatch": "No staff match.",
+      "willReceive": "{{n}} staff will receive it",
+      "nobody": "Nobody would receive it",
+      "requireAck": "Ask staff to confirm they read it",
+      "requireAckHelp": "It stays marked as must-read until each person taps Read.",
+      "expiresOn": "Expires on (optional)",
+      "expiresHelp": "After this day it disappears from phones.",
+      "preview": "On the phone",
+      "previewHelp": "How the staff will see it.",
+      "previewTitle": "Title",
+      "previewBody": "Your message appears here.",
+      "previewExpires": "Until {{on}}",
+      "previewAck": "I have read it",
+      "appName": "Ashar Alo"
+    },
+    "confirm": {
+      "title": "Send to {{n}} staff?",
+      "desc": "Check what will be sent. A sent notice cannot be taken back.",
+      "back": "Back to edit",
+      "send": "Send to {{n}} staff",
+      "mustRead": "It stays marked as must-read until each person confirms.",
+      "info": "It is for information; nobody has to confirm."
+    },
+    "sent": "Notice sent to {{n}} staff",
+    "err": {
+      "required": "This is required",
+      "nobody": "Choose at least one person to send it to",
+      "past": "Pick today or a later day"
+    },
+    "byName": "by {{name}}"
   },
   "inbox": {
     "title": "Inbox",
