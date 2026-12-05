@@ -61,6 +61,10 @@
     "branches": {
       "title": "Branch map points",
       "desc": "The ERP keeps no coordinates for branches. Set each branch's point here: maps open there and the data-quality check measures customers' distance from it."
+    },
+    "microfinance": {
+      "title": "Microfinance (Ashar Alo)",
+      "desc": "The legal (MRA) approval gate. The Microfinance module cannot be switched on until this is on."
     }
   },
   "fields": {
@@ -239,6 +243,10 @@
     "erp.hrCacheMin": {
       "label": "Keep ERP HR answers for",
       "help": "How long an ERP attendance, salary or target answer is reused before the ERP is asked again. 1 to 1440 minutes; default 10."
+    },
+    "microfinance.legalApproved": {
+      "label": "Legal approval received",
+      "help": "Turn on only after the MRA / legal approval for the cooperative is in hand. It unlocks the Microfinance module flag."
     }
   },
   "units": {

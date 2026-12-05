@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — "Microfinance (Ashar Alo)" setting (FR-MF-001)
+- Settings → Microfinance: a switch for `microfinance.legalApproved`. Until it is on, the `module.microfinance` flag stays locked ("Requires legal approval"), and the setting could not be changed from admin-web before. Edited with the Howlader super admin login (`settings.manage`).
+
 ### Added — edit a field-added phone number; contract 1.70.0 (FR-CUS-016, owner request 2026-12-05)
 - Customer page / drawer → phone numbers: a pencil on each "added" number (`customer.phone.manage`) opens a prefilled form with the same checks as adding; it calls `PATCH /customers/{id}/phones/{number}` with one Idempotency key made per form. Typing the same number again just closes it. ERP numbers have no pencil. The pinned contract is refreshed to field-api 1.70.0. Not yet: an e2e journey step for the edit (unit and component tests only).
 ### Added — new loan for an existing member (FR-MF-040)
