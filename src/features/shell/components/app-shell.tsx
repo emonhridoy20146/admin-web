@@ -266,7 +266,15 @@ function NavSectionItem({
   const headingShown = wide ? (mobile ? '' : 'hidden lg:flex') : 'hidden';
   const hideWhenFolded = folded && wide ? (mobile ? 'hidden' : 'lg:hidden') : '';
   return (
-    <li data-section={section.id} className={cn(!wide && 'mt-1 border-t border-line/70 pt-1', !mobile && wide && 'max-lg:mt-1 max-lg:border-t max-lg:border-line/70 max-lg:pt-1')}>
+    <li
+      data-section={section.id}
+      className={cn(
+        !wide && 'mt-1 border-t border-line/70 pt-1',
+        !mobile && wide && 'max-lg:mt-1 max-lg:border-t max-lg:border-line/70 max-lg:pt-1',
+        // Ashar Alo is the other business: its whole section, folded or open, sits on a tinted panel so it is not read as Howlader's.
+        section.id === 'microfinance' && 'my-1 rounded-md bg-info-bg/70 ring-1 ring-info/20 ring-inset',
+      )}
+    >
       {probes}
       <button
         type="button"
