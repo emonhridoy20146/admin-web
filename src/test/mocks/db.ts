@@ -512,11 +512,11 @@ const FLAG_DEFS: [string, string, boolean][] = [
   ['module.stops', 'Stop and visit suggestions', false], ['module.reports', 'Reports and exports', true],
   ['module.notifications', 'Push notifications and broadcasts', true], ['module.devices', 'Device binding and approvals', true],
   ['module.search', 'Global search', true], ['module.cowork', 'Co-work: staff working together', true], ['module.targets', 'Daily targets per staff', true], ['module.tasks', 'Admin tasks for staff', true], ['module.places', 'Map places (text markers on the map)', true], ['module.activity', 'Staff activity feed', true], ['module.prospects', 'Possible customers (1.45.0)', true], ['module.requests', 'Requests from staff (1.48.0; off by default on the server)', true], ['module.sync', 'Offline sync endpoints', true],
-  ['module.sms', 'SMS receipts to customers (OD-06, proposed)', false], ['module.microfinance', 'Ashar Alo microfinance (a separate business)', true],
+  ['module.sms', 'SMS receipts to customers (OD-06, proposed)', false], ['module.microfinance', 'RESERVED — blocked until legal review', false],
 ];
 export const flags: S['FeatureFlag'][] = FLAG_DEFS.map(([key, description, on]) => ({
   key, defaultEnabled: on, branchOverrides: key === 'module.location' ? [{ branchId: branches[2]!.id!, enabled: false }] : [],
-  description, owner: key === 'module.microfinance' ? 'Legal' : 'Ops', reviewBy: '2027-03-31',
+  description, owner: key === 'module.microfinance' ? 'Legal' : 'Ops', reviewBy: '2027-03-31', lockedReason: key === 'module.microfinance' ? 'Reserved until MF-001 legal review is complete' : undefined,
 }));
 
 // ---------- permissions / overrides ----------

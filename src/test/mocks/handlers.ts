@@ -68,6 +68,8 @@ function flagsFor(u: db.MockUser): Record<string, boolean> {
     const ov = f.branchOverrides?.find((o) => u.branchIds?.includes(o.branchId!) && u.role !== 'super_admin');
     out[f.key!] = ov ? !!ov.enabled : !!f.defaultEnabled;
   }
+  // e2e of the Microfinance pages: the master flag is off in the shared mock (Howlader journeys must not see the MF block).
+  if (typeof localStorage !== 'undefined' && localStorage.getItem('fos-mock-mf') === '1') out['module.microfinance'] = true;
   return out;
 }
 type Ctx = { user: db.MockUser };

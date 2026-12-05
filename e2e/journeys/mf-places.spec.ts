@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { login } from '../fixtures';
+import { enableMf, login } from '../fixtures';
 import placesBn from '../../src/features/mf-places/i18n/bn.json' with { type: 'json' };
 
 /** Ashar Alo places (FR-MF-043): the list shows the office's own and Howlader's (read only); a new place can be added with the map picker. */
 test('Microfinance places: list, add a place, toast; the member map and live map offer the places layer', async ({ page }) => {
+  await enableMf(page);
   await login(page);
   await page.goto('/mf/places/');
   await expect(page.getByRole('heading', { level: 1, name: placesBn.title })).toBeVisible();
@@ -19,6 +20,7 @@ test('Microfinance places: list, add a place, toast; the member map and live map
 });
 
 test('Microfinance member map shows pins and a places switch', async ({ page }) => {
+  await enableMf(page);
   await login(page);
   await page.goto('/mf/customers/map/');
   await expect(page.getByRole('checkbox', { name: 'প্লেস দেখান' })).toBeChecked();
