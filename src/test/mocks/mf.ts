@@ -112,7 +112,14 @@ const dayTrack = (id: string) => {
   const u = ON_DUTY.find((x) => x.userId === id) ?? ON_DUTY[0]!;
   const pts = Array.from({ length: 40 }, (_, k) => ({ t: new Date(new Date(`${today}T03:00:00Z`).getTime() + k * 12 * 60_000).toISOString(), lat: u.lat - 0.012 + Math.sin(k / 5) * 0.006 + k * 0.0006, lng: u.lng - 0.01 + Math.cos(k / 6) * 0.005 + k * 0.0005 }));
   const stops = [5, 14, 23, 31].map((k, n) => ({ start: pts[k]!.t, end: new Date(new Date(pts[k]!.t).getTime() + (12 + n * 6) * 60_000).toISOString(), dwellMin: 12 + n * 6, lat: pts[k]!.lat, lng: pts[k]!.lng, customerId: n % 3 === 2 ? null : CUSTOMERS[n]!.id, customerName: n % 3 === 2 ? null : CUSTOMERS[n]!.name.bn, distanceToPinM: n % 3 === 2 ? null : 14 + n * 9 }));
-  return { userId: u.userId, date: today, track: pts, stops, gaps: [{ from: pts[18]!.t, to: pts[20]!.t, minutes: 24 }], summary: { distanceKm: 11.4, movingMin: 214, stoppedMin: 78, stopsCount: 4, customerStops: 3, gapsMin: 24, mockPoints: 0 } };
+  const gap = { from: pts[18]!.t, to: pts[20]!.t, minutes: 24 };
+  const segments = [{ from: pts[0]!.t, to: pts[18]!.t, kind: 'moving' }, { from: pts[18]!.t, to: pts[20]!.t, kind: 'gap' }, { from: pts[20]!.t, to: pts[39]!.t, kind: 'moving' }];
+  const events = [
+    { kind: 'visit', at: pts[5]!.t, summary: { bn: `ভিজিট: ${CUSTOMERS[0]!.name.bn}`, en: 'Visit' }, data: { customerId: CUSTOMERS[0]!.id, lat: pts[5]!.lat, lng: pts[5]!.lng } },
+    { kind: 'collection', at: pts[6]!.t, summary: { bn: `আদায়: ${CUSTOMERS[0]!.name.bn}`, en: 'Collection' }, data: { customerId: CUSTOMERS[0]!.id, lat: pts[6]!.lat, lng: pts[6]!.lng, amountPoisha: 150000, method: 'cash', receiptNo: 'GLC-20261205-0001' } },
+    { kind: 'collection', at: pts[15]!.t, summary: { bn: `আদায়: ${CUSTOMERS[1]!.name.bn}`, en: 'Collection' }, data: { customerId: CUSTOMERS[1]!.id, lat: pts[15]!.lat, lng: pts[15]!.lng, amountPoisha: 200000, method: 'bkash', receiptNo: 'DMK-20261205-0002' } },
+  ];
+  return { userId: u.userId, date: today, track: pts, stops, segments, events, gaps: [gap], summary: { distanceKm: 11.4, movingMin: 214, stoppedMin: 78, stopsCount: 4, customerStops: 3, gapsMin: 24, mockPoints: 0 } };
 };
 
 const PERMS = ['mf.place.view', 'mf.place.create', 'mf.place.manage', 'mf.user.view', 'mf.user.manage', 'mf.rbac.view', 'mf.rbac.manage', 'mf.branch.view', 'mf.branch.manage', 'mf.settings.manage', 'mf.flag.manage', 'mf.device.manage', 'mf.customer.view', 'mf.customer.create', 'mf.customer.edit', 'mf.customer.nid.view', 'mf.customer.phone.manage', 'mf.customer.export', 'mf.loan.view', 'mf.loan.manage', 'mf.loan.adjust', 'mf.pin.approve', 'mf.collection.view', 'mf.collection.void', 'mf.collection.resolve', 'mf.visit.view', 'mf.note.view', 'mf.promise.view', 'mf.attendance.view', 'mf.attendance.manage', 'mf.location.view', 'mf.location.history.view', 'mf.report.view', 'mf.report.export', 'mf.inbox.view', 'mf.notice.broadcast', 'mf.audit.view', 'mf.cash.view'];

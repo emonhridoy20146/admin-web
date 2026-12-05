@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance live board and route history are the Howlader pages on Microfinance data (FR-MF-170, FR-MF-171)
+- Microfinance → Field staff → Live duty: the same board as Howlader (freshness filters, battery, break, mock GPS, GPS-off state, visits and money of the day, the day's silent gaps, a link to the route), the places layer and the branch pins. New Microfinance → Field staff → Route history (`/mf/routes`, `mf.location.history.view`): distance, moving and stopped time, where they stopped (with the member there), the time bar, visits and collections of the day on the map. Uses field-api 1.72.0 (`/mf/location/latest` board fields, `/mf/location/history`).
+- Test: `e2e/journeys/mf-location.spec.ts`; both pages are in the accessibility check.
+
 ### Added — Microfinance places and a places layer on the maps (contract 1.71.0, FR-MF-043)
 - Microfinance → Members & loans → Places (`/mf/places`, `mf.place.view`): list and map of shops, markets, mosques, schools, banks and other landmarks. Anyone with `mf.place.create` adds a place with the map picker and edits their own; `mf.place.manage` moves or removes any. The places Howlader staff set show too ("From Howlader"), read only. The member map and the live staff map have a "Show places" switch (places appear when zoomed in).
 - Test: `e2e/journeys/mf-places.spec.ts`; the new pages are in the accessibility check. The mock API has Microfinance data (`src/test/mocks/mf.ts`), so every Microfinance page can be opened in the browser without a server.

@@ -51,6 +51,8 @@ export interface MfDayHistory {
   track: { t: string; lat: number; lng: number }[];
   stops: { start: string; end: string; dwellMin: number; lat: number; lng: number; customerId: string | null; customerName: string | null; distanceToPinM: number | null }[];
   gaps: { from: string; to: string; minutes: number }[];
+  segments: { from: string; to: string; kind: 'moving' | 'gap' }[];
+  events: { kind: 'visit' | 'collection'; at: string; summary: { bn?: string; en?: string }; data: Record<string, unknown> }[];
   summary: { distanceKm: number; movingMin: number; stoppedMin: number; stopsCount: number; customerStops: number; gapsMin: number; mockPoints: number };
 }
 
