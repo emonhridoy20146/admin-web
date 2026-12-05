@@ -53,5 +53,98 @@
     "apply_anyway": "Apply anyway",
     "refund": "Refund",
     "void": "Void"
+  },
+  "cq": {
+    "summary": "Conflict summary",
+    "totalN": "{{n}} open conflicts",
+    "search": "Member name, receipt no., staff",
+    "recordedRange": "Collected on",
+    "sort": "Sort",
+    "sorts": {
+      "recordedAt": "Oldest first",
+      "-recordedAt": "Newest first",
+      "amountPoisha": "Smallest amount first",
+      "-amountPoisha": "Largest amount first"
+    },
+    "clearFilters": "Clear filters",
+    "reasonGroup": "Reason",
+    "allReasons": "All reasons",
+    "emptyFiltered": "No conflict matches these filters",
+    "emptyFilteredBody": "Remove a filter and look again.",
+    "emptyBody": "Every field collection has been counted.",
+    "cols": {
+      "member": "Member",
+      "receipt": "Receipt",
+      "staff": "Staff",
+      "amount": "Amount",
+      "reason": "Reason",
+      "recorded": "Collected"
+    },
+    "kpi": {
+      "open": "Open conflicts",
+      "openHint": "Not counted until resolved",
+      "stuck": "Money held back",
+      "stuckHint": "Not applied to any loan",
+      "oldest": "Oldest waiting"
+    },
+    "rowMenu": "{{no}}: more actions",
+    "resolve": "Resolve",
+    "copyReceipt": "Copy receipt no.",
+    "copied": "Receipt no. copied",
+    "receipt": "Receipt",
+    "loan": "Loan",
+    "noLoan": "No loan",
+    "branch": "Branch",
+    "method": "Method",
+    "location": "Location",
+    "hasGeo": "Yes",
+    "payer": "Paid by",
+    "note": "Note",
+    "methods": {
+      "cash": "Cash",
+      "bkash": "bKash",
+      "nagad": "Nagad",
+      "rocket": "Rocket",
+      "bank_transfer": "Bank"
+    },
+    "whyTitle": "Why it is held",
+    "notCounted": "The staff member gave the receipt on the phone, but this money has not reduced any loan yet.",
+    "why": {
+      "LOAN_CLOSED": "The loan it was collected on has been closed.",
+      "LOAN_NOT_FOUND": "The loan it was written against could not be found.",
+      "CUSTOMER_CLOSED": "The member's account has been closed.",
+      "NOT_IN_SCOPE_AT_RECORD_TIME": "At the time of collection the member was outside this staff member's branch.",
+      "none": "The collection could not be settled automatically.",
+      "noOtherLoan": "This member has no other active loan.",
+      "noLoan": "The loan it was collected on no longer exists."
+    },
+    "resolveTitle": "What to do",
+    "recommended": "Suggested",
+    "action": {
+      "apply_to_loan": "Apply to another loan",
+      "apply_anyway": "Apply to this loan",
+      "refund": "Refund",
+      "void": "Void collection"
+    },
+    "help": {
+      "apply_to_loan": "Reduces what the member owes on another active loan.",
+      "apply_anyway": "Adds the money to the loan it was written against.",
+      "refund": "The money went back to the member; a proof photo is needed.",
+      "void": "For a wrong collection; the receipt is voided and no loan gets the money."
+    },
+    "effect": {
+      "apply_anyway": "The money is added to the loan's payments and the balance falls.",
+      "void": "The receipt is voided. This cannot be undone."
+    },
+    "pickLoan": "Which loan",
+    "proof": "Proof photo of the refund",
+    "proofHelp": "A photo of the refund or its slip",
+    "proofFailed": "The photo did not upload, try again",
+    "done": {
+      "apply_to_loan": "Applied to the other loan",
+      "apply_anyway": "Applied to the loan",
+      "refund": "Recorded as refunded",
+      "void": "Collection voided"
+    }
   }
 }

@@ -3,6 +3,7 @@
  * and checked without a server. Fictional people, phones and amounts only. Shapes follow field-api `/api/v1/mf/*`.
  */
 import { http, HttpResponse, delay } from 'msw';
+import { extraLoans, mfListsHandlers } from './mf-lists';
 
 const BASE = '/api/v1/mf';
 const problem = (status: number, code: string, title: string) => HttpResponse.json({ code, status, title }, { status });
@@ -17,8 +18,8 @@ const BN_FIRST: [string, string][] = [['রহিম', 'Rahim'], ['করিম'
 const BN_LAST: [string, string][] = [['হাওলাদার', 'Howlader'], ['মিয়া', 'Mia'], ['বেগম', 'Begum'], ['খান', 'Khan'], ['শেখ', 'Sheikh'], ['আকন', 'Akon'], ['মৃধা', 'Mridha'], ['সিকদার', 'Sikder']];
 const VILLAGES = ['চরকাজল', 'বাউফল', 'গলাচিপা সদর', 'দশমিনা', 'কালাইয়া', 'মির্জাগঞ্জ'];
 const PAY = ['onTrack', 'onTrack', 'onTrack', 'dueToday', 'missedOne', 'missedMany', 'bad', 'paidOff'] as const;
-const today = new Date().toISOString().slice(0, 10);
-const addDays = (d: string, n: number) => new Date(new Date(`${d}T00:00:00Z`).getTime() + n * 86400_000).toISOString().slice(0, 10);
+export const today = new Date().toISOString().slice(0, 10);
+export const addDays = (d: string, n: number) => new Date(new Date(`${d}T00:00:00Z`).getTime() + n * 86400_000).toISOString().slice(0, 10);
 
 export const BRANCHES = [
   { id: 'b1', code: 'GLC', name: { bn: 'গলাচিপা শাখা', en: 'Galachipa' }, address: 'গলাচিপা সদর, পটুয়াখালী', phone: '+8801700000201', district: 'পটুয়াখালী', upazila: 'গলাচিপা', location: { lat: 22.1612, lng: 90.4231 }, weeklyOffDays: ['fri'], active: true, codeLocked: true, version: 1 },
@@ -27,7 +28,7 @@ export const BRANCHES = [
 ];
 const ref = (b: (typeof BRANCHES)[number]) => ({ id: b.id, code: b.code, name: b.name });
 
-const STAFF = Array.from({ length: 9 }, (_, i) => {
+export const STAFF = Array.from({ length: 9 }, (_, i) => {
   const f = BN_FIRST[(i * 3) % BN_FIRST.length]!;
   const l = BN_LAST[i % BN_LAST.length]!;
   const b = BRANCHES[i % 3]!;
@@ -67,18 +68,24 @@ const listItem = (c: Cust) => ({
   promiseCycle: { state: c.payState === 'missedMany' ? 'open' : 'none' }, activity: { visitedToday: false, paidThisMonthPoisha: Math.round(c.loanTotal * 0.05) },
   assignee: userRef(c.assignee), updatedAt: new Date().toISOString(),
 });
-const loanOf = (c: Cust) => ({
-  id: `l-${c.id}`, loanNo: `LN-${c.code}`, customerId: c.id, branchId: c.branch.id, openingReceivablePoisha: c.loanTotal, receivableAsOf: addDays(today, -120), principalPoisha: Math.round(c.loanTotal * 0.85), takenOn: addDays(today, -120), maturityDate: addDays(today, 150),
-  plan: { instalmentAmountPoisha: Math.round(c.loanTotal / 30), frequency: 'weekly', firstDueDate: addDays(today, -113) }, adjustmentsPoisha: 0, paidPoisha: c.loanTotal - c.outstanding, outstandingPoisha: c.outstanding, arrearsPoisha: c.arrears,
-  missedCount: c.payState === 'missedMany' ? 3 : c.payState === 'missedOne' ? 1 : 0, daysOverdue: c.daysOverdue, dueToday: c.payState === 'dueToday', matured: false, maturedUnpaid: c.payState === 'bad',
+export const loanOf = (c: Cust) => {
+  // dates differ per member so lists can be sorted and filtered by them
+  const n = Number(c.id.slice(2));
+  const taken = addDays(today, -(40 + ((n * 13) % 260)));
+  const maturity = c.payState === 'bad' ? addDays(today, -(10 + (n % 40))) : addDays(taken, 365);
+  return {
+  id: `l-${c.id}`, loanNo: `LN-${c.code}`, customerId: c.id, branchId: c.branch.id, openingReceivablePoisha: c.loanTotal, receivableAsOf: taken, principalPoisha: Math.round(c.loanTotal * 0.85), takenOn: taken, maturityDate: maturity,
+  plan: { instalmentAmountPoisha: Math.round(c.loanTotal / 30), frequency: 'weekly', firstDueDate: addDays(taken, 7) }, adjustmentsPoisha: 0, paidPoisha: c.loanTotal - c.outstanding, outstandingPoisha: c.outstanding, arrearsPoisha: c.arrears,
+  missedCount: c.payState === 'missedMany' ? 3 : c.payState === 'missedOne' ? 1 : 0, daysOverdue: c.daysOverdue, dueToday: c.payState === 'dueToday', matured: c.payState === 'bad', maturedUnpaid: c.payState === 'bad',
   status: c.payState === 'paidOff' ? 'paid_off' : 'active', version: 1, lastCollectionAt: new Date(Date.now() - 3 * 86400_000).toISOString(),
-});
+  };
+};
 const EXTRA_PHONES = new Map<string, { number: string; label: string; of: string; addedAt: string; addedBy: ReturnType<typeof userRef> }[]>();
 const PIN_OVERRIDE = new Map<string, { lat: number; lng: number } | null>();
 const customerDetail = (c: Cust) => {
   const i = Number(c.id.slice(2));
   const pin = PIN_OVERRIDE.has(c.id) ? PIN_OVERRIDE.get(c.id)! : c.hasPin ? c.point : null;
-  const loans = [loanOf(c), ...(i % 4 === 1 ? [{ ...loanOf(c), id: `l2-${c.id}`, loanNo: `LN-${c.code}-A`, takenOn: addDays(today, -420), maturityDate: addDays(today, -60), status: 'paid_off', outstandingPoisha: 0, arrearsPoisha: 0, paidPoisha: c.loanTotal, missedCount: 0, daysOverdue: 0, dueToday: false, maturedUnpaid: false, plan: { instalmentAmountPoisha: Math.round(c.loanTotal / 30), frequency: 'weekly', firstDueDate: addDays(today, -413) } }] : [])];
+  const loans = [loanOf(c), ...extraLoans(c), ...(i % 4 === 1 ? [{ ...loanOf(c), id: `l2-${c.id}`, loanNo: `LN-${c.code}-A`, takenOn: addDays(today, -420), maturityDate: addDays(today, -60), status: 'paid_off', outstandingPoisha: 0, arrearsPoisha: 0, paidPoisha: c.loanTotal, missedCount: 0, daysOverdue: 0, dueToday: false, maturedUnpaid: false, plan: { instalmentAmountPoisha: Math.round(c.loanTotal / 30), frequency: 'weekly', firstDueDate: addDays(today, -413) } }] : [])];
   return {
     ...listItem(c), location: pin ? { status: 'ok', point: pin } : { status: 'missing' }, motherName: c.motherName, address: { line: 'বাজার রোড', village: VILLAGES[i % VILLAGES.length], union: 'সদর', upazila: c.branch.name.bn.replace(' শাখা', ''), district: 'পটুয়াখালী' }, nid: `19901234${String(10000 + i).padStart(5, '0')}`,
     note: i % 3 === 0 ? 'সপ্তাহের শুরুতে বাড়িতে পাওয়া যায়' : undefined,
@@ -214,6 +221,7 @@ const PLACES: Record<string, unknown>[] = [
 ];
 
 export const mfHandlers = [
+  ...mfListsHandlers,
   http.get(`${BASE}/location/latest`, () => HttpResponse.json({ items: ON_DUTY })),
   http.get(`${BASE}/location/history`, ({ request }) => HttpResponse.json(dayTrack(new URL(request.url).searchParams.get('userId') ?? ''))),
   http.get(`${BASE}/location/route`, ({ request }) => HttpResponse.json({ ...dayTrack(new URL(request.url).searchParams.get('userId') ?? ''), points: dayTrack('').track })),
@@ -268,10 +276,13 @@ export const mfHandlers = [
     if (q.get('overdue') === 'true') rows = rows.filter((c) => c.daysOverdue > 0);
     if (q.get('maturedUnpaid') === 'true') rows = rows.filter((c) => c.payState === 'bad');
     if (q.get('noLocation') === 'true') rows = rows.filter((c) => !c.hasPin);
+    if (q.get('status')) rows = rows.filter((c) => c.status === q.get('status'));
+    if (q.get('assigneeId')) rows = rows.filter((c) => c.assignee.id === q.get('assigneeId'));
     if (q.get('q')) { const s = q.get('q')!.toLowerCase(); rows = rows.filter((c) => `${c.name.bn} ${c.name.en} ${c.code} ${c.phone} ${c.fatherName}`.toLowerCase().includes(s)); }
     const sort = q.get('sort');
     if (sort === '-daysOverdue') rows.sort((a, b) => b.daysOverdue - a.daysOverdue);
     else if (sort === '-outstandingPoisha') rows.sort((a, b) => b.outstanding - a.outstanding);
+    else if (sort === 'maturityDate') rows.sort((a, b) => (a.payState === 'dueToday' ? 0 : 3) - (b.payState === 'dueToday' ? 0 : 3));
     else if (sort === 'name') rows.sort((a, b) => a.name.bn.localeCompare(b.name.bn, 'bn'));
     const { slice, nextCursor } = page(rows, q);
     const out: Record<string, unknown> = { items: slice.map(listItem), nextCursor };

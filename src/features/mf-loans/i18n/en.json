@@ -24,7 +24,13 @@
     "paid": "Paid",
     "outstanding": "Outstanding",
     "arrears": "Arrears",
-    "status": "Status"
+    "status": "Status",
+    "principal": "Principal",
+    "takenOn": "Taken on",
+    "branch": "Branch",
+    "daysOverdue": "Days overdue",
+    "nextDue": "Next due",
+    "memberCode": "Member code"
   },
   "empty": "No loans match.",
   "maturedUnpaid": "Matured, unpaid",
@@ -68,5 +74,32 @@
     "due": "Due",
     "overdue": "Overdue",
     "upcoming": "Upcoming"
+  },
+  "list": {
+    "summary": "Loan summary",
+    "totalN": "{{n}} loans in total",
+    "export": "CSV",
+    "exported": "Exported {{n}} loans",
+    "truncated": "First 2,000 counted",
+    "kpi": {
+      "loans": "Loans",
+      "principal": "Principal",
+      "outstanding": "Outstanding",
+      "arrears": "Arrears",
+      "overdue": "Loans in arrears",
+      "maturedN": "{{n}} matured, unpaid"
+    },
+    "branch": "Branch",
+    "allBranches": "All branches",
+    "maturityRange": "Maturity date",
+    "moreFilters": "More filters",
+    "clearFilters": "Clear filters",
+    "emptyFiltered": "No loan matches these filters",
+    "emptyFilteredBody": "Remove a filter and look again.",
+    "days": "{{n}} days",
+    "rowMenu": "{{no}}: more actions",
+    "openLoan": "Open loan",
+    "copyNo": "Copy loan no.",
+    "copied": "Loan no. copied"
   }
 }

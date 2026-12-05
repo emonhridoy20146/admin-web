@@ -35,7 +35,11 @@
     "outstanding": "Outstanding",
     "arrears": "Arrears",
     "overdue": "Days overdue",
-    "state": "State"
+    "state": "State",
+    "father": "Father",
+    "assignee": "Assigned staff",
+    "nextDue": "Next due",
+    "pin": "Pin"
   },
   "empty": "No customers match.",
   "page": "{{from}}–{{to}} of {{total}}",
@@ -363,5 +367,60 @@
     },
     "quick": "Quick actions",
     "call": "Call member"
+  },
+  "kpi": {
+    "customers": "Members",
+    "withPin": "With pin",
+    "noPinN": "{{n}} without a pin",
+    "inArrears": "In arrears",
+    "arrearsSum": "Arrears total {{amount}}",
+    "outstanding": "Outstanding",
+    "dueToday": "Due today"
+  },
+  "list": {
+    "summary": "Member summary",
+    "kpiScope": "For the branch and staff chosen",
+    "totalN": "{{n}} members in total",
+    "map": "Show on map",
+    "export": "CSV",
+    "exported": "Exported {{n}} members",
+    "exportFailed": "Could not export, try again",
+    "payLegend": "Colour",
+    "allStates": "All colours",
+    "moreFilters": "More filters",
+    "f": {
+      "overdue": "In arrears",
+      "noLocation": "No pin"
+    },
+    "statusLabel": "Status",
+    "statusOpt": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "closed": "Closed",
+      "all": "All statuses"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "closed": "Closed"
+    },
+    "allStaff": "All staff",
+    "unassigned": "Nobody",
+    "hasPin": "Yes",
+    "noPin": "No",
+    "yes": "Yes",
+    "no": "No",
+    "days": "{{n}} days",
+    "rowMenu": "{{name}}: more actions",
+    "open": "Open",
+    "copyCode": "Copy code",
+    "copied": "Code copied",
+    "clearFilters": "Clear filters",
+    "emptyFiltered": "No member matches these filters",
+    "emptyFilteredBody": "Remove a filter and look again.",
+    "emptyBody": "New members appear here once added.",
+    "assignHelp": "Choose the staff member who gets these {{n}} members.",
+    "assigned": "Staff changed for {{n}} members",
+    "assignFailed": "Could not change the staff, try again"
   }
 }
