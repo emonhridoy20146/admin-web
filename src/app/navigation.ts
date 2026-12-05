@@ -37,14 +37,14 @@ export const sections: SectionDef[] = [
     badgeFrom: ['/attendance/leave', '/tracking'],
   },
   { id: 'reports', title: 'shell:sections.reports', icon: ChartColumn, group: 'insights', order: 50, tabs: ['/reports'] },
-  // Ashar Alo (roadmap W1): the other business, in its own block of sections (ids start with `mf-`) under its own label; tabs
+  // Ashar Alo (roadmap W1): the other business, in its own block of sections (ids start with `mf-`) under its own label, always last in the sidebar (below Administration); tabs
   // appear only with an MF session and `mf.*` keys.
-  { id: 'mf-home', title: 'mf-session:sections.home', icon: LayoutDashboard, group: 'business', order: 55, tabs: ['/mf/dashboard', '/mf/inbox', '/mf/notices'], badgeFrom: ['/mf/inbox'] },
-  { id: 'mf-members', title: 'mf-session:sections.members', icon: Landmark, group: 'business', order: 56, tabs: ['/mf/customers', '/mf/customers/map', '/mf/places', '/mf/loans', '/mf/pins'], badgeFrom: ['/mf/pins'] },
-  { id: 'mf-collection', title: 'mf-session:sections.collection', icon: HandCoins, group: 'business', order: 57, tabs: ['/mf/collections', '/mf/promises', '/mf/visits'] },
-  { id: 'mf-people', title: 'mf-session:sections.people', icon: Clock, group: 'business', order: 58, tabs: ['/mf/attendance', '/mf/leave', '/mf/live'], badgeFrom: ['/mf/leave'] },
-  { id: 'mf-reports', title: 'mf-session:sections.reports', icon: ChartColumn, group: 'business', order: 59, tabs: ['/mf/reports'] },
-  { id: 'mf-admin', title: 'mf-session:sections.admin', icon: Settings2, group: 'business', order: 60, tabs: ['/mf/admin/branches', '/mf/admin/users', '/mf/admin/permissions', '/mf/admin/devices', '/mf/admin/settings', '/mf/admin/calendar', '/mf/admin/flags', '/mf/admin/audit', '/mf/admin/system'] },
+  { id: 'mf-home', title: 'mf-session:sections.home', icon: LayoutDashboard, group: 'business', order: 71, tabs: ['/mf/dashboard', '/mf/inbox', '/mf/notices'], badgeFrom: ['/mf/inbox'] },
+  { id: 'mf-members', title: 'mf-session:sections.members', icon: Landmark, group: 'business', order: 72, tabs: ['/mf/customers', '/mf/customers/map', '/mf/places', '/mf/loans', '/mf/pins'], badgeFrom: ['/mf/pins'] },
+  { id: 'mf-collection', title: 'mf-session:sections.collection', icon: HandCoins, group: 'business', order: 73, tabs: ['/mf/collections', '/mf/promises', '/mf/visits'] },
+  { id: 'mf-people', title: 'mf-session:sections.people', icon: Clock, group: 'business', order: 74, tabs: ['/mf/attendance', '/mf/leave', '/mf/live'], badgeFrom: ['/mf/leave'] },
+  { id: 'mf-reports', title: 'mf-session:sections.reports', icon: ChartColumn, group: 'business', order: 75, tabs: ['/mf/reports'] },
+  { id: 'mf-admin', title: 'mf-session:sections.admin', icon: Settings2, group: 'business', order: 76, tabs: ['/mf/admin/branches', '/mf/admin/users', '/mf/admin/permissions', '/mf/admin/devices', '/mf/admin/settings', '/mf/admin/calendar', '/mf/admin/flags', '/mf/admin/audit', '/mf/admin/system'] },
   {
     id: 'admin', title: 'shell:sections.admin', icon: Settings2, group: 'admin', order: 60,
     tabs: ['/admin/users', '/admin/devices', '/admin/permissions', '/admin/settings', '/attendance/calendar', '/admin/flags', '/admin/audit', '/admin/photos', '/admin/system', '/admin/hr'],
