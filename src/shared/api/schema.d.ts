@@ -6046,6 +6046,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mf/location/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A staff day on the map
+         * @description Permission: `mf.location.history.view`. The day's track (thinned for the map), the stops of 5 minutes or more (with the member there when one is within 60 m), the silent gaps and a summary (distance, moving and stopped minutes). Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfLocationHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mf/tracking/status": {
         parameters: {
             query?: never;
@@ -11470,6 +11490,10 @@ export interface components {
             linkedFosUserId?: string | null;
             /** Format: date-time */
             lastLoginAt?: string | null;
+            /** @description The person's own shift (`/mf/shifts`); null follows the branch's default shift */
+            shiftId?: string | null;
+            /** @description The person's own weekly off days (empty = works every day); null follows the branch */
+            weeklyOffDays?: ("sun" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat")[] | null;
             device?: {
                 status?: string;
                 model?: string;
@@ -11484,6 +11508,10 @@ export interface components {
             role: string;
             branchIds: string[];
             employeeCode: string;
+            /** @description The person's own shift (`/mf/shifts`); null follows the branch's default shift */
+            shiftId?: string | null;
+            /** @description The person's own weekly off days (empty = works every day); null follows the branch */
+            weeklyOffDays?: ("sun" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat")[] | null;
         };
         MfUserPatch: {
             name?: components["schemas"]["MfName"];
@@ -11492,6 +11520,10 @@ export interface components {
             role?: string;
             branchIds?: string[];
             employeeCode?: string;
+            /** @description The person's own shift (`/mf/shifts`); null follows the branch's default shift */
+            shiftId?: string | null;
+            /** @description The person's own weekly off days (empty = works every day); null follows the branch */
+            weeklyOffDays?: ("sun" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat")[] | null;
             /** @description Super admin only; audited in both audit logs */
             linkedFosUserId?: string | null;
         };
@@ -22666,6 +22698,33 @@ export interface operations {
         };
     };
     mfLocationRoute: {
+        parameters: {
+            query?: {
+                userId?: string;
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfLocationHistory: {
         parameters: {
             query?: {
                 userId?: string;

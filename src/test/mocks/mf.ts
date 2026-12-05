@@ -73,11 +73,77 @@ const loanOf = (c: Cust) => ({
   missedCount: c.payState === 'missedMany' ? 3 : c.payState === 'missedOne' ? 1 : 0, daysOverdue: c.daysOverdue, dueToday: c.payState === 'dueToday', matured: false, maturedUnpaid: c.payState === 'bad',
   status: c.payState === 'paidOff' ? 'paid_off' : 'active', version: 1, lastCollectionAt: new Date(Date.now() - 3 * 86400_000).toISOString(),
 });
-const customerDetail = (c: Cust) => ({
-  ...listItem(c), motherName: c.motherName, address: { line: 'বাজার রোড', village: pick(VILLAGES), union: 'সদর', upazila: c.branch.name.bn.replace(' শাখা', ''), district: 'পটুয়াখালী' }, nid: null,
-  phones: [{ number: c.phone, label: 'primary', of: 'customer' }], guarantor: { name: `${BN_FIRST[(Number(c.id.slice(2)) + 2) % BN_FIRST.length]![0]} মিয়া`, phone: '+8801800000011', address: 'একই গ্রাম', relation: 'প্রতিবেশী' },
-  loans: [loanOf(c)], version: 1, createdAt: c.createdAt, createdBy: userRef(OFFICE[2]!),
-});
+const EXTRA_PHONES = new Map<string, { number: string; label: string; of: string; addedAt: string; addedBy: ReturnType<typeof userRef> }[]>();
+const PIN_OVERRIDE = new Map<string, { lat: number; lng: number } | null>();
+const customerDetail = (c: Cust) => {
+  const i = Number(c.id.slice(2));
+  const pin = PIN_OVERRIDE.has(c.id) ? PIN_OVERRIDE.get(c.id)! : c.hasPin ? c.point : null;
+  const loans = [loanOf(c), ...(i % 4 === 1 ? [{ ...loanOf(c), id: `l2-${c.id}`, loanNo: `LN-${c.code}-A`, takenOn: addDays(today, -420), maturityDate: addDays(today, -60), status: 'paid_off', outstandingPoisha: 0, arrearsPoisha: 0, paidPoisha: c.loanTotal, missedCount: 0, daysOverdue: 0, dueToday: false, maturedUnpaid: false, plan: { instalmentAmountPoisha: Math.round(c.loanTotal / 30), frequency: 'weekly', firstDueDate: addDays(today, -413) } }] : [])];
+  return {
+    ...listItem(c), location: pin ? { status: 'ok', point: pin } : { status: 'missing' }, motherName: c.motherName, address: { line: 'বাজার রোড', village: VILLAGES[i % VILLAGES.length], union: 'সদর', upazila: c.branch.name.bn.replace(' শাখা', ''), district: 'পটুয়াখালী' }, nid: `19901234${String(10000 + i).padStart(5, '0')}`,
+    note: i % 3 === 0 ? 'সপ্তাহের শুরুতে বাড়িতে পাওয়া যায়' : undefined,
+    phones: [{ number: c.phone, label: 'self', of: 'customer' }, { number: '+8801800000011', label: 'spouse', of: 'guarantor', addedAt: addDays(today, -60) + 'T05:00:00.000Z', addedBy: userRef(OFFICE[2]!) }, ...(EXTRA_PHONES.get(c.id) ?? [])],
+    guarantor: { name: `${BN_FIRST[(i + 2) % BN_FIRST.length]![0]} মিয়া`, phone: '+8801800000011', address: 'একই গ্রাম', relation: 'প্রতিবেশী' },
+    loans, version: 1, createdAt: c.createdAt, createdBy: userRef(OFFICE[2]!),
+  };
+};
+const findLoan = (id: string) => {
+  const c = CUSTOMERS.find((x) => `l-${x.id}` === id || `l2-${x.id}` === id);
+  return c ? { c, loan: customerDetail(c).loans.find((l) => l.id === id)! } : null;
+};
+const scheduleOf = (loan: ReturnType<typeof loanOf>) => {
+  const n = 12;
+  let left = loan.paidPoisha;
+  const amt = loan.plan.instalmentAmountPoisha;
+  const lines = Array.from({ length: n }, (_, k) => {
+    const due = addDays(loan.plan.firstDueDate, k * 7);
+    const paid = Math.max(0, Math.min(amt, left));
+    left -= paid;
+    const status = paid >= amt ? 'paid' : due < today ? (paid > 0 ? 'partial' : 'overdue') : due === today ? 'due' : 'upcoming';
+    return { seq: k + 1, dueDate: due, amountPoisha: amt, paidPoisha: paid, status };
+  });
+  return { lines, expectedByTodayPoisha: lines.filter((x) => x.dueDate <= today).reduce((a, x) => a + x.amountPoisha, 0), arrearsPoisha: loan.arrearsPoisha, missedCount: loan.missedCount };
+};
+
+const visitsOf = (c: Cust) => {
+  const i = Number(c.id.slice(2));
+  const outcomes = ['paid', 'not_home', 'promised', 'refused', 'paid'];
+  return Array.from({ length: 4 + (i % 3) }, (_, k) => {
+    const u = STAFF[(i + k) % 8]!;
+    const at = `${addDays(today, -3 - k * 6)}T0${4 + (k % 5)}:20:00.000Z`;
+    return { id: `vis-${c.id}-${k}`, clientId: `vc-${c.id}-${k}`, customerId: c.id, user: userRef(u), checkInAt: at, outcome: outcomes[k % 5]!, note: k % 2 === 0 ? 'কিস্তির কথা বলা হলো' : undefined, geo: { lat: c.point.lat, lng: c.point.lng, accuracyM: 10, mock: false, at }, distanceToPinM: 12 + k * 40, flags: k === 3 ? ['far_from_pin'] : [], photos: [] };
+  });
+};
+const notesOf = (c: Cust) => {
+  const i = Number(c.id.slice(2));
+  const cats = ['general', 'payment', 'complaint', 'family'];
+  return Array.from({ length: 3 }, (_, k) => ({ id: `note-${c.id}-${k}`, clientId: `nc-${c.id}-${k}`, customerId: c.id, category: cats[(i + k) % 4]!, text: ['ছেলের পড়াশোনার খরচের কারণে এ সপ্তাহে দেরি হবে', 'পরের হাটবারে পুরো কিস্তি দেবেন বলেছেন', 'ঠিকানা বদলের কথা বলেছেন, যাচাই করতে হবে'][k]!, createdAt: `${addDays(today, -2 - k * 9)}T07:10:00.000Z`, createdBy: userRef(STAFF[(i + k) % 8]!) }));
+};
+const promisesOf = (c: Cust) => {
+  const bad = c.payState === 'missedMany' || c.payState === 'bad';
+  const mk = (k: number, status: string, offset: number, paid: number, followUpOf?: string) => ({ id: `pr-${c.id}-${k}`, clientId: `pc-${c.id}-${k}`, customerId: c.id, loanId: `l-${c.id}`, promisedDate: addDays(today, offset), promisedAmountPoisha: 300000, status, paidTowardPoisha: paid, attempt: k, note: k === 1 ? 'হাটের দিনে দেবেন' : undefined, ...(followUpOf ? { followUpOf } : {}), createdBy: userRef(STAFF[(Number(c.id.slice(2)) + k) % 8]!) });
+  if (bad) return [mk(3, 'open', 4, 0, `pr-${c.id}-2`), mk(2, 'partially_kept', -9, 120000, `pr-${c.id}-1`), mk(1, 'broken', -20, 0), { ...mk(1, 'kept', -70, 300000), id: `pr-${c.id}-old`, clientId: `pcold-${c.id}`, attempt: 1 }];
+  return c.payState === 'onTrack' ? [mk(1, 'kept', -14, 300000)] : [];
+};
+const pinProposals: Record<string, unknown>[] = [
+  { id: 'pp-1', customerId: 'c-6', status: 'pending', point: { lat: 22.3702, lng: 90.4469 }, method: 'gps', accuracyM: 9, currentPoint: null, distanceM: 180, proposedBy: userRef(STAFF[1]!), createdAt: new Date(Date.now() - 3600_000).toISOString() },
+  { id: 'pp-2', customerId: 'c-6', status: 'approved', point: { lat: 22.3671, lng: 90.4437 }, method: 'map', createdAt: new Date(Date.now() - 20 * 86400_000).toISOString(), proposedBy: userRef(STAFF[2]!), decidedBy: userRef(OFFICE[2]!), decidedAt: new Date(Date.now() - 19 * 86400_000).toISOString() },
+  { id: 'pp-3', customerId: 'c-6', status: 'rejected', point: { lat: 22.39, lng: 90.47 }, method: 'gps', accuracyM: 60, createdAt: new Date(Date.now() - 40 * 86400_000).toISOString(), proposedBy: userRef(STAFF[1]!), decidedBy: userRef(OFFICE[2]!), decidedAt: new Date(Date.now() - 39 * 86400_000).toISOString(), reason: 'দূরত্ব বেশি, আবার পাঠান' },
+];
+const historyOf = (c: Cust) => {
+  const day = (n: number) => new Date(Date.now() - n * 86400_000).toISOString();
+  return [
+    { id: `h-${c.id}-4`, at: day(1), actor: { id: 'u-bm1' }, action: 'field.assigneeId', before: STAFF[0]!.id, after: c.assignee.id },
+    { id: `h-${c.id}-3`, at: day(6), actor: { id: 'u-am' }, action: 'field.location', before: null, after: { lat: c.point.lat, lng: c.point.lng } },
+    { id: `h-${c.id}-2`, at: day(14), actor: { id: 'u-bm1' }, action: 'field.fatherName', before: 'আবদুল মিয়া', after: c.fatherName },
+    { id: `h-${c.id}-1`, at: day(30), actor: { id: 'u-bm1' }, action: 'field.branchId', before: 'b2', after: c.branch.id },
+  ];
+};
+const timelineOf = (c: Cust) => [
+  ...historyOf(c).map((h) => ({ kind: 'edit', at: h.at, ref: h.id, summary: h.action })),
+  { kind: 'loan_event', at: loanOf(c).takenOn + 'T04:00:00.000Z', ref: `l-${c.id}`, summary: `loan.created LN-${c.code}` },
+  { kind: 'adjustment', at: new Date(Date.now() - 12 * 86400_000).toISOString(), ref: `adj-${c.id}`, summary: 'adjustment -50000' },
+];
 
 let collectionSeq = 0;
 export const COLLECTIONS = Array.from({ length: 140 }, (_, i) => {
@@ -95,6 +161,12 @@ export const COLLECTIONS = Array.from({ length: 140 }, (_, i) => {
   };
 });
 
+for (let k = 0; k < 9; k++) {
+  const c = CUSTOMERS[5]!;
+  const day = addDays(today, -2 - k * 7);
+  collectionSeq += 1;
+  COLLECTIONS.push({ ...COLLECTIONS[k]!, id: `col-c6-${k}`, clientId: `clc6-${k}`, customerId: c.id, customer: { id: c.id, name: c.name, code: c.code }, loanId: `l-${c.id}`, branchId: c.branch.id, amountPoisha: (k === 4 ? 0 : [1000, 2000, 1500][k % 3]!) * 100 || 100000, receiptNo: `${c.branch.code}-${day.replaceAll('-', '')}-9${String(k).padStart(3, '0')}`, recordedAt: `${day}T05:30:00.000Z`, businessDate: day, status: k === 4 ? 'voided' : k === 6 ? 'verified' : 'received', counted: k !== 4, flags: k === 2 ? ['late_sync'] : [], conflictCode: undefined });
+}
 
 /** Staff on duty for the live board: different ages, one on a break, one with a mock GPS, one lost. */
 const ON_DUTY = STAFF.slice(0, 6).map((u, i) => {
@@ -237,6 +309,26 @@ export const mfHandlers = [
     return HttpResponse.json({ items, nextCursor: null, total: items.length });
   }),
 
+  http.post(`${BASE}/users`, async ({ request }) => {
+    const b = (await request.json()) as Record<string, unknown>;
+    const u = { id: `u-new-${USERS.length + 1}`, active: true, linkedFosUserId: null, lastLoginAt: null, shiftId: null, weeklyOffDays: null, ...b } as unknown as (typeof USERS)[number];
+    USERS.push(u);
+    return HttpResponse.json({ user: u, temporaryPassword: 'Tmp-Pass-123' }, { status: 201 });
+  }),
+  http.patch(`${BASE}/users/:id`, async ({ request, params }) => {
+    const u = USERS.find((x) => x.id === params.id);
+    if (!u) return problem(404, 'NOT_FOUND', 'User not found');
+    Object.assign(u, (await request.json()) as object);
+    return HttpResponse.json(u);
+  }),
+  http.post(`${BASE}/users/:id/:action`, ({ params }) => {
+    const u = USERS.find((x) => x.id === params.id);
+    if (!u) return problem(404, 'NOT_FOUND', 'User not found');
+    if (params.action === 'deactivate') u.active = false;
+    if (params.action === 'activate') u.active = true;
+    return params.action === 'reset-password' ? HttpResponse.json({ temporaryPassword: 'Tmp-Pass-456' }) : new HttpResponse(null, { status: 204 });
+  }),
+
   http.get(`${BASE}/customers/map`, () => HttpResponse.json({ pins: CUSTOMERS.filter((c) => c.hasPin && c.status === 'active').map((c) => ({ id: c.id, point: c.point, payState: c.payState, name: c.name.bn, outstandingPoisha: c.outstanding })) })),
   http.get(`${BASE}/customers`, async ({ request }) => {
     await delay(150);
@@ -258,8 +350,59 @@ export const mfHandlers = [
     if (q.get('includeTotal')) { out.total = rows.length; out.totals = { customers: rows.length, outstandingPoisha: rows.reduce((s, c) => s + c.outstanding, 0), arrearsPoisha: rows.reduce((s, c) => s + c.arrears, 0) }; }
     return HttpResponse.json(out);
   }),
-  http.get(`${BASE}/customers/:id/timeline`, () => HttpResponse.json({ items: COLLECTIONS.slice(0, 6).map((c) => ({ kind: 'collection', at: c.recordedAt, ref: c.id, actor: c.collector, summary: { bn: `আদায় ${c.amountPoisha / 100} টাকা`, en: `Collected ${c.amountPoisha / 100}` } })), nextCursor: null })),
-  http.get(`${BASE}/customers/:id/history`, () => HttpResponse.json({ items: [{ id: 'h1', action: 'mf.customer.created', at: new Date(Date.now() - 86400_000 * 30).toISOString(), actor: userRef(OFFICE[2]!) }], nextCursor: null })),
+  http.get(`${BASE}/customers/:id/timeline`, ({ params }) => { const c = CUSTOMERS.find((x) => x.id === params.id); return c ? HttpResponse.json({ items: timelineOf(c), nextCursor: null }) : problem(404, 'NOT_FOUND', 'Customer not found'); }),
+  http.get(`${BASE}/customers/:id/history`, ({ params }) => { const c = CUSTOMERS.find((x) => x.id === params.id); return c ? HttpResponse.json({ items: historyOf(c) }) : problem(404, 'NOT_FOUND', 'Customer not found'); }),
+  http.get(`${BASE}/customers/:id/notes`, ({ params }) => { const c = CUSTOMERS.find((x) => x.id === params.id); return c ? HttpResponse.json({ items: notesOf(c), nextCursor: null }) : problem(404, 'NOT_FOUND', 'Customer not found'); }),
+  http.post(`${BASE}/customers/:id/phones`, async ({ params, request }) => {
+    const c = CUSTOMERS.find((x) => x.id === params.id);
+    if (!c) return problem(404, 'NOT_FOUND', 'Customer not found');
+    const b = (await request.json()) as { numbers: { number: string; label: string; of: string }[] };
+    EXTRA_PHONES.set(c.id, [...(EXTRA_PHONES.get(c.id) ?? []), ...b.numbers.map((n) => ({ ...n, addedAt: new Date().toISOString(), addedBy: userRef(OFFICE[0]!) }))]);
+    return HttpResponse.json(customerDetail(c));
+  }),
+  http.delete(`${BASE}/customers/:id/phones/:number`, ({ params }) => {
+    const c = CUSTOMERS.find((x) => x.id === params.id);
+    if (!c) return problem(404, 'NOT_FOUND', 'Customer not found');
+    const n = decodeURIComponent(String(params.number));
+    EXTRA_PHONES.set(c.id, (EXTRA_PHONES.get(c.id) ?? []).filter((p) => p.number !== n));
+    return HttpResponse.json(customerDetail(c));
+  }),
+  http.put(`${BASE}/customers/:id/assignee`, async ({ params, request }) => {
+    const c = CUSTOMERS.find((x) => x.id === params.id);
+    if (!c) return problem(404, 'NOT_FOUND', 'Customer not found');
+    const { assigneeId } = (await request.json()) as { assigneeId: string | null };
+    c.assignee = STAFF.find((u) => u.id === assigneeId) ?? c.assignee;
+    return HttpResponse.json(customerDetail(c));
+  }),
+  http.post(`${BASE}/customers/:id/location`, async ({ params, request }) => {
+    const c = CUSTOMERS.find((x) => x.id === params.id);
+    if (!c) return problem(404, 'NOT_FOUND', 'Customer not found');
+    PIN_OVERRIDE.set(c.id, (await request.json()) as { lat: number; lng: number });
+    return HttpResponse.json({ location: PIN_OVERRIDE.get(c.id) });
+  }),
+  http.delete(`${BASE}/customers/:id/location`, ({ params }) => { PIN_OVERRIDE.set(String(params.id), null); return HttpResponse.json({ location: null }); }),
+  http.post(`${BASE}/customers/:id/close`, ({ params }) => { const c = CUSTOMERS.find((x) => x.id === params.id); if (!c) return problem(404, 'NOT_FOUND', 'Customer not found'); c.status = 'closed'; return HttpResponse.json(customerDetail(c)); }),
+  http.post(`${BASE}/customers/:id/reopen`, ({ params }) => { const c = CUSTOMERS.find((x) => x.id === params.id); if (!c) return problem(404, 'NOT_FOUND', 'Customer not found'); c.status = 'active'; return HttpResponse.json(customerDetail(c)); }),
+  http.patch(`${BASE}/customers/:id`, async ({ params, request }) => {
+    const c = CUSTOMERS.find((x) => x.id === params.id);
+    if (!c) return problem(404, 'NOT_FOUND', 'Customer not found');
+    const b = (await request.json()) as { name?: { bn: string; en?: string }; fatherName?: string; motherName?: string };
+    if (b.name) c.name = { bn: b.name.bn, en: b.name.en ?? c.name.en };
+    if (b.fatherName) c.fatherName = b.fatherName;
+    if (b.motherName) c.motherName = b.motherName;
+    return HttpResponse.json(customerDetail(c));
+  }),
+  http.get(`${BASE}/pin-proposals`, () => HttpResponse.json({ items: pinProposals })),
+  http.post(`${BASE}/pin-proposals/:id/decision`, async ({ params, request }) => {
+    const p = pinProposals.find((x) => x.id === params.id);
+    if (!p) return problem(404, 'NOT_FOUND', 'Proposal not found');
+    const b = (await request.json()) as { decision: string; reason?: string };
+    Object.assign(p, { status: b.decision === 'approve' ? 'approved' : 'rejected', decidedBy: userRef(OFFICE[0]!), decidedAt: new Date().toISOString(), ...(b.reason ? { reason: b.reason } : {}) });
+    return HttpResponse.json(p);
+  }),
+  http.get(`${BASE}/visits`, ({ request }) => { const id = new URL(request.url).searchParams.get('customerId'); const c = CUSTOMERS.find((x) => x.id === id); return HttpResponse.json({ items: c ? visitsOf(c) : [], nextCursor: null }); }),
+  http.get(`${BASE}/promises`, ({ request }) => { const id = new URL(request.url).searchParams.get('customerId'); const c = CUSTOMERS.find((x) => x.id === id); return HttpResponse.json({ items: c ? promisesOf(c) : [], nextCursor: null }); }),
+  http.get(`${BASE}/loans/:id/schedule`, ({ params }) => { const f = findLoan(String(params.id)); return f ? HttpResponse.json(scheduleOf(f.loan as ReturnType<typeof loanOf>)) : problem(404, 'NOT_FOUND', 'Loan not found'); }),
   http.get(`${BASE}/customers/:id`, ({ params }) => {
     const c = CUSTOMERS.find((x) => x.id === params.id);
     return c ? HttpResponse.json(customerDetail(c)) : problem(404, 'NOT_FOUND', 'Customer not found');
@@ -272,8 +415,8 @@ export const mfHandlers = [
     return HttpResponse.json({ items: slice, nextCursor, total: rows.length });
   }),
   http.get(`${BASE}/loans/:id`, ({ params }) => {
-    const c = CUSTOMERS.find((x) => `l-${x.id}` === params.id);
-    return c ? HttpResponse.json({ ...loanOf(c), adjustments: [], collections: COLLECTIONS.filter((x) => x.customerId === c.id).slice(0, 50) }) : problem(404, 'NOT_FOUND', 'Loan not found');
+    const f = findLoan(String(params.id));
+    return f ? HttpResponse.json({ ...f.loan, adjustments: [], collections: COLLECTIONS.filter((x) => x.customerId === f.c.id).slice(0, 50) }) : problem(404, 'NOT_FOUND', 'Loan not found');
   }),
 
   http.get(`${BASE}/collections`, async ({ request }) => {
@@ -281,6 +424,7 @@ export const mfHandlers = [
     const q = new URL(request.url).searchParams;
     let rows = COLLECTIONS.slice();
     if (q.get('status')) rows = rows.filter((c) => c.status === q.get('status'));
+    if (q.get('customerId')) rows = rows.filter((c) => c.customerId === q.get('customerId'));
     if (q.get('from')) rows = rows.filter((c) => c.businessDate >= q.get('from')!);
     if (q.get('to')) rows = rows.filter((c) => c.businessDate <= q.get('to')!);
     if (q.get('branchId')) rows = rows.filter((c) => c.branchId === q.get('branchId'));

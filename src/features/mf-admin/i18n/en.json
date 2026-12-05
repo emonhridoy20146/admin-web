@@ -62,7 +62,21 @@
     "deactivate": "Deactivate",
     "activate": "Activate",
     "tempTitle": "Temporary password",
-    "tempBody": "Show this once. The user must change it at first login."
+    "tempBody": "Show this once. The user must change it at first login.",
+    "shift": "Shift",
+    "shiftHelp": "Leave blank to follow the branch's default shift.",
+    "shiftBranch": "Branch default",
+    "weeklyOff": "Weekly off days",
+    "offBranch": "Branch default",
+    "noWeeklyOff": "No weekly off",
+    "noWeeklyOffHelp": "No day ticked: this person works every day.",
+    "noneInactive": "No deactivated users.",
+    "show": {
+      "all": "All",
+      "active": "Active",
+      "inactive": "Deactivated"
+    },
+    "offPrefix": "Off:"
   },
   "permissions": {
     "title": "Permissions",
@@ -568,5 +582,14 @@
       "users": "Users",
       "branches": "Branches"
     }
+  },
+  "days": {
+    "sat": "Saturday",
+    "sun": "Sunday",
+    "mon": "Monday",
+    "tue": "Tuesday",
+    "wed": "Wednesday",
+    "thu": "Thursday",
+    "fri": "Friday"
   }
 }
