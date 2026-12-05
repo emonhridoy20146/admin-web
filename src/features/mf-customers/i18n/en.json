@@ -156,7 +156,15 @@
     "legend": "Colours",
     "empty": "No customer has a pin yet.",
     "showPlaces": "Show places",
-    "placesHint": "Places appear when you zoom in."
+    "placesHint": "Places appear when you zoom in.",
+    "toList": "List",
+    "clear": "Clear",
+    "branch": "Branch",
+    "allBranches": "All branches",
+    "inView": "On the map now",
+    "nCustomers": "{{n}} customers",
+    "noneInView": "No customer in this part of the map.",
+    "more": "{{n}} more — zoom in"
   },
   "noBranches": {
     "title": "No branch to choose from",

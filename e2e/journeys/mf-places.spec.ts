@@ -19,11 +19,24 @@ test('Microfinance places: list, add a place, toast; the member map and live map
   await expect(page.getByText('নতুন ফার্মেসি').first()).toBeVisible();
 });
 
-test('Microfinance member map shows pins and a places switch', async ({ page }) => {
+test('Microfinance member map: colour chips with counts filter, the people in view are listed, places can be switched off', async ({ page }) => {
   await enableMf(page);
   await login(page);
   await page.goto('/mf/customers/map/');
-  await expect(page.getByRole('checkbox', { name: 'প্লেস দেখান' })).toBeChecked();
-  await expect(page.getByText(/পিন আছে এমন/)).toBeVisible();
-  await expect(page.getByRole('list', { name: 'রঙের অর্থ' }).getByText('নিয়মিত')).toBeVisible();
+  const places = page.getByRole('button', { name: 'প্লেস দেখান' });
+  await expect(places).toHaveAttribute('aria-pressed', 'true');
+  const panel = page.getByRole('region', { name: 'এখন ম্যাপে' });
+  await expect(panel.getByRole('listitem').first()).toBeVisible();
+  const before = await panel.getByRole('listitem').count();
+  // a colour chip narrows the map and the list; Clear brings everyone back
+  const chips = page.getByRole('group', { name: 'রঙের অর্থ' }).getByRole('button');
+  await chips.first().click();
+  await expect(page).toHaveURL(/pay=/);
+  await expect.poll(async () => panel.getByRole('listitem').count()).toBeLessThanOrEqual(before);
+  await page.getByRole('button', { name: 'মুছুন' }).click();
+  await expect(page).not.toHaveURL(/pay=/);
+  await places.click();
+  await expect(page).toHaveURL(/places=0/);
+  await expect(places).toHaveAttribute('aria-pressed', 'false');
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/mf-member-map.png`, fullPage: true });
 });
