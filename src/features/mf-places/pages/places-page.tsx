@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -7,6 +7,8 @@ import { MfPage } from '@/features/mf-session';
 import { useMfCan, useMfSession } from '@/shared/auth/mf-session';
 import { boundsOf } from '@/shared/map/geo';
 import { MapView, type MapMarker } from '@/shared/map/map-view';
+import { FULLSCREEN_FALLBACK, FullscreenButton, useFullscreen } from '@/shared/map/fullscreen';
+import { cn } from '@/shared/lib/cn';
 import { PageHeader } from '@/shared/ui/page';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -34,6 +36,8 @@ function Inner() {
   const [edit, setEdit] = useState<MfPlace | 'new' | null>(null);
   const [del, setDel] = useState<MfPlace | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
+  const mapBox = useRef<HTMLDivElement>(null);
+  const full = useFullscreen(mapBox);
   const rows = res.data?.items;
   const markers: MapMarker[] = useMemo(() => (rows ?? []).map((p) => { const l = placeLook({ icon: p.icon as never, pendingMove: null as never }); return { id: p.id, lat: p.location.lat, lng: p.location.lng, token: l.fill, title: p.name, label: p.name, tile: l, strong: p.id === focus, z: p.id === focus ? 3 : 1 }; }), [rows, focus]);
   const fit = useMemo(() => boundsOf(focus ? (rows ?? []).filter((p) => p.id === focus).map((p) => p.location) : (rows ?? []).map((p) => p.location), focus ? 0.003 : 0.01), [rows, focus]);
@@ -57,16 +61,19 @@ function Inner() {
   return (
     <>
       <PageHeader title={t('title')} actions={canCreate ? <Button onClick={() => setEdit('new')}><Plus className="size-4" aria-hidden />{t('add')}</Button> : undefined}><span>{t('subtitle')}</span></PageHeader>
-      <div className="mb-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div>
-          <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="mb-3 w-full" />
-          <DataTable tableId="mf-places" caption={t('title')} columns={columns} rows={rows} rowKey={(p) => p.id} loading={res.isLoading} error={res.error} onRetry={() => res.refetch()} onRowClick={(p) => setFocus(p.id)} activeRowKey={focus}
-            empty={<EmptyState icon={MapPin} title={t('empty')} body={t('emptyBody')} action={canCreate ? <Button onClick={() => setEdit('new')}><Plus className="size-4" aria-hidden />{t('add')}</Button> : undefined} />} />
-        </div>
-        <div className="h-[60vh] min-h-80 overflow-hidden rounded-md border border-line shadow-e1 lg:sticky lg:top-20">
-          <MapView label={t('title')} center={{ lat: 22.35, lng: 90.35 }} zoom={11} markers={markers} fit={fit} onMarkerClick={(id) => setFocus(id)} className="h-full" />
-        </div>
+      {/* the map first and large (the whole width), the list under it; a click on a row or a pin centres the map on that place */}
+      <div
+        ref={mapBox}
+        className={cn('relative mb-4 h-[58vh] min-h-96 overflow-hidden rounded-md border border-line shadow-e1 lg:h-[calc(100vh-17rem)]', full.active && 'h-full min-h-0 rounded-none border-0 bg-bg lg:h-full', full.fallback && FULLSCREEN_FALLBACK)}
+        data-testid="map-box"
+        data-fullscreen={full.active || undefined}
+      >
+        <MapView label={t('title')} center={{ lat: 22.164, lng: 90.426 }} zoom={12} markers={markers} fit={fit} onMarkerClick={(id) => setFocus(id)} className="h-full" />
+        <div className="absolute bottom-3 start-3 z-[1000]"><FullscreenButton active={full.active} onClick={full.toggle} /></div>
       </div>
+      <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="mb-3 w-full sm:max-w-sm" />
+      <DataTable tableId="mf-places" caption={t('title')} columns={columns} rows={rows} rowKey={(p) => p.id} loading={res.isLoading} error={res.error} onRetry={() => res.refetch()} onRowClick={(p) => { setFocus(p.id); mapBox.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}
+        empty={<EmptyState icon={MapPin} title={t('empty')} body={t('emptyBody')} action={canCreate ? <Button onClick={() => setEdit('new')}><Plus className="size-4" aria-hidden />{t('add')}</Button> : undefined} />} />
       {edit ? <MfPlaceDialog key={edit === 'new' ? 'new' : edit.id} place={edit === 'new' ? null : edit} canMove={canManage} onClose={() => setEdit(null)} /> : null}
       <ReasonDialog open={!!del} onOpenChange={(o) => !o && setDel(null)} title={t('removeTitle')} description={del?.name} minLength={0} destructive confirmLabel={t('remove')}
         onSubmit={async ({ reason }) => { if (!del) return; await m.remove.mutateAsync({ id: del.id, reason }); toast.success(t('removed')); }} />

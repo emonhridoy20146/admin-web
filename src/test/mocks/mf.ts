@@ -4,6 +4,7 @@
  */
 import { http, HttpResponse, delay } from 'msw';
 import { mfAttendanceHandlers } from './mf-attendance';
+import catalogJson from '../../../contract/mf-permission-catalog.json';
 
 const BASE = '/api/v1/mf';
 const problem = (status: number, code: string, title: string) => HttpResponse.json({ code, status, title }, { status });
@@ -214,8 +215,130 @@ const PLACES: Record<string, unknown>[] = [
   { id: 'hw:2', name: 'বাউফল বাস স্ট্যান্ড', icon: 'bus_stop', source: 'howlader', location: { lat: 22.3655, lng: 90.441 }, version: 1 },
 ];
 
+// ---- notices (FR-MF-185/186): the sent list with sender, priority, expiry, audience and read counts ------------------
+interface MockNotice { id: string; title: { bn: string; en: string }; body: { bn: string; en: string }; branchIds: string[]; roles: string[]; userIds: string[]; requireAck: boolean; priority: 'normal' | 'important' | 'urgent'; expiresAt: string | null; createdBy: { id: string; name: { bn: string; en: string } }; createdAt: string; recipientIds: string[]; acks: Record<string, string> }
+const recipientsFor = (branchIds: string[], roles: string[], userIds: string[]) =>
+  USERS.filter((u) => u.active && (userIds.length ? userIds.includes(u.id) : (!branchIds.length || u.branchIds.some((b) => branchIds.includes(b))) && (!roles.length || roles.includes(u.role))));
+const NOTICES: MockNotice[] = [];
+const seedNotice = (minutesAgo: number, by: (typeof OFFICE)[number], o: { title: [string, string]; body: [string, string]; branchIds?: string[]; roles?: string[]; userIds?: string[]; requireAck?: boolean; priority?: MockNotice['priority']; expireInDays?: number; read: number }) => {
+  const recipients = recipientsFor(o.branchIds ?? [], o.roles ?? [], o.userIds ?? []);
+  const at = Date.now() - minutesAgo * 60_000;
+  NOTICES.push({
+    id: `n-${NOTICES.length + 1}`, title: { bn: o.title[0], en: o.title[1] }, body: { bn: o.body[0], en: o.body[1] }, branchIds: o.branchIds ?? [], roles: o.roles ?? [], userIds: o.userIds ?? [], requireAck: !!o.requireAck, priority: o.priority ?? 'normal',
+    expiresAt: o.expireInDays == null ? null : new Date(at + o.expireInDays * 86400_000).toISOString(), createdBy: { id: by.id, name: by.name }, createdAt: new Date(at).toISOString(), recipientIds: recipients.map((u) => u.id),
+    acks: Object.fromEntries(recipients.slice(0, o.read).map((u, i) => [u.id, new Date(at + (i + 2) * 17 * 60_000).toISOString()])),
+  });
+};
+seedNotice(25, OFFICE[2]!, { title: ['আজ বিকেলে জরুরি সভা', 'Urgent meeting this afternoon'], body: ['আজ বিকাল ৪টায় গলাচিপা শাখায় সব কর্মী উপস্থিত থাকবেন। আদায়ের হিসাব সঙ্গে আনুন।', 'All staff to be at the Galachipa branch at 4 pm today. Bring your collection sheets.'], branchIds: ['b1'], requireAck: true, priority: 'urgent', expireInDays: 1, read: 1 });
+seedNotice(190, OFFICE[1]!, { title: ['সাপ্তাহিক আদায়ের লক্ষ্য', 'Weekly collection target'], body: ['এই সপ্তাহে প্রত্যেক কর্মী কমপক্ষে ৯০% কিস্তি আদায়ের চেষ্টা করুন। পিছিয়ে থাকা সদস্যদের আগে দেখা করুন।', 'Aim to collect at least 90% of due instalments this week. Visit lagging members first.'], requireAck: true, priority: 'important', expireInDays: 6, read: 5 });
+seedNotice(60 * 30, OFFICE[0]!, { title: ['বিকাশ ও নগদে আদায়ের নিয়ম', 'Rules for bKash and Nagad collections'], body: ['মোবাইল ব্যাংকিংয়ে আদায় হলে ট্রানজেকশন নম্বর রসিদে লিখুন। নম্বর ছাড়া আদায় গ্রহণ করা হবে না।', 'Write the transaction number on the receipt for mobile-banking payments. Collections without it will not be accepted.'], roles: ['mf_field_staff'], requireAck: true, priority: 'important', read: 8 });
+seedNotice(60 * 52, OFFICE[1]!, { title: ['ঈদের ছুটির সূচি', 'Eid holiday schedule'], body: ['ঈদ উপলক্ষে ২৮ থেকে ৩০ তারিখ পর্যন্ত সব শাখা বন্ধ থাকবে। ছুটির আগে সব আদায় জমা দিন।', 'All branches are closed from the 28th to the 30th for Eid. Deposit every collection before the break.'], priority: 'normal', read: 7 });
+seedNotice(60 * 80, OFFICE[2]!, { title: ['নতুন ফোন অ্যাপ আপডেট', 'New phone app update'], body: ['প্লে স্টোর থেকে অ্যাপের নতুন সংস্করণ নামিয়ে নিন। পুরোনো সংস্করণ সোমবার থেকে বন্ধ হবে।', 'Install the new app version from the store. The old version stops working on Monday.'], branchIds: ['b1', 'b2'], roles: ['mf_field_staff'], priority: 'normal', read: 3 });
+seedNotice(60 * 24 * 6, OFFICE[0]!, { title: ['দুমকি শাখার ব্যবস্থাপকদের বৈঠক', 'Dumki branch managers meeting'], body: ['দুমকি শাখার ব্যবস্থাপক ও এলাকা ব্যবস্থাপক বৈঠকে আসুন।', 'Dumki branch manager and area manager to attend the meeting.'], branchIds: ['b2'], roles: ['mf_branch_manager', 'mf_area_manager'], priority: 'important', expireInDays: 2, read: 1 });
+seedNotice(60 * 24 * 9, OFFICE[1]!, { title: ['তিনজন কর্মীর প্রশিক্ষণ', 'Training for three staff'], body: ['রহিম, সালমা ও জামালকে সোমবার সকাল ১০টায় প্রশিক্ষণে আসতে বলা হলো।', 'Rahim, Salma and Jamal are asked to attend training on Monday at 10 am.'], userIds: ['u-fs-1', 'u-fs-2', 'u-fs-3'], requireAck: true, priority: 'normal', read: 3 });
+seedNotice(60 * 24 * 21, OFFICE[0]!, { title: ['গত মাসের সেরা আদায়কারী', 'Top collectors of last month'], body: ['গত মাসে সবচেয়ে বেশি আদায়কারী কর্মীদের অভিনন্দন।', 'Congratulations to last month’s top collectors.'], priority: 'normal', read: 11 });
+const mockNoticeDto = (n: MockNotice) => ({ id: n.id, title: n.title, body: n.body, branchIds: n.branchIds, roles: n.roles, userIds: n.userIds, requireAck: n.requireAck, priority: n.priority, expiresAt: n.expiresAt, createdBy: n.createdBy, createdAt: n.createdAt, acked: false, recipientCount: n.recipientIds.length, ackCount: Object.keys(n.acks).length });
+const noticeHandlers = [
+  http.get(`${BASE}/notices`, async () => { await delay(120); return HttpResponse.json({ items: NOTICES.slice().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).map(mockNoticeDto) }); }),
+  http.post(`${BASE}/notices`, async ({ request }) => {
+    const b = (await request.json()) as { title?: { bn?: string; en?: string }; body?: { bn?: string; en?: string }; branchIds?: string[]; roles?: string[]; userIds?: string[]; requireAck?: boolean; priority?: MockNotice['priority']; expiresAt?: string | null };
+    if (!b.title?.bn?.trim() || !b.body?.bn?.trim()) return problem(400, 'VALIDATION_FAILED', 'Bangla title and body are required');
+    const recipients = recipientsFor(b.branchIds ?? [], b.roles ?? [], b.userIds ?? []);
+    if (!recipients.length) return problem(422, 'BUSINESS_RULE', 'Nobody would receive this notice');
+    await delay(300);
+    const n: MockNotice = { id: `n-${NOTICES.length + 1}`, title: { bn: b.title.bn.trim(), en: b.title.en?.trim() || b.title.bn.trim() }, body: { bn: b.body.bn.trim(), en: b.body.en?.trim() || b.body.bn.trim() }, branchIds: b.branchIds ?? [], roles: b.roles ?? [], userIds: b.userIds ?? [], requireAck: !!b.requireAck, priority: b.priority ?? 'normal', expiresAt: b.expiresAt ?? null, createdBy: { id: ME.id, name: ME.name }, createdAt: new Date().toISOString(), recipientIds: recipients.map((u) => u.id), acks: {} };
+    NOTICES.push(n);
+    return HttpResponse.json(mockNoticeDto(n), { status: 201 });
+  }),
+  http.get(`${BASE}/notices/:id/recipients`, ({ params }) => {
+    const n = NOTICES.find((x) => x.id === params.id);
+    if (!n) return problem(404, 'NOT_FOUND', 'Notice not found');
+    const items = n.recipientIds.map((id) => { const u = USERS.find((x) => x.id === id)!; return { userId: id, name: u.name, employeeCode: u.employeeCode, role: u.role, branchIds: u.branchIds, acked: !!n.acks[id], ...(n.acks[id] ? { ackedAt: n.acks[id] } : {}) }; });
+    return HttpResponse.json({ items });
+  }),
+];
+
+
+// ---- RBAC: the server's catalog (descriptions English only, like the real answer), overrides kept in memory, effective = neverFor > user > branch > role
+type OverrideRow = { scope: 'user' | 'branch'; scopeId: string; role: string | null; key: string; effect: 'allow' | 'deny' };
+const CATALOG = catalogJson as { key: string; description: string; defaults: Record<string, boolean>; neverFor: string[] }[];
+const OVERRIDES: OverrideRow[] = [
+  { scope: 'user', scopeId: 'u-bm1', role: null, key: 'mf.customer.export', effect: 'allow' },
+  { scope: 'user', scopeId: 'u-bm1', role: null, key: 'mf.report.export', effect: 'deny' },
+  { scope: 'user', scopeId: 'u-vw', role: null, key: 'mf.location.view', effect: 'allow' },
+  { scope: 'branch', scopeId: 'b1', role: 'mf_field_staff', key: 'mf.customer.nid.view', effect: 'allow' },
+];
+const effectiveOf = (u: { id: string; role: string; branchIds: string[] }) =>
+  CATALOG.map((p) => {
+    if (p.neverFor.includes(u.role)) return { key: p.key, allowed: false, source: 'neverFor' };
+    const mine = OVERRIDES.filter((o) => o.key === p.key);
+    const uo = mine.find((o) => o.scope === 'user' && o.scopeId === u.id);
+    if (uo) return { key: p.key, allowed: uo.effect === 'allow', source: 'user' };
+    const bo = mine.filter((o) => o.scope === 'branch' && u.branchIds.includes(o.scopeId) && (!o.role || o.role === u.role));
+    if (bo.length) return { key: p.key, allowed: bo.some((o) => o.effect === 'allow') && !bo.some((o) => o.effect === 'deny'), source: 'branch' };
+    return { key: p.key, allowed: p.defaults[u.role] === true, source: 'role' };
+  });
+const putOverride = (scope: 'user' | 'branch') => async ({ request, params }: { request: Request; params: Record<string, unknown> }) => {
+  await delay(60);
+  const b = (await request.json()) as { role?: string; key?: string; effect?: string; reason?: string };
+  const def = CATALOG.find((p) => p.key === b.key);
+  if (!def) return problem(422, 'VALIDATION_FAILED', 'unknown permission');
+  if (!b.reason || b.reason.trim().length < 3) return problem(422, 'VALIDATION_FAILED', 'reason is required');
+  const id = String(params.id);
+  if (scope === 'user' ? !USERS.some((u) => u.id === id) : !BRANCHES.some((x) => x.id === id)) return problem(404, 'NOT_FOUND', 'Not found');
+  if (b.effect === 'allow' && b.role && def.neverFor.includes(b.role)) return problem(422, 'BUSINESS_RULE', 'This role can never hold this permission');
+  const i = OVERRIDES.findIndex((o) => o.scope === scope && o.scopeId === id && o.key === b.key && (o.role ?? null) === (b.role ?? null));
+  if (i >= 0) OVERRIDES.splice(i, 1);
+  if (b.effect === 'allow' || b.effect === 'deny') OVERRIDES.push({ scope, scopeId: id, role: b.role ?? null, key: b.key!, effect: b.effect });
+  return new HttpResponse(null, { status: 204 });
+};
+// ---- settings: one value of every type in field-api's catalog (string, bool, int, enum, list, json), some changed and some per branch
+type SType = 'string' | 'bool' | 'int' | 'enum' | 'list' | 'json';
+const SHIFT0 = { start: '09:00', end: '17:00', weeklyOff: ['fri'], lateGraceMin: 15, breakLimitMin: 60 };
+// key, type, default, enum, branch-overridable (mirrors field-api microfinance/catalog.ts)
+const SETTINGS: { key: string; type: SType; default: unknown; enum?: string[]; branch?: boolean }[] = ([
+  ['mf.org.nameBn', 'string', 'আশার আলো সার্বিক গ্রাম উন্নয়ন সমবায় সমিতি লিঃ'], ['mf.org.nameEn', 'string', 'Ashar Alo Sarbik Gram Unnayan Samabay Samity Ltd.'], ['mf.org.registrationNo', 'string', ''], ['mf.org.hotline', 'string', ''],
+  ['mf.customers.staffVisibility', 'enum', 'branch', ['branch', 'assigned'], true], ['mf.customers.nidMask', 'bool', true], ['mf.customers.nidRequired', 'bool', true], ['mf.customers.photoEnabled', 'bool', false],
+  ['mf.customers.staffPinApproval', 'enum', 'when_missing', ['when_missing', 'always'], true], ['mf.customers.pinMaxAccuracyM', 'int', 30],
+  ['mf.loans.maxActivePerCustomer', 'int', 1], ['mf.loans.skipHolidays', 'bool', false], ['mf.loans.numberFormat', 'string', '{BRANCH}-{YY}-{SEQ5}'], ['mf.loans.instalmentPlanEnabled', 'bool', true], ['mf.loans.maturedGraceDays', 'int', 0],
+  ['mf.collections.verification', 'bool', false], ['mf.collections.methods', 'list', ['cash', 'bkash', 'nagad', 'rocket', 'bank_transfer']], ['mf.collections.receiptPrefix', 'string', 'AA'], ['mf.collections.overpayMode', 'enum', 'accept_flag', ['accept_flag', 'warn_block']],
+  ['mf.collections.photoRequiredAbovePoisha', 'int', 0, undefined, true], ['mf.collections.largeAmountWarnPoisha', 'int', 5000000, undefined, true], ['mf.collections.staffVoidMinutes', 'int', 0],
+  ['mf.visits.outcomes', 'list', ['paid', 'promised', 'not_home', 'refused', 'other']], ['mf.promises.maxDaysAhead', 'int', 60], ['mf.promises.graceDays', 'int', 0], ['mf.promises.reminderTime', 'string', '09:00'],
+  ['mf.attendance.defaultShift', 'json', SHIFT0, undefined, true], ['mf.attendance.selfieEvents', 'list', ['work_in', 'work_out']], ['mf.attendance.autoCloseAfterMin', 'int', 180], ['mf.attendance.workInGeofenceM', 'int', 0, undefined, true],
+  ['mf.geofenceRadiusM', 'int', 300], ['mf.location.sampling', 'json', {}], ['mf.location.trackDuringBreak', 'bool', false], ['mf.location.retentionDays', 'int', 90],
+  ['mf.tracking.requireLocationForActions', 'bool', true], ['mf.tracking.gpsOffAlertMin', 'int', 5], ['mf.tracking.silentAlertMin', 'int', 15],
+  ['mf.auth.linkableRoles', 'list', ['mf_super_admin', 'mf_area_manager', 'mf_viewer']], ['mf.devices.multiDeviceRoles', 'list', ['mf_super_admin']],
+  ['mf.notifications.quietHours', 'string', '21:00-08:00'], ['mf.reports.leaderboardVisibleToStaff', 'bool', false, undefined, true],
+  ['mf.app.minVersion', 'string', '0.1.0'], ['mf.app.flagSecureMoneyScreens', 'bool', true], ['mf.media.retentionMonths', 'int', 12],
+] as [string, SType, unknown, string[]?, boolean?][]).map(([key, type, def, en, branch]) => ({ key, type, default: def, enum: en, branch }));
+const settingValues: Record<string, unknown> = Object.fromEntries(SETTINGS.map((d) => [d.key, d.default]));
+Object.assign(settingValues, { 'mf.org.hotline': '09611000000', 'mf.collections.methods': ['cash', 'bkash', 'nagad'], 'mf.attendance.defaultShift': { start: '09:00', end: '17:00', weeklyOff: ['fri'], lateGraceMin: 10, breakLimitMin: 60 }, 'mf.geofenceRadiusM': 250 });
+const settingOverrides: { branchId: string; key: string; value: unknown }[] = [
+  { branchId: 'b2', key: 'mf.attendance.defaultShift', value: { start: '10:00', end: '18:00', weeklyOff: ['fri', 'sat'], lateGraceMin: 20, breakLimitMin: 45 } },
+  { branchId: 'b3', key: 'mf.customers.staffVisibility', value: 'assigned' },
+];
+let settingsVersion = 1;
+const settingsBody = () => ({ values: settingValues, branchOverrides: settingOverrides, version: settingsVersion });
+function settingProblem(key: string, branchId: string | null, v: unknown): Response | null {
+  const d = SETTINGS.find((x) => x.key === key);
+  const bad = (m: string) => HttpResponse.json({ code: 'VALIDATION_FAILED', status: 400, title: 'Validation failed', details: { fields: [{ path: key, message: m }] } }, { status: 400 });
+  if (!d) return bad('unknown setting');
+  if (branchId && !d.branch) return bad('not overridable per branch');
+  const type = d.type;
+  const ok = type === 'string' ? typeof v === 'string' : type === 'bool' ? typeof v === 'boolean' : type === 'int' ? Number.isInteger(v) && (v as number) >= 0 : type === 'enum' ? typeof v === 'string' && d.enum?.includes(v) === true : type === 'list' ? Array.isArray(v) && v.every((x) => typeof x === 'string') : v !== null && typeof v === 'object';
+  return ok ? null : bad(`expected ${type}`);
+}
+
 export const mfHandlers = [
   ...mfAttendanceHandlers(USERS, BRANCHES),
+  ...noticeHandlers,
+  http.get(`${BASE}/rbac/permissions`, () => HttpResponse.json({ items: CATALOG.map((p) => ({ ...p, description: { bn: p.description, en: p.description } })) })),
+  http.get(`${BASE}/rbac/users/:id/effective`, ({ params }) => {
+    const u = USERS.find((x) => x.id === params.id);
+    return u ? HttpResponse.json({ items: effectiveOf(u) }) : problem(404, 'NOT_FOUND', 'User not found');
+  }),
+  http.put(`${BASE}/rbac/overrides/user/:id`, putOverride('user')),
+  http.put(`${BASE}/rbac/overrides/branch/:id`, putOverride('branch')),
   http.get(`${BASE}/location/latest`, () => HttpResponse.json({ items: ON_DUTY })),
   http.get(`${BASE}/location/history`, ({ request }) => HttpResponse.json(dayTrack(new URL(request.url).searchParams.get('userId') ?? ''))),
   http.get(`${BASE}/location/route`, ({ request }) => HttpResponse.json({ ...dayTrack(new URL(request.url).searchParams.get('userId') ?? ''), points: dayTrack('').track })),
@@ -248,6 +371,21 @@ export const mfHandlers = [
   http.get(`${BASE}/auth/me`, () => HttpResponse.json(ME)),
   http.post(`${BASE}/auth/logout`, () => new HttpResponse(null, { status: 204 })),
 
+  http.get(`${BASE}/settings`, () => HttpResponse.json(settingsBody())),
+  http.patch(`${BASE}/settings`, async ({ request }) => {
+    const b = (await request.json()) as { values?: Record<string, unknown>; branchOverrides?: { branchId: string; key: string; value: unknown }[]; reason?: string };
+    const ifMatch = request.headers.get('If-Match');
+    if (ifMatch && ifMatch !== `W/"${settingsVersion}"`) return problem(412, 'PRECONDITION_FAILED', 'Settings changed');
+    for (const [k, v] of Object.entries(b.values ?? {})) { const e = settingProblem(k, null, v); if (e) return e; }
+    for (const o of b.branchOverrides ?? []) { const e = settingProblem(o.key, o.branchId, o.value); if (e) return e; }
+    for (const [k, v] of Object.entries(b.values ?? {})) settingValues[k] = v;
+    for (const o of b.branchOverrides ?? []) {
+      const i = settingOverrides.findIndex((x) => x.branchId === o.branchId && x.key === o.key);
+      if (i >= 0) settingOverrides[i] = o; else settingOverrides.push(o);
+    }
+    settingsVersion += 1;
+    return HttpResponse.json(settingsBody());
+  }),
   http.get(`${BASE}/branches`, () => HttpResponse.json({ items: BRANCHES })),
   http.get(`${BASE}/users`, async ({ request }) => {
     await delay(80);
@@ -257,6 +395,26 @@ export const mfHandlers = [
     if (q.get('branchId')) items = items.filter((u) => u.branchIds.includes(q.get('branchId')!));
     if (q.get('q')) items = items.filter((u) => `${u.name.bn} ${u.name.en} ${u.phone} ${u.employeeCode}`.toLowerCase().includes(q.get('q')!.toLowerCase()));
     return HttpResponse.json({ items, nextCursor: null, total: items.length });
+  }),
+
+  http.post(`${BASE}/users`, async ({ request }) => {
+    const b = (await request.json()) as Record<string, unknown>;
+    const u = { id: `u-new-${USERS.length + 1}`, active: true, linkedFosUserId: null, lastLoginAt: null, shiftId: null, weeklyOffDays: null, ...b } as unknown as (typeof USERS)[number];
+    USERS.push(u);
+    return HttpResponse.json({ user: u, temporaryPassword: 'Tmp-Pass-123' }, { status: 201 });
+  }),
+  http.patch(`${BASE}/users/:id`, async ({ request, params }) => {
+    const u = USERS.find((x) => x.id === params.id);
+    if (!u) return problem(404, 'NOT_FOUND', 'User not found');
+    Object.assign(u, (await request.json()) as object);
+    return HttpResponse.json(u);
+  }),
+  http.post(`${BASE}/users/:id/:action`, ({ params }) => {
+    const u = USERS.find((x) => x.id === params.id);
+    if (!u) return problem(404, 'NOT_FOUND', 'User not found');
+    if (params.action === 'deactivate') u.active = false;
+    if (params.action === 'activate') u.active = true;
+    return params.action === 'reset-password' ? HttpResponse.json({ temporaryPassword: 'Tmp-Pass-456' }) : new HttpResponse(null, { status: 204 });
   }),
 
   http.get(`${BASE}/customers/map`, () => HttpResponse.json({ pins: CUSTOMERS.filter((c) => c.hasPin && c.status === 'active').map((c) => ({ id: c.id, point: c.point, payState: c.payState, name: c.name.bn, outstandingPoisha: c.outstanding })) })),
