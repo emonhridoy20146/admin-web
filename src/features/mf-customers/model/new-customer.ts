@@ -108,7 +108,8 @@ export function loadDraft(): { form: Partial<NewCustomerForm>; step: Step } | nu
     return v.form && typeof v.form === 'object' ? { form: { ...v.form, nid: '' }, step: STEPS.includes(v.step as Step) ? (v.step as Step) : 'member' } : null;
   } catch { return null; }
 }
+/** The NID is personal data: it is never written to the draft. */
 export function saveDraft(form: NewCustomerForm, step: Step): boolean {
-  try { sessionStorage.setItem(DRAFT, JSON.stringify({ form: { ...form, nid: '' }, step })); return true; } // the NID is personal data: never stored in the draft catch { return false; }
+  try { sessionStorage.setItem(DRAFT, JSON.stringify({ form: { ...form, nid: '' }, step })); return true; } catch { return false; }
 }
 export function clearDraft() { try { sessionStorage.removeItem(DRAFT); } catch { /* storage blocked: nothing to clear */ } }
