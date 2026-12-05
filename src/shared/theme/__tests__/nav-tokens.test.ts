@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-/** Sidebar accent tokens (design guide §2.4b): text on its tint, and Microfinance text on its deep panel, keep WCAG AA 4.5:1 in light and dark. */
+/** Sidebar tokens (design guide §2.4b): the one Howlader accent, text on its tint, and Microfinance text on its deep panel, keep WCAG AA 4.5:1 in light and dark. */
 const css = readFileSync('src/shared/theme/tokens.css', 'utf8');
 const [lightCss = '', darkCss = ''] = css.split(":root[data-theme='dark']");
 const read = (src: string) => Object.fromEntries([...src.matchAll(/--(nav-[\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1]!, m[2]!]));
@@ -13,13 +13,16 @@ const ratio = (a: string, b: string) => {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi! + 0.05) / (lo! + 0.05);
 };
-const SECTIONS = ['inbox', 'customers', 'collections', 'field', 'staff', 'reports', 'admin'];
 
 describe.each([['light', lightCss], ['dark', darkCss]])('sidebar tokens (%s)', (_name, src) => {
   const t = read(src);
-  it.each(SECTIONS)('%s accent text on its tint is at least 4.5:1', (k) => {
-    expect(t[`nav-${k}-fg`]).toBeTruthy();
-    expect(ratio(t[`nav-${k}-fg`]!, t[`nav-${k}-bg`]!)).toBeGreaterThanOrEqual(4.5);
+  it('the Howlader accent text on its tint is at least 4.5:1', () => {
+    expect(t['nav-fg']).toBeTruthy();
+    expect(ratio(t['nav-fg']!, t['nav-bg']!)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('Howlader and Microfinance use different colours', () => {
+    expect(t['nav-bg']).not.toBe(t['nav-mf-panel']);
+    expect(t['nav-fg']).not.toBe(t['nav-mf-item']);
   });
   it('Microfinance text is at least 4.5:1 on its heading, panel and active page', () => {
     expect(ratio(t['nav-mf-fg']!, t['nav-mf-head']!)).toBeGreaterThanOrEqual(4.5);
