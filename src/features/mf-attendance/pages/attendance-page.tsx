@@ -6,7 +6,8 @@ import { PageHeader } from '@/shared/ui/page';
 import { Badge } from '@/shared/ui/badge';
 import { Input, Select } from '@/shared/ui/form';
 import { ErrorBanner, Skeleton } from '@/shared/ui/feedback';
-import { useDays, useOverride } from '../api/hooks';
+import { pickText } from '@/shared/lib/format';
+import { useDays, useOverride, useStaffNames } from '../api/hooks';
 
 const STATUSES = ['present', 'late', 'absent', 'half_day', 'leave', 'off', 'holiday'];
 const today = () => new Date(Date.now() + 6 * 3600_000).toISOString().slice(0, 10);
@@ -20,6 +21,7 @@ function Inner() {
   const [date, setDate] = useState(today());
   const res = useDays(date);
   const ov = useOverride();
+  const staff = useStaffNames();
   const change = (userId: string, status: string) => {
     const reason = window.prompt(t('reasonPrompt')) ?? '';
     if (reason.trim().length >= 5 && status) ov.mutate({ userId, date, status, reason: reason.trim() });
@@ -37,7 +39,7 @@ function Inner() {
             <tbody className="divide-y divide-line">
               {(res.data?.items ?? []).map((d) => (
                 <tr key={d.userId}>
-                  <td className="px-3 py-2">{d.userId}</td>
+                  <td className="px-3 py-2">{pickText(staff.get(d.userId)?.name) || d.userId} <span className="text-xs text-fg-tertiary">{staff.get(d.userId)?.code}</span></td>
                   <td className="px-3 py-2"><Badge tone={d.status === 'absent' ? 'danger' : d.late ? 'warning' : 'neutral'}>{t(`s.${d.status}`, { defaultValue: d.status })}</Badge>{d.override ? <span className="ml-1 text-xs text-fg-tertiary">{t('overridden')}</span> : null}</td>
                   <td className="px-3 py-2">{d.lateMin ? `${d.lateMin} ${t('min')}` : '—'}</td>
                   <td className="px-3 py-2">{d.events?.length ?? 0}</td>
