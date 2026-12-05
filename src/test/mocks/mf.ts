@@ -3,6 +3,7 @@
  * and checked without a server. Fictional people, phones and amounts only. Shapes follow field-api `/api/v1/mf/*`.
  */
 import { http, HttpResponse, delay } from 'msw';
+import { mfAttendanceHandlers } from './mf-attendance';
 
 const BASE = '/api/v1/mf';
 const problem = (status: number, code: string, title: string) => HttpResponse.json({ code, status, title }, { status });
@@ -142,6 +143,7 @@ const PLACES: Record<string, unknown>[] = [
 ];
 
 export const mfHandlers = [
+  ...mfAttendanceHandlers(USERS, BRANCHES),
   http.get(`${BASE}/location/latest`, () => HttpResponse.json({ items: ON_DUTY })),
   http.get(`${BASE}/location/history`, ({ request }) => HttpResponse.json(dayTrack(new URL(request.url).searchParams.get('userId') ?? ''))),
   http.get(`${BASE}/location/route`, ({ request }) => HttpResponse.json({ ...dayTrack(new URL(request.url).searchParams.get('userId') ?? ''), points: dayTrack('').track })),
