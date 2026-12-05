@@ -26,7 +26,7 @@
   },
   "leave": {
     "title": "Leave requests",
-    "subtitle": "Approve or reject",
+    "subtitle": "Staff leave requests: approve or reject",
     "empty": "No leave requests.",
     "approve": "Approve",
     "reject": "Reject",
@@ -39,7 +39,41 @@
     },
     "approved": "Leave approved",
     "rejected": "Leave rejected",
-    "rejectTitle": "Reject this leave?"
+    "rejectTitle": "Reject this leave?",
+    "kpi": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "total": "All requests"
+    },
+    "chips": {
+      "label": "Status",
+      "all": "All"
+    },
+    "cols": {
+      "staff": "Field staff",
+      "branch": "Branch",
+      "dates": "Dates",
+      "days": "Days",
+      "balance": "Leave this year",
+      "reason": "Reason",
+      "status": "Status",
+      "actions": "Decision"
+    },
+    "daysN": "{{n}} d",
+    "taken": "{{n}} days",
+    "balanceOf": "{{used}} of {{total}} days",
+    "over": "over the yearly allowance",
+    "noReason": "No reason given",
+    "approveFor": "Approve leave of {{name}}",
+    "rejectFor": "Reject leave of {{name}}",
+    "rejectDesc": "The leave of {{name}} from {{from}} to {{to}} will be rejected. Give a reason.",
+    "decided": "{{name}} · {{when}}",
+    "decisionReason": "Reason: {{reason}}",
+    "emptyTitle": "No leave requests match",
+    "emptyBody": "Change the dates, field staff or status.",
+    "staffFilter": "Field staff",
+    "range": "Leave period"
   },
   "live": {
     "title": "Live duty",
