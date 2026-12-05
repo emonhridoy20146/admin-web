@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ChevronDown, Lock } from 'lucide-react';
 import { useBranches } from '@/features/shell';
+import { useSettings } from '@/features/admin-settings';
 import { cn } from '@/shared/lib/cn';
 import { useUi } from '@/shared/lib/ui-store';
 import { useCan } from '@/shared/auth/session';
@@ -52,7 +53,9 @@ function FlagRow({ f }: { f: FeatureFlag }) {
   const saved = overridesOf(f);
   const [draft, setDraft] = useState<Overrides>(saved);
   useEffect(() => setDraft(overridesOf(f)), [f]);
-  const locked = !!f.lockedReason;
+  // A flag with a lock stays locked until its approval setting is on (microfinance: `microfinance.legalApproved`, FR-MF-001); the server enforces the same rule.
+  const approved = useSettings().data?.['microfinance.legalApproved'] === true;
+  const locked = !!f.lockedReason && !approved;
   const name = t(`names.${f.key}`, { defaultValue: f.key ?? '' });
   const list = branches.data ?? [];
   const onCount = list.filter((b) => isOnFor(f.defaultEnabled, saved, b.id!)).length;
