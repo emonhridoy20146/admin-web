@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ChevronDown, Lock } from 'lucide-react';
 import { useBranches } from '@/features/shell';
+import { useSettings } from '@/features/admin-settings';
 import { cn } from '@/shared/lib/cn';
 import { useUi } from '@/shared/lib/ui-store';
 import { useCan } from '@/shared/auth/session';
@@ -52,41 +53,46 @@ function FlagRow({ f }: { f: FeatureFlag }) {
   const saved = overridesOf(f);
   const [draft, setDraft] = useState<Overrides>(saved);
   useEffect(() => setDraft(overridesOf(f)), [f]);
-  const locked = !!f.lockedReason;
+  // A flag with a lock stays locked until its approval setting is on (microfinance: `microfinance.legalApproved`, FR-MF-001); the server enforces the same rule.
+  const approved = useSettings().data?.['microfinance.legalApproved'] === true;
+  const locked = !!f.lockedReason && !approved;
   const name = t(`names.${f.key}`, { defaultValue: f.key ?? '' });
   const list = branches.data ?? [];
   const onCount = list.filter((b) => isOnFor(f.defaultEnabled, saved, b.id!)).length;
   const dirty = !sameOverrides(saved, draft);
   const disabled = !canManage || locked;
+  // Ashar Alo (microfinance) is a separate business with its own branches: no Howlader branch list for it, and a colour of its own.
+  const mf = f.key === 'module.microfinance';
 
   return (
-    <li className={cn(locked && 'bg-surface-subtle/50')}>
+    <li className={cn(locked && 'bg-surface-subtle/50', mf && 'border-s-4 border-info bg-info-bg/40')}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 sm:flex-nowrap">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium text-fg">{name}</span>
             <span className="font-mono text-xs text-fg-tertiary">{f.key}</span>
+            {mf && <Badge tone="info" icon={false}>{t('ashar')}</Badge>}
             {locked && <Badge tone="neutral" icon={Lock}>{t('locked')}</Badge>}
           </div>
           <p className="mt-0.5 text-sm text-fg-secondary">{locked ? f.lockedReason : f.description}</p>
           <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-fg-tertiary">
             {f.owner && <span>{t('owner', { owner: f.owner })}</span>}
             {f.reviewBy && <span>{t('review', { date: formatDate(f.reviewBy) })}</span>}
-            {list.length > 0 && <span className={cn(onCount > 0 && onCount < list.length && 'font-medium text-warning')}>{t('onIn', { n: formatNumber(onCount), total: formatNumber(list.length) })}</span>}
+            {!mf && list.length > 0 && <span className={cn(onCount > 0 && onCount < list.length && 'font-medium text-warning')}>{t('onIn', { n: formatNumber(onCount), total: formatNumber(list.length) })}</span>}
           </p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => setExpanded((x) => !x)} aria-expanded={expanded} disabled={locked}>
+        {!mf && <Button variant="ghost" size="sm" onClick={() => setExpanded((x) => !x)} aria-expanded={expanded} disabled={locked}>
           {t('editBranches')}
           {Object.keys(saved).length > 0 && <span className="tabular rounded-full bg-warning-bg px-1.5 text-xs text-warning">{formatNumber(Object.keys(saved).length)}</span>}
           <ChevronDown className={cn('size-4 transition-transform', expanded && 'rotate-180')} aria-hidden />
-        </Button>
+        </Button>}
         <label className="flex items-center gap-2.5">
           <span className={cn('w-10 text-end text-sm font-medium', f.defaultEnabled ? 'text-success' : 'text-fg-tertiary')}>{f.defaultEnabled ? t('on') : t('off')}</span>
           <Switch checked={!!f.defaultEnabled} disabled={disabled || set.isPending} onCheckedChange={() => setConfirmGlobal(true)} aria-label={`${name} · ${t('global')}`} />
         </label>
       </div>
 
-      {expanded && !locked && (
+      {expanded && !locked && !mf && (
         <div className="border-t border-line bg-surface-subtle/60 px-4 py-3">
           <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {list.map((b) => {

@@ -1,6 +1,12 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance flag on the flags page (FR-MF-001)
+- `module.microfinance` has its own colour and an "Ashar Alo" badge, and no Howlader branch list or "on in n of m branches" (the microfinance business has its own branches, set in Microfinance → Feature flags).
+
+### Fixed — Microfinance flag stays locked after legal approval is on (FR-MF-001)
+- Feature flags: the `module.microfinance` switch was disabled for good because the page only looked at the lock text. It now unlocks as soon as `microfinance.legalApproved` is on (Settings → Microfinance); the server enforces the same rule.
+
 ### Added — "Microfinance (Ashar Alo)" setting (FR-MF-001)
 - Settings → Microfinance: a switch for `microfinance.legalApproved`. Until it is on, the `module.microfinance` flag stays locked ("Requires legal approval"), and the setting could not be changed from admin-web before. Edited with the Howlader super admin login (`settings.manage`).
 

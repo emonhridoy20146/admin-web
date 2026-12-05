@@ -9,6 +9,7 @@
   "owner": "Owner: {{owner}}",
   "review": "Review by {{date}}",
   "locked": "Locked",
+  "ashar": "Ashar Alo",
   "onIn": "On in {{n}} of {{total}} branches",
   "editBranches": "Branch exceptions",
   "turnOnTitle": "Turn on {{name}} for all branches?",
