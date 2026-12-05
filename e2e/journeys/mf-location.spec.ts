@@ -30,3 +30,12 @@ test('Microfinance route: stats, stops and the work of the day', async ({ page }
   await expect(page.getByRole('heading', { name: new RegExp(locBn.routes.eventsTitle) })).toBeVisible();
   await expect(page.getByText(/আদায়: /).first()).toBeVisible();
 });
+
+test('Microfinance tracking board: who is on duty, who has GPS off or went silent', async ({ page }) => {
+  await enableMf(page);
+  await login(page);
+  await page.goto('/mf/tracking/');
+  await expect(page.getByRole('heading', { level: 1, name: locBn.tracking.title })).toBeVisible();
+  await expect(page.getByText('রহিম হাওলাদার · FS-001').first()).toBeVisible();
+  expect(await page.locator('tbody tr').count()).toBeGreaterThan(1);
+});
