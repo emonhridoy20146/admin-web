@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — staff live map and customer map in Microfinance (FR-MF-165, FR-MF-043)
+- Microfinance → Live duty now shows the on-duty staff on a map above the list. New Microfinance → Customer map (`/mf/customers/map`, `mf.customer.view`) shows every member with a pin, coloured by pay state with a legend; a tap opens the member. Attendance and leave pages show the staff name and code, not the id.
+
 ### Changed — Microfinance flag on the flags page (FR-MF-001)
 - `module.microfinance` has its own colour and an "Ashar Alo" badge, and no Howlader branch list or "on in n of m branches" (the microfinance business has its own branches, set in Microfinance → Feature flags).
 

@@ -77,3 +77,11 @@ export function useCreateLoan(key: string) {
 }
 export const useDuplicatesCheck = () => useMutation({ mutationFn: (body: S['MfDuplicatesCheck']) => unwrapMf(mfApi.POST('/mf/customers/duplicates-check', { body })) });
 export { newIdempotencyKey };
+
+export interface MfMapPin { id: string; point: { lat: number; lng: number }; payState: string; name: string; outstandingPoisha: number }
+/** Every member of my branches that has a pin on the map (the server caps it at 2000). */
+export const useCustomerMap = (branchId?: string) =>
+  useQuery({
+    queryKey: [K, 'map', branchId ?? 'all'],
+    queryFn: async () => (await unwrapMf(mfApi.GET('/mf/customers/map', { params: { query: { ...(branchId ? { branchId } : {}) } as never } }))) as unknown as { pins: MfMapPin[] },
+  });

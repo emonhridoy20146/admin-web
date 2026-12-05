@@ -5,8 +5,8 @@ import { PageHeader } from '@/shared/ui/page';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { ErrorBanner, Skeleton } from '@/shared/ui/feedback';
-import { formatDate } from '@/shared/lib/format';
-import { useLeaveDecision, useLeaves } from '../api/hooks';
+import { formatDate, pickText } from '@/shared/lib/format';
+import { useLeaveDecision, useLeaves, useStaffNames } from '../api/hooks';
 
 export function LeavePage() {
   return <MfPage permission="mf.attendance.manage" flag="mf.module.attendance"><Inner /></MfPage>;
@@ -15,6 +15,7 @@ export function LeavePage() {
 function Inner() {
   const { t } = useTranslation('mf-attendance');
   const res = useLeaves();
+  const staff = useStaffNames();
   const dec = useLeaveDecision();
   return (
     <>
@@ -25,7 +26,7 @@ function Inner() {
         <ul className="divide-y divide-line rounded-md border border-line bg-surface shadow-e1">
           {(res.data?.items ?? []).map((l) => (
             <li key={l.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
-              <span className="min-w-32">{l.userId}</span>
+              <span className="min-w-32">{pickText(staff.get(l.userId)?.name) || l.userId} <span className="text-xs text-fg-tertiary">{staff.get(l.userId)?.code}</span></span>
               <span>{formatDate(l.from)} – {formatDate(l.to)}</span>
               <span className="flex-1 text-fg-secondary">{l.reason}</span>
               <Badge tone={l.status === 'approved' ? 'success' : l.status === 'pending' ? 'warning' : 'neutral'}>{t(`leave.s.${l.status}`)}</Badge>
