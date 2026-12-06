@@ -35,7 +35,7 @@
   },
   "leave": {
     "title": "ছুটির আবেদন",
-    "subtitle": "অনুমোদন বা নাকচ করুন",
+    "subtitle": "কর্মীদের ছুটির আবেদন: অনুমোদন বা নাকচ করুন",
     "empty": "কোনো ছুটির আবেদন নেই।",
     "approve": "অনুমোদন",
     "reject": "নাকচ",
@@ -48,7 +48,41 @@
     },
     "approved": "ছুটি অনুমোদিত হয়েছে",
     "rejected": "ছুটি বাতিল করা হয়েছে",
-    "rejectTitle": "এই ছুটি বাতিল করবেন?"
+    "rejectTitle": "এই ছুটি বাতিল করবেন?",
+    "kpi": {
+      "pending": "অপেক্ষমাণ",
+      "approved": "অনুমোদিত",
+      "rejected": "নাকচ",
+      "total": "মোট আবেদন"
+    },
+    "chips": {
+      "label": "অবস্থা",
+      "all": "সব"
+    },
+    "cols": {
+      "staff": "মাঠকর্মী",
+      "branch": "শাখা",
+      "dates": "তারিখ",
+      "days": "দিন",
+      "balance": "এ বছরের ছুটি",
+      "reason": "কারণ",
+      "status": "অবস্থা",
+      "actions": "সিদ্ধান্ত"
+    },
+    "daysN": "{{n}} দিন",
+    "taken": "{{n}} দিন",
+    "balanceOf": "{{used}} / {{total}} দিন",
+    "over": "বছরের হিসাবের বেশি",
+    "noReason": "কারণ লেখা নেই",
+    "approveFor": "{{name}}-এর ছুটি অনুমোদন",
+    "rejectFor": "{{name}}-এর ছুটি নাকচ",
+    "rejectDesc": "{{name}}-এর {{from}} থেকে {{to}} ছুটি নাকচ হবে। কারণ লিখুন।",
+    "decided": "{{name}} · {{when}}",
+    "decisionReason": "কারণ: {{reason}}",
+    "emptyTitle": "কোনো ছুটির আবেদন মেলেনি",
+    "emptyBody": "তারিখ, মাঠকর্মী বা অবস্থা বদলে দেখুন।",
+    "staffFilter": "মাঠকর্মী",
+    "range": "ছুটির সময়"
   },
   "live": {
     "title": "এখন ডিউটিতে",
