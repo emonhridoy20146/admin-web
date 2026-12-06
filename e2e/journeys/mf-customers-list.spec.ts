@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { enableMf, login } from '../fixtures';
 import bn from '../../src/features/mf-customers/i18n/bn.json' with { type: 'json' };
@@ -86,6 +87,58 @@ test.describe('MF member list (desktop)', () => {
     await shot(page, 'customers-assigned-d');
   });
 
+  test('samity: a chip on each row, the multi-select filter lives in the URL (also "No samity"), the code finds members, the CSV has the column', async ({ page }) => {
+    await open(page);
+    const chips = page.getByTestId('samity-chip');
+    await expect(chips.first()).toBeVisible();
+    await expect(chips.first()).toHaveText(/^[A-Z]{3}-0\d · /);
+    await shot(page, 'samity-chips-d');
+    // filter: one samity, then a second one
+    const filter = page.getByTestId('samity-filter');
+    await expect(filter).toContainText(bn.samity.allSamities);
+    await filter.click();
+    await page.getByTestId('samity-opt-sm-1').click();
+    await expect(page).toHaveURL(/samity=sm-1(&|$)/);
+    await expect(filter).toContainText('GLC-01');
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+    await expect.poll(async () => (await chips.allTextContents()).every((x) => x.startsWith('GLC-01'))).toBe(true);
+    await page.getByTestId('samity-opt-sm-2').click();
+    await expect(page).toHaveURL(/samity=sm-1%2Csm-2|samity=sm-1,sm-2/);
+    await expect(filter).toContainText(/২|2/);
+    await shot(page, 'samity-filter-d');
+    await page.keyboard.press('Escape');
+    // CSV of the filter carries the samity column
+    const dl = page.waitForEvent('download');
+    await page.getByRole('button', { name: bn.list.export }).click();
+    const csv = readFileSync((await (await dl).path())!, 'utf8');
+    expect(csv.split('\n')[0]).toContain(bn.samity.col);
+    expect(csv).toMatch(/GLC-0[12] · /);
+    await expect(page.getByText(/জনের তালিকা নামানো হয়েছে/)).toBeVisible();
+    // "No samity": members without one show a dash, and the URL says `none`
+    await filter.click();
+    await page.getByTestId('samity-opt-sm-1').click();
+    await expect(page).toHaveURL(/samity=sm-2(&|$)/);
+    await page.getByTestId('samity-opt-sm-2').click();
+    await expect(page).not.toHaveURL(/samity=/);
+    await page.getByTestId('samity-opt-none').click();
+    await expect(page).toHaveURL(/samity=none(&|$)/);
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+    await expect(chips).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    // a branch limits the list of samities, and a new branch clears the choice
+    await page.getByRole('combobox', { name: bn.branch }).selectOption('b2');
+    await expect(page).not.toHaveURL(/samity=/);
+    await filter.click();
+    await expect(page.locator('[data-testid^=samity-opt-]')).toHaveCount(3); // No samity + DMK-01 + DMK-02
+    await expect(page.getByTestId('samity-opt-sm-4')).toBeVisible();
+    await page.keyboard.press('Escape');
+    // the search finds members by the samity code (the server does it)
+    await page.getByRole('searchbox').fill('DMK-02');
+    await expect(page).toHaveURL(/q=DMK-02/);
+    await expect(chips.first()).toBeVisible();
+    await expect.poll(async () => (await chips.allTextContents()).every((x) => x.startsWith('DMK-02'))).toBe(true);
+  });
+
   test('a failing list shows an inline error in the table area, not an empty state', async ({ page }) => {
     await enableMf(page);
     await login(page);
@@ -106,6 +159,7 @@ test.describe('MF member list (390 px)', () => {
     await expect(page.locator('table').first()).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await expect(page.getByRole('list', { name: bn.title }).locator('li').first()).toContainText(/01\d\*{4}\d{4}/);
+    await expect(page.getByRole('list', { name: bn.title }).getByTestId('samity-chip').first()).toBeVisible(); // the chip is on the card too
     await shot(page, 'customers-m');
   });
 });

@@ -50,6 +50,27 @@ test('new member wizard: branch combobox, steps, duplicate warning, review, save
   await shot(page, '02-branch-open');
   await page.getByRole('option', { name: /গলাচিপা/ }).click();
   await expect(branch).toContainText('GLC');
+  // the samity picker sits right under the branch: optional, "No samity" first, only the active ones of THIS branch, "code · name"
+  const samity = page.getByRole('combobox', { name: new RegExp(bn.samity.pick) });
+  await expect(samity).toContainText(bn.samity.none);
+  await expect(page.getByTestId('samity-field')).toContainText(bn.wiz.optional);
+  await samity.click();
+  await expect(page.getByRole('option')).toHaveText([new RegExp(bn.samity.none), /GLC-01.*গলাচিপা বাজার সমিতি/, /GLC-02.*চরকাজল মহিলা সমিতি/]); // GLC-03 is inactive
+  await shot(page, '02b-samity-open');
+  await page.getByRole('option', { name: /GLC-02/ }).click();
+  await expect(samity).toContainText('GLC-02');
+  // another branch: the list changes and the choice is cleared
+  await branch.click();
+  await page.getByRole('option', { name: /দুমকি/ }).click();
+  await expect(samity).toContainText(bn.samity.none);
+  await samity.click();
+  await expect(page.getByRole('option')).toHaveText([new RegExp(bn.samity.none), /DMK-01/, /DMK-02/]);
+  await page.keyboard.press('Escape');
+  await branch.click();
+  await page.getByRole('option', { name: /গলাচিপা/ }).click();
+  await expect(samity).toContainText(bn.samity.none);
+  await samity.click();
+  await page.getByRole('option', { name: /GLC-02/ }).click();
   await page.getByLabel(L(bn.f.nameBn)).fill('নতুন সদস্য');
   await page.getByLabel(L(bn.f.father)).fill('পিতা');
   await page.getByLabel(L(bn.f.mother)).fill('মাতা');
@@ -98,6 +119,7 @@ test('new member wizard: branch combobox, steps, duplicate warning, review, save
   // step 5: review, NID masked, book no. shown, edit jumps back
   await expect(page.getByText('1990123456789')).toHaveCount(0);
   await expect(page.getByText(/6789/).first()).toBeVisible();
+  await expect(page.getByText(/GLC-02 · চরকাজল মহিলা সমিতি/).first()).toBeVisible(); // review shows "code · name"
   await expect(page.getByText('B-1234').first()).toBeVisible();
   await shot(page, '09-review');
   await page.getByRole('button', { name: new RegExp(`${W.review.edit}.*${W.steps.guarantor}`) }).click();
@@ -111,6 +133,8 @@ test('new member wizard: branch combobox, steps, duplicate warning, review, save
   await expect(page.getByTestId('new-customer-success')).toBeVisible();
   await expect(page.getByTestId('new-customer-code')).toContainText('GLC-');
   await expect(page.getByTestId('new-customer-success').getByText('B-1234')).toBeVisible();
+  await expect(page.getByTestId('new-customer-success')).toContainText('GLC-02 · চরকাজল মহিলা সমিতি');
+  expect(await page.evaluate(() => (globalThis as { __mfLastCreate?: { samityId?: string } }).__mfLastCreate?.samityId)).toBe('sm-2');
   await shot(page, '11-success');
   await expect(page.getByRole('link', { name: W.ok.open })).toBeVisible();
   await page.getByRole('button', { name: W.ok.another }).click();
@@ -134,6 +158,7 @@ test('saves with only the required fields: no father, mother, NID, address or gu
   await page.getByLabel(L(bn.f.instalment)).fill('400');
   await next(page);
   await expect(page.getByText(W.review.none).first()).toBeVisible();
+  await expect(page.getByText(bn.samity.label, { exact: true }).first()).toBeVisible(); // the samity row reads "Not given"
   await shot(page, '09b-review-minimal');
   await page.getByRole('button', { name: W.review.save }).click();
   await page.getByRole('button', { name: W.confirm.yes }).click();
@@ -144,8 +169,53 @@ test('saves with only the required fields: no father, mother, NID, address or gu
   expect(body).not.toHaveProperty('fatherName');
   expect(body).not.toHaveProperty('motherName');
   expect(body).not.toHaveProperty('address');
+  expect(body).not.toHaveProperty('samityId'); // optional: not chosen, not sent
   expect(body.loan.plan).toEqual({ instalmentAmountPoisha: 40_000, frequency: 'weekly' });
   await shot(page, '11b-success-minimal');
+});
+
+test('samity required (server setting): the member step stops, the star shows, and a branch without a samity is never blocked', async ({ page }) => {
+  await enableMf(page);
+  await login(page);
+  // the mock database lives in the page: change the setting here, then open the form by client-side navigation
+  const set = await page.evaluate(async () => (await fetch('/api/v1/mf/settings', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ values: { 'mf.customers.samityRequired': true } }) })).status);
+  expect(set).toBe(200);
+  await page.evaluate(() => (window as unknown as { next: { router: { push: (u: string) => void } } }).next.router.push('/mf/customers/new/'));
+  await expect(page.getByRole('heading', { level: 1, name: bn.newTitle })).toBeVisible();
+  await pickBranch(page, /গলাচিপা/);
+  const samity = page.getByRole('combobox', { name: new RegExp(bn.samity.pick) });
+  await expect(page.getByTestId('samity-field')).not.toContainText(bn.wiz.optional);
+  await expect(samity).toContainText(bn.samity.choose);
+  await page.getByLabel(L(bn.f.nameBn)).fill('সমিতি বাধ্যতামূলক');
+  await next(page);
+  await expect(page.getByTestId('samity-field').getByText(bn.errors.samityRequired)).toBeVisible();
+  await expect(samity).toBeFocused();
+  await shot(page, '02c-samity-required');
+  await samity.click();
+  await page.getByRole('option', { name: /GLC-01/ }).click();
+  await next(page);
+  await expect(page.getByLabel(L(bn.f.phone))).toBeVisible(); // on to the contact step
+});
+
+test('mock server rules: a samity of another branch is a 400, and a member is moved by PATCH', async ({ page }) => {
+  await enableMf(page);
+  await login(page);
+  const r = await page.evaluate(async () => {
+    const call = async (method: string, url: string, body: unknown) => { const x = await fetch(url, { method, headers: { 'content-type': 'application/json', 'idempotency-key': `k-${Math.random()}` }, body: JSON.stringify(body) }); return { status: x.status, code: ((await x.json().catch(() => ({}))) as { code?: string }).code }; };
+    const loan = { openingReceivablePoisha: 100000, takenOn: '2026-01-15', maturityDate: '2027-01-15' };
+    return {
+      wrongBranch: await call('POST', '/api/v1/mf/customers', { branchId: 'b1', samityId: 'sm-4', name: { bn: 'ভুল' }, phone: '01700000001', loan }),
+      inactive: await call('POST', '/api/v1/mf/customers', { branchId: 'b1', samityId: 'sm-3', name: { bn: 'নিষ্ক্রিয়' }, phone: '01700000002', loan }),
+      patchWrong: await call('PATCH', '/api/v1/mf/customers/c-1', { samityId: 'sm-4' }),
+      patchOk: await call('PATCH', '/api/v1/mf/customers/c-1', { samityId: 'sm-2', reason: 'পরীক্ষা' }),
+      patchNull: await call('PATCH', '/api/v1/mf/customers/c-1', { samityId: null }),
+    };
+  });
+  expect(r.wrongBranch).toEqual({ status: 400, code: 'SAMITY_NOT_IN_BRANCH' });
+  expect(r.inactive).toEqual({ status: 400, code: 'SAMITY_INACTIVE' });
+  expect(r.patchWrong).toEqual({ status: 400, code: 'SAMITY_NOT_IN_BRANCH' });
+  expect(r.patchOk.status).toBe(200);
+  expect(r.patchNull.status).toBe(200);
 });
 
 test('a server failure keeps the form and a retry uses the same key', async ({ page }) => {
@@ -199,6 +269,16 @@ test.describe('phone width', () => {
     await page.getByRole('combobox', { name: new RegExp(W.branchLabel) }).click();
     await shot(page, 'm2-branch-open');
     await page.getByRole('option', { name: /গলাচিপা/ }).click();
+    const samity = page.getByRole('combobox', { name: new RegExp(bn.samity.pick) });
+    await samity.click();
+    const list = page.getByRole('listbox', { name: bn.samity.list });
+    await expect(list).toBeVisible();
+    const lb = await list.boundingBox();
+    expect(lb!.x).toBeGreaterThanOrEqual(0);
+    expect(lb!.x + lb!.width).toBeLessThanOrEqual(390);
+    await shot(page, 'm2b-samity-open');
+    await page.getByRole('option', { name: /GLC-01/ }).click();
+    expect(await overflow()).toBeLessThanOrEqual(0);
     await page.getByLabel(L(bn.f.nameBn)).fill('মোবাইল সদস্য');
     await next(page);
     await page.getByLabel(L(bn.f.phone)).fill('01710000000');

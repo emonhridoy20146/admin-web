@@ -42,7 +42,7 @@ export function SchedulePreview({ f, schedule, compact }: { f: NewCustomerForm; 
 }
 
 /** Step 5: everything entered, read-only, grouped; each group's "Edit" jumps to its step. NID shown masked (last 4 only). */
-export function ReviewStep({ f, branchLabel, errors, onEdit }: { f: NewCustomerForm; branchLabel: string; errors: Errors; onEdit: (s: Step) => void }) {
+export function ReviewStep({ f, samity, branchLabel, errors, onEdit }: { f: NewCustomerForm; samity: string; branchLabel: string; errors: Errors; onEdit: (s: Step) => void }) {
   const { t } = useTranslation('mf-customers');
   const edit = t('wiz.review.edit');
   const rec = takaToPoisha(f.receivableTaka);
@@ -51,6 +51,7 @@ export function ReviewStep({ f, branchLabel, errors, onEdit }: { f: NewCustomerF
       <p className="flex items-start gap-2 text-sm text-fg-secondary"><ClipboardCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />{t('wiz.review.intro')}</p>
       <ReviewGroup icon={UserRound} title={t('wiz.steps.member')} editLabel={edit} onEdit={() => onEdit('member')}>
         <Row label={t('f.branch')} full>{branchLabel}</Row>
+        <Row label={t('samity.label')} full>{samity}</Row>
         <Row label={t('f.nameBn')}>{f.nameBn}</Row>
         <Row label={t('f.nameEn')}>{f.nameEn}</Row>
         <Row label={t('f.father')}>{f.fatherName}</Row>

@@ -6,9 +6,10 @@ import { formatMoney, formatNumber, pickText } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/button';
 import { Notice, Row } from './wizard-ui';
 import type { MfCustomer } from '../api/hooks';
+import { samityLabel, samityOf } from '../api/samity';
 import { buildSchedule, type NewCustomerForm } from '../model/new-customer';
 
-export interface Created { c: MfCustomer & { warnings?: { code: string; customers: unknown[] }[] }; f: NewCustomerForm; branchName: string }
+export interface Created { c: MfCustomer & { warnings?: { code: string; customers: unknown[] }[] }; f: NewCustomerForm; branchName: string; samityText: string }
 
 /** After the save: green check, the new member code and name, a receipt of what was created, and what to do next. */
 export function SuccessPanel({ done, onAnother }: { done: Created; onAnother: () => void }) {
@@ -33,6 +34,7 @@ export function SuccessPanel({ done, onAnother }: { done: Created; onAnother: ()
         <dl className="grid grid-cols-1 gap-x-6 gap-y-3 p-5 sm:grid-cols-2">
           <Row label={t('wiz.ok.member')}>{name}</Row>
           <Row label={t('f.branch')}>{done.branchName}</Row>
+          <Row label={t('samity.label')} none={t('wiz.review.none')}>{samityLabel(samityOf(c)) || done.samityText}</Row>
           <Row label={t('wiz.ok.guarantor')} none={t('wiz.review.none')}>{f.gName}</Row>
           <Row label={t('wiz.ok.loanNo')} mono>{loan?.loanNo ?? t('wiz.ok.pending')}</Row>
           <Row label={t('f.bookNo')} mono>{loan?.bookLoanNo ?? f.bookLoanNo.trim()}</Row>

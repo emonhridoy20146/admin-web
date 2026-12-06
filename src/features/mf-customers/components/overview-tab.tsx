@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Phone, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
+import { Phone, Pencil, Plus, Trash2, UserRound, Users } from 'lucide-react';
 import { mfApi, unwrapMf } from '@/shared/api/mf-client';
 import { useMfCan } from '@/shared/auth/mf-session';
 import { formatDate, pickText } from '@/shared/lib/format';
@@ -15,6 +15,8 @@ import { Avatar } from '@/shared/ui/primitives';
 import type { MfCustomer } from '../api/hooks';
 import { maskPhone, nidView, pickName } from '../model/detail';
 import { AssignDialog, EditDialog, PhoneAddDialog, PhoneRemoveDialog } from './member-dialogs';
+import { SamityDialog } from './samity-dialog';
+import { samityLabel, samityOf } from '../api/samity';
 
 /** The member's photo (a short-lived link from the server); a monogram when there is none or it cannot be loaded. */
 function MemberPhoto({ c }: { c: MfCustomer }) {
@@ -60,10 +62,11 @@ export function OverviewTab({ c }: { c: MfCustomer }) {
   const locale = useUi((s) => s.locale);
   const canEdit = useMfCan('mf.customer.edit');
   const canNid = useMfCan('mf.customer.nid.view');
-  const [dlg, setDlg] = useState<'edit' | 'assign' | null>(null);
+  const [dlg, setDlg] = useState<'edit' | 'assign' | 'samity' | null>(null);
   const nid = nidView(canNid ? c.nid : null, c.nidLast4);
   const addr = [c.address.line, c.address.village, c.address.union, c.address.upazila, c.address.district].filter(Boolean).join(', ');
   const assignee = pickName(c.assignee?.name, locale);
+  const samity = samityOf(c);
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-4">
@@ -76,6 +79,7 @@ export function OverviewTab({ c }: { c: MfCustomer }) {
               { label: t('f.mother'), value: c.motherName || '—' },
               { label: t('f.nid'), value: <span className="font-mono" data-testid="mf-nid" data-masked={nid.masked}>{nid.text}</span> },
               { label: t('d.memberNo'), value: c.memberNo ?? '—' },
+              { label: t('samity.label'), value: <span className="inline-flex flex-wrap items-center gap-2" data-testid="mf-samity">{samity ? samityLabel(samity) : <span className="text-fg-tertiary">{t('samity.notGiven')}</span>}{canEdit && c.status !== 'closed' ? <Button size="sm" className="[@media(pointer:coarse)]:h-11" variant="ghost" onClick={() => setDlg('samity')} data-testid="mf-samity-change"><Users className="size-4" aria-hidden />{t('samity.change')}</Button> : null}</span> },
               { label: t('assignee'), value: <span className="inline-flex flex-wrap items-center gap-2">{assignee || t('unassign')}{canEdit ? <Button size="sm" className="[@media(pointer:coarse)]:h-11" variant="ghost" onClick={() => setDlg('assign')}><UserRound className="size-4" aria-hidden />{t('d.assign')}</Button> : null}</span> },
               { label: t('d.created'), value: `${formatDate(c.createdAt)} · ${pickName(c.createdBy?.name, locale) || '—'}` },
               { label: t('f.address'), value: addr || '—', full: true },
@@ -99,6 +103,7 @@ export function OverviewTab({ c }: { c: MfCustomer }) {
       </div>
       {dlg === 'edit' ? <EditDialog c={c} onClose={() => setDlg(null)} /> : null}
       {dlg === 'assign' ? <AssignDialog c={c} onClose={() => setDlg(null)} /> : null}
+      {dlg === 'samity' ? <SamityDialog c={c} onClose={() => setDlg(null)} /> : null}
     </div>
   );
 }

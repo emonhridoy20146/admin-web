@@ -159,7 +159,8 @@
     "future": "Cannot be in the future",
     "afterTaken": "Must be after the loan taken date",
     "afterMaturity": "Is after the maturity date",
-    "dupNid": "A member with this NID already exists"
+    "dupNid": "A member with this NID already exists",
+    "samityRequired": "A samity is required for this branch"
   },
   "map": {
     "title": "Customer map",
@@ -355,7 +356,8 @@
       "assigneeId": "Assigned staff",
       "location": "Map pin",
       "status": "Status",
-      "other": "Detail"
+      "other": "Detail",
+      "samityId": "Samity"
     },
     "stmt": {
       "download": "Statement (CSV)",
@@ -606,5 +608,27 @@
     "assignHelp": "Choose the staff member who gets these {{n}} members.",
     "assigned": "Staff changed for {{n}} members",
     "assignFailed": "Could not change the staff, try again"
+  },
+  "samity": {
+    "label": "Samity",
+    "pick": "Choose a samity",
+    "none": "No samity",
+    "choose": "Choose a samity",
+    "help": "The member will sit under this samity. It can be changed later.",
+    "list": "Samities",
+    "noneInBranch": "This branch has no active samity yet.",
+    "create": "Create a samity at /mf/samities/",
+    "notGiven": "Not given",
+    "change": "Change samity",
+    "changeTitle": "Change samity",
+    "changeHelp": "Choose from the active samities of branch {{branch}}.",
+    "col": "Samity",
+    "filter": "Filter by samity",
+    "allSamities": "All samities",
+    "filterN": "{{n}} samities",
+    "noSamityOpt": "No samity",
+    "noneInScope": "No active samity",
+    "clear": "Clear selection",
+    "reason": "Reason (optional)"
   }
 }

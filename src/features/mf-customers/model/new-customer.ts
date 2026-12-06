@@ -1,8 +1,9 @@
 import { todayDhaka } from '@/shared/lib/time';
+import type { MfCustomerCreate } from '../api/hooks';
 
 /** Form model for "New customer" (FR-MF-040/041): money is typed in taka and sent as poisha integers; the server validates again. */
 export interface NewCustomerForm {
-  branchId: string; nameBn: string; nameEn: string; fatherName: string; motherName: string; phone: string; line: string; nid: string;
+  branchId: string; samityId: string; nameBn: string; nameEn: string; fatherName: string; motherName: string; phone: string; line: string; nid: string;
   gName: string; gPhone: string; gRelation: string; gAddress: string; receivableTaka: string; takenOn: string; maturityDate: string; bookLoanNo: string; planOn: boolean; instalmentTaka: string; frequency: 'daily' | 'weekly' | 'monthly';
 }
 export type Errors = Record<string, string>;
@@ -24,10 +25,13 @@ const nid = (s: string) => /^(\d{10}|\d{13}|\d{17})$/.test(latin(s));
 /**
  * Required: branch, Bangla name, member mobile, the amount and the two loan dates (and the instalment amount when a plan is on).
  * Everything else is optional, but checked when given: NID format, guarantor mobile format and difference from the member's mobile.
+ * The samity is optional, unless the server setting `mf.customers.samityRequired` is on AND the branch has an active samity:
+ * the caller passes `opts.samityRequired` already combined that way (a branch without samities never blocks).
  * `today` is the Dhaka business date (pass it in tests so they never depend on the clock).
  */
-export function validateNewCustomer(f: NewCustomerForm, today = todayDhaka()): Errors {
+export function validateNewCustomer(f: NewCustomerForm, today = todayDhaka(), opts: { samityRequired?: boolean } = {}): Errors {
   const e: Errors = {};
+  if (opts.samityRequired && !f.samityId.trim()) e.samityId = 'samityRequired';
   (['branchId', 'nameBn', 'takenOn', 'maturityDate'] as const).forEach((k) => { if (!String(f[k]).trim()) e[k] = 'required'; });
   if (!f.phone.trim()) e.phone = 'required';
   else if (!mobile(f.phone)) e.phone = 'mobile';
@@ -48,7 +52,7 @@ export const STEPS = ['member', 'contact', 'guarantor', 'loan', 'review'] as con
 export type Step = (typeof STEPS)[number];
 /** Which form fields belong to which step, in the order they appear: the first invalid one gets the focus. */
 export const STEP_FIELDS: Record<Exclude<Step, 'review'>, (keyof NewCustomerForm)[]> = {
-  member: ['branchId', 'nameBn', 'nameEn', 'fatherName', 'motherName'],
+  member: ['branchId', 'samityId', 'nameBn', 'nameEn', 'fatherName', 'motherName'],
   contact: ['phone', 'nid', 'line'],
   guarantor: ['gName', 'gPhone', 'gRelation', 'gAddress'],
   loan: ['receivableTaka', 'takenOn', 'maturityDate', 'bookLoanNo', 'planOn', 'instalmentTaka', 'frequency'],
@@ -122,3 +126,18 @@ export function saveDraft(form: NewCustomerForm, step: Step): boolean {
   try { sessionStorage.setItem(DRAFT, JSON.stringify({ form: { ...form, nid: '' }, step })); return true; } catch { return false; }
 }
 export function clearDraft() { try { sessionStorage.removeItem(DRAFT); } catch { /* storage blocked: nothing to clear */ } }
+
+/** Optional parts are left out when empty. The generated type still lists the older required fields; the server takes them as optional now. */
+export function toBody(f: NewCustomerForm): MfCustomerCreate {
+  const poisha = takaToPoisha(f.receivableTaka) as number;
+  const v = (x: string) => x.trim();
+  const g = { name: v(f.gName), phone: v(f.gPhone), address: v(f.gAddress), relation: v(f.gRelation) };
+  const guarantor = Object.fromEntries(Object.entries(g).filter(([, x]) => x));
+  return {
+    branchId: f.branchId, ...(v(f.samityId) ? { samityId: v(f.samityId) } : {}), name: { bn: v(f.nameBn), ...(v(f.nameEn) ? { en: v(f.nameEn) } : {}) }, phone: v(f.phone),
+    ...(v(f.fatherName) ? { fatherName: v(f.fatherName) } : {}), ...(v(f.motherName) ? { motherName: v(f.motherName) } : {}),
+    ...(v(f.line) ? { address: { line: v(f.line) } } : {}), ...(v(f.nid) ? { nid: v(f.nid) } : {}), ...(Object.keys(guarantor).length ? { guarantor } : {}),
+    // no firstDueDate: the server starts the plan one period after the loan date
+    loan: { openingReceivablePoisha: poisha, takenOn: f.takenOn, maturityDate: f.maturityDate, ...(v(f.bookLoanNo) ? { bookLoanNo: v(f.bookLoanNo) } : {}), ...(f.planOn ? { plan: { instalmentAmountPoisha: takaToPoisha(f.instalmentTaka) as number, frequency: f.frequency } } : {}) },
+  } as unknown as MfCustomerCreate;
+}

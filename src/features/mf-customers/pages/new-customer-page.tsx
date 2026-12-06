@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CircleDashed, FileCheck2, Landmark, Phone, RotateCcw, Save, ShieldCheck, UserRound, UsersRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MfPage } from '@/features/mf-session';
-import { useMfSession } from '@/shared/auth/mf-session';
+import { useMfCan, useMfSession } from '@/shared/auth/mf-session';
 import { isApiError } from '@/shared/api/problem';
 import { formatMoney, formatNumber, pickText } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/cn';
@@ -14,6 +14,7 @@ import { Field, Input, Select } from '@/shared/ui/form';
 import { ErrorBanner } from '@/shared/ui/feedback';
 import { Dialog } from '@/shared/ui/overlay';
 import { PageHeader } from '@/shared/ui/page';
+import { useBranchSamities, useSamityRequired, samityLabel } from '../api/samity';
 import { newIdempotencyKey, useCreateCustomer, useDuplicatesCheck, type MfCustomerCreate, type MfCustomerListItem } from '../api/hooks';
 import { DateField } from '../components/date-field';
 import { DupCard, DupHint, type DupState } from '../components/dup-card';
@@ -21,12 +22,12 @@ import { ReviewStep, SchedulePreview } from '../components/review-step';
 import { SuccessPanel, type Created } from '../components/success-panel';
 import { AffixInput, Combobox, FormCard, Notice, Stepper } from '../components/wizard-ui';
 import {
-  STEPS, STEP_FIELDS, buildSchedule, clearDraft, digitsOnly, loadDraft, saveDraft, stepErrors, takaToPoisha, validateNewCustomer,
+  STEPS, STEP_FIELDS, buildSchedule, clearDraft, digitsOnly, loadDraft, saveDraft, stepErrors, takaToPoisha, toBody, validateNewCustomer,
   type Errors, type NewCustomerForm, type Step,
 } from '../model/new-customer';
 
 const EMPTY: NewCustomerForm = {
-  branchId: '', nameBn: '', nameEn: '', fatherName: '', motherName: '', phone: '', line: '', nid: '',
+  branchId: '', samityId: '', nameBn: '', nameEn: '', fatherName: '', motherName: '', phone: '', line: '', nid: '',
   gName: '', gPhone: '', gRelation: '', gAddress: '', receivableTaka: '', takenOn: '', maturityDate: '', bookLoanNo: '', planOn: false, instalmentTaka: '', frequency: 'weekly',
 };
 const OPTIONAL = new Set<keyof NewCustomerForm>(['nameEn', 'fatherName', 'motherName', 'nid', 'line', 'gName', 'gPhone', 'gRelation', 'gAddress', 'bookLoanNo']);
@@ -106,7 +107,15 @@ function Inner() {
     return () => clearTimeout(id);
   }, [f, step, created, restored]);
 
-  const all = useMemo(() => validateNewCustomer(f), [f]);
+  // samities of the chosen branch (active ones); required only when the server setting is on and the branch has at least one
+  const canSamity = useMfCan('mf.samity.view');
+  const canManageSamity = useMfCan('mf.samity.manage');
+  const samities = useBranchSamities(f.branchId, !!f.branchId);
+  const samityList = useMemo(() => samities.data ?? [], [samities.data]);
+  const samitySetting = useSamityRequired();
+  const samityRequired = samitySetting && samityList.length > 0;
+  const samityLoaded = !!f.branchId && samities.isSuccess;
+  const all = useMemo(() => validateNewCustomer(f, undefined, { samityRequired }), [f, samityRequired]);
   const phoneD = latinPhone(f.phone);
   const gPhoneD = latinPhone(f.gPhone);
   const nidD = digitsOnly(f.nid);
@@ -118,6 +127,11 @@ function Inner() {
   const gMatches: MfCustomerListItem[] = dG.data?.phoneMatches ?? [];
   const phoneAcked = ack.phone === phoneD;
   const gAcked = ack.gPhone === gPhoneD;
+
+  // a samity that is gone or not active any more (an old draft) is dropped once the list is known
+  useEffect(() => {
+    if (samityLoaded && f.samityId && !samityList.some((s) => s.id === f.samityId)) setF((c) => ({ ...c, samityId: '' }));
+  }, [samityLoaded, samityList, f.samityId]);
 
   const errCode = (k: string): string | undefined => errors[k] ?? (k === 'nid' && nidTaken ? 'dupNid' : undefined);
   const errText = (k: string) => { const c = errCode(k); return c ? t(`errors.${c}`) : undefined; };
@@ -157,6 +171,7 @@ function Inner() {
   const body = useMemo<MfCustomerCreate | null>(() => (Object.keys(all).length ? null : toBody(f)), [all, f]);
   const branch = branches.find((b) => b.id === f.branchId);
   const branchName = branch ? pickText(branch.name) : '';
+  const samityText = samityLabel(samityList.find((x) => x.id === f.samityId));
   const schedule = useMemo(() => buildSchedule(f), [f]);
   const reviewErrors = step === 'review' ? all : {};
   const save = async () => {
@@ -165,7 +180,7 @@ function Inner() {
     try {
       const c = await create.mutateAsync(body);
       clearDraft();
-      setCreated({ c: c as Created['c'], f, branchName });
+      setCreated({ c: c as Created['c'], f, branchName, samityText });
       setConfirm(false);
       requestAnimationFrame(() => { window.scrollTo({ top: 0 }); document.getElementById('new-customer-done')?.focus({ preventScroll: true }); });
     } catch { setConfirm(false); } // the banner on the review step shows it; the form stays as it is
@@ -237,10 +252,26 @@ function Inner() {
                     <Field label={t('wiz.branchLabel')} help={branches.length === 1 ? t('wiz.branchOne') : t('wiz.branchHelp')} error={errText('branchId')} required>
                       {(id, d) => (
                         <Combobox id={id} name="branchId" value={f.branchId} placeholder={t('f.branchPlaceholder')} listLabel={t('wiz.branchList')} invalid={!!errCode('branchId')} describedBy={d}
-                          options={branches.map((b) => ({ value: b.id, label: pickText(b.name), hint: b.code }))} onChange={(v) => { change('branchId', v); }} />
+                          options={branches.map((b) => ({ value: b.id, label: pickText(b.name), hint: b.code }))} onChange={(v) => { change('branchId', v); change('samityId', ''); }} />
                       )}
                     </Field>
                   </div>
+                  {f.branchId && canSamity ? (
+                    <div className="sm:col-span-2" data-testid="samity-field">
+                      <Field label={samityRequired ? t('samity.pick') : `${t('samity.pick')} (${t('wiz.optional')})`} help={samityList.length ? t('samity.help') : undefined} error={errText('samityId')} required={samityRequired}>
+                        {(id, d) => (
+                          <Combobox id={id} name="samityId" value={f.samityId} placeholder={t('samity.none')} listLabel={t('samity.list')} invalid={!!errCode('samityId')} describedBy={d}
+                            options={[{ value: '', label: samityRequired ? t('samity.choose') : t('samity.none') }, ...samityList.map((s) => ({ value: s.id, label: pickText(s.name), hint: s.code }))]} onChange={(v) => change('samityId', v)} />
+                        )}
+                      </Field>
+                      {samityLoaded && !samityList.length ? (
+                        <p className="mt-1.5 text-sm text-fg-secondary" data-testid="samity-empty">
+                          {t('samity.noneInBranch')}{' '}
+                          {canManageSamity ? <Link href="/mf/samities/" className="font-medium text-primary underline">{t('samity.create')}</Link> : null}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </FormCard>
                 <FormCard icon={UserRound} title={t('wiz.cards.member.title')} hint={t('wiz.cards.member.hint')}>
                   {text('nameBn', 'nameBn', { help: t('wiz.help.nameBn'), ph: t('wiz.ph.nameBn'), max: 80 })}
@@ -309,7 +340,7 @@ function Inner() {
 
             {step === 'review' ? (
               <>
-                <ReviewStep f={f} branchLabel={branch ? `${branch.code} · ${branchName}` : ''} errors={reviewErrors} onEdit={(s) => go(STEPS.indexOf(s))} />
+                <ReviewStep f={f} samity={samityText} branchLabel={branch ? `${branch.code} · ${branchName}` : ''} errors={reviewErrors} onEdit={(s) => go(STEPS.indexOf(s))} />
                 {failed ? (
                   <div className="space-y-2" id="new-customer-fail">
                     <p className="text-sm font-semibold text-danger">{t('wiz.fail.title')}</p>
@@ -404,18 +435,3 @@ function SummaryCard({ f, branchName, stepIx, reached, valid, onGo }: { f: NewCu
 
 function Eye() { return <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>; }
 function EyeOff() { return <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9.9 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.4-1" /><path d="m2 2 20 20" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>; }
-
-/** Optional parts are left out when empty. The generated type still lists the older required fields; the server takes them as optional now. */
-function toBody(f: NewCustomerForm): MfCustomerCreate {
-  const poisha = takaToPoisha(f.receivableTaka) as number;
-  const v = (x: string) => x.trim();
-  const g = { name: v(f.gName), phone: v(f.gPhone), address: v(f.gAddress), relation: v(f.gRelation) };
-  const guarantor = Object.fromEntries(Object.entries(g).filter(([, x]) => x));
-  return {
-    branchId: f.branchId, name: { bn: v(f.nameBn), ...(v(f.nameEn) ? { en: v(f.nameEn) } : {}) }, phone: v(f.phone),
-    ...(v(f.fatherName) ? { fatherName: v(f.fatherName) } : {}), ...(v(f.motherName) ? { motherName: v(f.motherName) } : {}),
-    ...(v(f.line) ? { address: { line: v(f.line) } } : {}), ...(v(f.nid) ? { nid: v(f.nid) } : {}), ...(Object.keys(guarantor).length ? { guarantor } : {}),
-    // no firstDueDate: the server starts the plan one period after the loan date
-    loan: { openingReceivablePoisha: poisha, takenOn: f.takenOn, maturityDate: f.maturityDate, ...(v(f.bookLoanNo) ? { bookLoanNo: v(f.bookLoanNo) } : {}), ...(f.planOn ? { plan: { instalmentAmountPoisha: takaToPoisha(f.instalmentTaka) as number, frequency: f.frequency } } : {}) },
-  } as unknown as MfCustomerCreate;
-}
