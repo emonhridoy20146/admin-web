@@ -2,54 +2,291 @@
   "dashboard": {
     "title": "Microfinance dashboard",
     "subtitle": "Today",
+    "open": "Open",
+    "viewAll": "View all",
+    "date": "Date",
+    "amount": "Amount",
+    "total": "Total",
+    "receipts": "Receipts",
+    "loans": "Loans",
     "outstanding": "Outstanding",
-    "collectedToday": "Collected today",
-    "brokenPromises": "Broken promises",
+    "arrears": "Arrears",
+    "members": "Members",
     "pinsWaiting": "Pins waiting",
     "conflicts": "Collection conflicts",
-    "loans": "Active loans"
+    "brokenPromises": "Broken promises",
+    "allBranches": "All branches",
+    "branch": "Dashboard branch",
+    "periodLabel": "Period",
+    "refresh": "Refresh",
+    "printNote": "{{branch}} · {{period}}",
+    "period": {
+      "today": "Today",
+      "7d": "7 days",
+      "30d": "30 days",
+      "month": "This month"
+    },
+    "empty": {
+      "collections": "No collections in this period",
+      "portfolio": "No active loans",
+      "members": "No members",
+      "promises": "No promises this month",
+      "attendance": "No attendance today"
+    },
+    "collectedToday": "Collected today",
+    "vsYesterday": "vs yesterday",
+    "receiptsN": "{{n}} receipts",
+    "monthToDate": "Collected this month",
+    "vsLastMonth": "vs same days last month",
+    "lastMonthSame": "Same days last month: {{amount}}",
+    "principalOf": "Principal {{amount}}",
+    "officialServer": "Server figure",
+    "activeLoans": "Active loans",
+    "loansInArrears": "{{n}} loans in arrears",
+    "membersInArrears": "{{n}} members in arrears",
+    "parOf": "{{pct}} of outstanding",
+    "promisesToday": "Promises due today",
+    "brokenN": "{{n}} broken",
+    "brokenOnly": "Broken promises",
+    "staffToday": "Staff present today",
+    "lateAbsent": "Late {{late}} · absent {{absent}}",
+    "onDuty": "On duty now",
+    "gpsOffN": "GPS off {{n}}",
+    "issuesN": "{{n}} with problems",
+    "allTracked": "Everyone tracked",
+    "actions": {
+      "title": "Waiting for your decision",
+      "sub": "Items that need an answer",
+      "pins": "Pin approvals",
+      "leave": "Leave requests",
+      "conflicts": "Collection conflicts",
+      "inbox": "Inbox"
+    },
+    "trend": {
+      "title": "Collections per day",
+      "sub": "Last {{n}} days · total {{total}}",
+      "sr": "Last {{n}} days total {{total}}, previous period {{prev}}",
+      "previous": "Previous period"
+    },
+    "method": {
+      "title": "Collections by method",
+      "method": "Method"
+    },
+    "staff": {
+      "title": "Collections by staff",
+      "sub": "Top 8 · {{period}}",
+      "receipts": "{{n}} receipts",
+      "name": "Staff"
+    },
+    "ageing": {
+      "title": "Portfolio ageing",
+      "sub": "Outstanding by days overdue",
+      "loans": "{{n}} loans",
+      "arrears": "arrears {{amount}}",
+      "bucket": "Age",
+      "current": "Current",
+      "d1_7": "1–7 days",
+      "d8_30": "8–30 days",
+      "d31_90": "31–90 days",
+      "d90_plus": "90+ days"
+    },
+    "pay": {
+      "title": "Member pay state",
+      "sub": "{{n}} members",
+      "state": "State",
+      "bad": "Matured, unpaid",
+      "missedMany": "2+ instalments missed",
+      "missedOne": "1 instalment missed",
+      "dueToday": "Due today",
+      "onTrack": "On track",
+      "paidOff": "Paid off"
+    },
+    "promise": {
+      "title": "Promises this month",
+      "sub": "Outcomes of promises to pay",
+      "rate": "{{pct}} kept",
+      "money": "Promised {{promised}}, of which paid {{paid}}",
+      "status": "Status",
+      "count": "Count",
+      "open": "Open",
+      "kept": "Kept",
+      "partially_kept": "Partly kept",
+      "broken": "Broken"
+    },
+    "att": {
+      "title": "Attendance today",
+      "sub": "{{n}} field staff",
+      "status": "Status",
+      "staff": "Staff",
+      "present": "On time",
+      "late": "Late",
+      "absent": "Absent",
+      "leave": "On leave",
+      "notStarted": "Not started"
+    },
+    "branches": {
+      "title": "Branch comparison",
+      "sub": "Collections and arrears · {{period}}",
+      "branch": "Branch",
+      "collected": "Collected",
+      "outstanding": "Outstanding {{amount}}"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "sub": "The most urgent few",
+      "worst": "Worst arrears",
+      "noneWorst": "No member is in arrears",
+      "days": "{{n}} days",
+      "gps": "GPS off or no signal",
+      "noneGps": "Everyone is tracked",
+      "gpsOff": "GPS off",
+      "lost": "No signal",
+      "conflicts": "Collection conflicts",
+      "noneConflicts": "No conflicts",
+      "inbox": "Urgent inbox items",
+      "noneInbox": "Nothing urgent"
+    },
+    "loadFailed": "This section could not be loaded"
   },
   "reports": {
     "title": "Reports",
-    "subtitle": "Portfolio and collections",
-    "portfolio": "Portfolio",
-    "collections": "Collections",
-    "from": "From",
-    "to": "To",
-    "groupBy": "Group by",
-    "total": "Total",
-    "g": {
-      "day": "Day",
-      "staff": "Staff",
-      "method": "Method"
-    },
-    "cols": {
-      "branch": "Branch",
-      "loans": "Loans",
-      "principal": "Principal",
-      "outstanding": "Outstanding",
-      "key": "Group",
-      "count": "Receipts",
-      "total": "Amount"
-    },
-    "exportCsv": "Export CSV"
+    "subtitle": "Collections, portfolio, arrears, staff and attendance reports, downloadable as CSV, Excel and PDF"
   },
   "notices": {
     "title": "Notices",
-    "subtitle": "Send a notice to your branch staff",
-    "titleField": "Title",
-    "bodyField": "Message",
-    "requireAck": "Ask staff to acknowledge",
-    "send": "Send to staff",
-    "confirm": "Send this notice to all staff of your branches?",
-    "ack": "Acknowledge",
-    "empty": "No notices yet.",
-    "whoRead": "Who has read",
-    "acked": "Acknowledged",
-    "notAcked": "Not yet",
-    "sent": "Notice sent",
-    "confirmTitle": "Send this notice?",
-    "cancel": "Cancel"
+    "subtitle": "Messages sent to field staff phones, and who has read them",
+    "new": "New notice",
+    "search": "Search title, message or sender",
+    "allPriorities": "All priorities",
+    "allAudiences": "All audiences",
+    "clear": "Clear filters",
+    "empty": "No notices sent yet",
+    "emptyBody": "Send the first notice to reach your staff on their phones.",
+    "emptyFiltered": "No notice matches these filters",
+    "emptyFilteredBody": "Change or clear the filters to see more.",
+    "col": {
+      "title": "Notice",
+      "priority": "Priority",
+      "audience": "Sent to",
+      "at": "Sent",
+      "read": "Delivered and read",
+      "status": "Status"
+    },
+    "stat": {
+      "sent": "Notices",
+      "waiting": "Waiting for reads",
+      "urgent": "Urgent, active",
+      "share": "Read rate"
+    },
+    "priority": {
+      "normal": "Normal",
+      "important": "Important",
+      "urgent": "Urgent"
+    },
+    "priorityHelp": {
+      "normal": "For information",
+      "important": "Staff should read it today",
+      "urgent": "Needs action now"
+    },
+    "state": {
+      "waiting": "Waiting for reads",
+      "allRead": "Everyone read",
+      "active": "Active",
+      "expired": "Expired"
+    },
+    "mode": {
+      "all": "All staff",
+      "branch": "By branch",
+      "role": "By role",
+      "staff": "Specific staff"
+    },
+    "modeHelp": {
+      "all": "Everyone with an active account",
+      "branch": "Staff of the branches you tick",
+      "role": "Everyone with the roles you tick",
+      "staff": "Pick people one by one"
+    },
+    "aud": {
+      "all": "All staff",
+      "branch": "Branch: {{names}}",
+      "role": "Role: {{names}}",
+      "staff": "{{n}} chosen staff",
+      "more": "+{{n}} more",
+      "none": "Nothing chosen yet"
+    },
+    "role": {
+      "mf_field_staff": "Field staff",
+      "mf_branch_manager": "Branch manager",
+      "mf_area_manager": "Area manager",
+      "mf_viewer": "Viewer",
+      "mf_super_admin": "Super admin"
+    },
+    "readOf": "{{read}} of {{total}} read",
+    "mustRead": "Must confirm",
+    "message": "Message",
+    "expiry": "Expires",
+    "noExpiry": "Does not expire",
+    "sentBy": "{{name}} · {{at}}",
+    "unknownSender": "Office",
+    "lang": {
+      "bn": "Bangla",
+      "en": "English"
+    },
+    "recipients": {
+      "title": "Who got it",
+      "show": "Show",
+      "unread": "Not read",
+      "read": "Read",
+      "all": "All",
+      "none": "Nobody here.",
+      "noneUnread": "Everyone has read it.",
+      "readAt": "Read {{at}}",
+      "readNoTime": "Read",
+      "notRead": "Not read"
+    },
+    "compose": {
+      "title": "New notice",
+      "desc": "Write it once; it appears on the phones of everyone you choose.",
+      "next": "Review and send",
+      "titleBn": "Title (Bangla)",
+      "bodyBn": "Message (Bangla)",
+      "englishToggle": "Add an English version (optional)",
+      "titleEn": "Title (English)",
+      "bodyEn": "Message (English)",
+      "enHelp": "Staff whose phone is set to English see this.",
+      "priority": "Priority",
+      "audience": "Who should get it",
+      "findStaff": "Search staff by name or code",
+      "noMatch": "No staff match.",
+      "willReceive": "{{n}} staff will receive it",
+      "nobody": "Nobody would receive it",
+      "requireAck": "Ask staff to confirm they read it",
+      "requireAckHelp": "It stays marked as must-read until each person taps Read.",
+      "expiresOn": "Expires on (optional)",
+      "expiresHelp": "After this day it disappears from phones.",
+      "preview": "On the phone",
+      "previewHelp": "How the staff will see it.",
+      "previewTitle": "Title",
+      "previewBody": "Your message appears here.",
+      "previewExpires": "Until {{on}}",
+      "previewAck": "I have read it",
+      "appName": "Ashar Alo"
+    },
+    "confirm": {
+      "title": "Send to {{n}} staff?",
+      "desc": "Check what will be sent. A sent notice cannot be taken back.",
+      "back": "Back to edit",
+      "send": "Send to {{n}} staff",
+      "mustRead": "It stays marked as must-read until each person confirms.",
+      "info": "It is for information; nobody has to confirm."
+    },
+    "sent": "Notice sent to {{n}} staff",
+    "err": {
+      "required": "This is required",
+      "nobody": "Choose at least one person to send it to",
+      "past": "Pick today or a later day"
+    },
+    "byName": "by {{name}}"
   },
   "inbox": {
     "title": "Inbox",
@@ -67,6 +304,255 @@
       "info": "Info",
       "warning": "Warning",
       "critical": "Critical"
+    }
+  },
+  "rep": {
+    "org": "Ashar Alo Sarbik Gram Unnayan Samabay Samity Ltd.",
+    "catalog": {
+      "none": "No reports are open to you."
+    },
+    "group": {
+      "collections": "Collections",
+      "portfolio": "Portfolio and arrears",
+      "people": "Staff and attendance"
+    },
+    "r": {
+      "collections-day": {
+        "title": "Daily collections",
+        "desc": "Expected against collected and the collection rate, day by day",
+        "chart": "Collected against expected"
+      },
+      "collections-staff": {
+        "title": "Collections by staff",
+        "desc": "What each field staff member collected",
+        "chart": "Collected by staff"
+      },
+      "collections-method": {
+        "title": "Collections by method",
+        "desc": "Cash, bKash, Nagad and the other ways of paying",
+        "chart": "Collected by method"
+      },
+      "collections-branch": {
+        "title": "Collections by branch",
+        "desc": "Collections and share per branch",
+        "chart": "Collected by branch"
+      },
+      "portfolio": {
+        "title": "Portfolio",
+        "desc": "Outstanding, arrears and arrears rate by branch, ageing, and the trend"
+      },
+      "arrears": {
+        "title": "Customers in arrears",
+        "desc": "Customers with unpaid instalments by pay state, largest arrears first"
+      },
+      "maturity": {
+        "title": "Loans reaching maturity",
+        "desc": "Active loans whose term ends, or ended, in the chosen period"
+      },
+      "staff": {
+        "title": "Staff performance",
+        "desc": "Collected, receipts and promises per staff member in a month",
+        "chart": "Collected by staff"
+      },
+      "promises": {
+        "title": "Promises",
+        "desc": "Promises kept in a month, broken promises and the figures per staff member",
+        "chart": "Kept rate by staff (%)"
+      },
+      "attendance": {
+        "title": "Attendance summary",
+        "desc": "Days present, late, absent and on leave per staff member in a month"
+      }
+    },
+    "filters": "Report filters",
+    "kpis": "Report summary",
+    "back": "All reports",
+    "total": "Total",
+    "empty": "Nothing matches these filters.",
+    "f": {
+      "period": "Period",
+      "maturity": "Maturity date",
+      "branch": "Branch",
+      "allBranches": "All branches",
+      "staff": "Field staff",
+      "allStaff": "All staff",
+      "pay": "Pay state",
+      "asOfDay": "As of {{date}}",
+      "allTime": "All time",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "updated": "Updated {{time}}"
+    },
+    "progress": {
+      "of": "{{n}} of {{total}} loaded…",
+      "n": "{{n}} loaded…"
+    },
+    "download": {
+      "button": "Download",
+      "label": "Download with these filters",
+      "csv": "CSV (opens in Excel, Bangla intact)",
+      "xlsx": "Excel (.xlsx)",
+      "pdf": "PDF / print (A4)",
+      "done": "{{file}} downloaded.",
+      "failed": "The file could not be made. Try again."
+    },
+    "print": {
+      "logo": "Logo",
+      "dept": "Microfinance programme · Office report",
+      "madeAt": "Made: {{time}}",
+      "madeBy": "Made by: {{name}}",
+      "sign": {
+        "prepared": "Prepared by",
+        "checked": "Checked by",
+        "approved": "Approved by"
+      },
+      "signDate": "Signature and date"
+    },
+    "method": {
+      "cash": "Cash",
+      "bkash": "bKash",
+      "nagad": "Nagad",
+      "rocket": "Rocket",
+      "bank": "Bank",
+      "other": "Other"
+    },
+    "pay": {
+      "bad": "Matured unpaid",
+      "missedMany": "2 or more instalments behind",
+      "missedOne": "1 instalment behind",
+      "dueToday": "Instalment due today",
+      "onTrack": "On track",
+      "paidOff": "Paid off"
+    },
+    "promiseStatus": {
+      "kept": "Kept",
+      "partially_kept": "Partly kept",
+      "broken": "Broken",
+      "resolved": "Resolved",
+      "open": "Open"
+    },
+    "ageing": {
+      "current": "Current (not late)",
+      "d1_7": "1–7 days late",
+      "d8_30": "8–30 days late",
+      "d31_90": "31–90 days late",
+      "d90_plus": "Over 90 days"
+    },
+    "maturity": {
+      "unpaid": "Matured unpaid",
+      "past": "Term ended",
+      "upcoming": "Term ending"
+    },
+    "note": {
+      "truncated": "The list was cut at its limit: showing the first {{n}} of {{total}}. Narrow it by branch or staff.",
+      "brokenNoFollowUp": "{{n}} broken promises have no follow-up."
+    },
+    "section": {
+      "main": "Details",
+      "ageing": "Ageing",
+      "trend": "Outstanding and arrears trend",
+      "byState": "By pay state",
+      "byStatus": "By promise status"
+    },
+    "chart": {
+      "total": "Collected",
+      "expected": "Expected",
+      "outstanding": "Outstanding",
+      "arrears": "Arrears"
+    },
+    "kpi": {
+      "collected": "Collected",
+      "expected": "Expected",
+      "rate": "Collection rate",
+      "receipts": "Receipts",
+      "avgReceipt": "Average receipt",
+      "activeDays": "Days with collections",
+      "groups": "Groups",
+      "top": "Highest",
+      "topShare": "Share of the highest",
+      "outstanding": "Outstanding",
+      "arrears": "Arrears",
+      "arrearsRate": "Arrears rate",
+      "loans": "Active loans",
+      "principal": "Principal",
+      "avgOutstanding": "Average outstanding per loan",
+      "members": "Customers in arrears",
+      "avgArrears": "Average arrears per customer",
+      "maxDays": "Longest delay (days)",
+      "staffCount": "Staff",
+      "avgPerStaff": "Average per staff",
+      "promises": "Promises",
+      "keptRate": "Kept rate",
+      "made": "Promises made",
+      "broken": "Broken",
+      "brokenNoFollowUp": "Broken without follow-up",
+      "promised": "Amount promised",
+      "paid": "Paid",
+      "present": "Days present",
+      "late": "Days late",
+      "absent": "Days absent",
+      "leave": "Days on leave",
+      "attRate": "Attendance rate",
+      "unpaid": "Matured unpaid",
+      "soon": "Ending within 7 days"
+    },
+    "col": {
+      "date": "Date",
+      "count": "Receipts",
+      "expected": "Expected",
+      "total": "Collected",
+      "rate": "Collection rate",
+      "staff": "Staff",
+      "method": "Method",
+      "branch": "Branch",
+      "avg": "Average receipt",
+      "share": "Share",
+      "loans": "Active loans",
+      "principal": "Principal",
+      "outstanding": "Outstanding",
+      "arrears": "Arrears",
+      "arrearsRate": "Arrears rate",
+      "bucket": "Delay",
+      "members": "Customers",
+      "code": "Code",
+      "name": "Name",
+      "phone": "Mobile (masked)",
+      "payState": "Pay state",
+      "days": "Days late",
+      "nextDue": "Next instalment",
+      "receipts": "Receipts",
+      "collected": "Collected",
+      "promises": "Promises",
+      "made": "Made",
+      "kept": "Kept",
+      "partiallyKept": "Partly",
+      "broken": "Broken",
+      "resolved": "Resolved",
+      "keptRate": "Kept rate",
+      "promised": "Amount promised",
+      "paid": "Paid",
+      "status": "Status",
+      "present": "Present",
+      "late": "Late",
+      "absent": "Absent",
+      "leave": "Leave",
+      "lateMin": "Late minutes",
+      "attRate": "Attendance rate",
+      "loanNo": "Loan no.",
+      "taken": "Taken",
+      "maturity": "Matures",
+      "left": "Days left",
+      "state": "Status",
+      "trend": {
+        "loans": "Active loans",
+        "members": "Customers in arrears"
+      },
+      "byStatus": {
+        "count": "Count"
+      },
+      "byState": {
+        "members": "Customers"
+      }
     }
   }
 }

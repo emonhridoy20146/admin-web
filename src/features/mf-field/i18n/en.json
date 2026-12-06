@@ -8,8 +8,8 @@
     "not_home": "Not home",
     "refused": "Refused",
     "shifted_address": "Shifted",
-    "customer_sick": "Customer sick",
-    "customer_dead": "Customer deceased",
+    "customer_sick": "Member sick",
+    "customer_dead": "Member deceased",
     "runaway": "Absconded",
     "guarantor_contacted": "Guarantor contacted",
     "other": "Other"
@@ -20,53 +20,274 @@
     "no_location": "No location",
     "same_day_repeat": "Repeat today"
   },
+  "filters": {
+    "branch": "Branch",
+    "allBranches": "All branches",
+    "staff": "Field staff",
+    "allStaff": "All field staff",
+    "oneStaff": "Selected field staff",
+    "searchMember": "Member name or code",
+    "clear": "Clear filters"
+  },
+  "export": {
+    "csv": "Download CSV",
+    "busy": "Preparing…",
+    "done": "CSV ready ({{n}} rows)",
+    "empty": "Nothing to download"
+  },
+  "rel": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "in": "in {{n}}",
+    "ago": "{{n}} ago"
+  },
+  "days": "{{n}} d",
   "visits": {
     "title": "Visits",
-    "subtitle": "Customer visits in the field",
-    "outcome": "Outcome",
-    "allOutcomes": "All outcomes",
-    "empty": "No visits match.",
+    "subtitle": "Member visits in the field: who, whom, what came of it",
+    "kpi": {
+      "total": "Visits",
+      "staff": "Field staff",
+      "members": "Different members",
+      "flagged": "With a warning",
+      "flaggedHint": "Far from pin, no location or mock",
+      "paid": "Paid"
+    },
+    "chips": {
+      "label": "Outcome",
+      "all": "All"
+    },
+    "flagFilter": "With a warning",
     "cols": {
-      "when": "Checked in",
-      "staff": "Staff",
+      "when": "When",
+      "member": "Member",
+      "staff": "Field staff",
       "outcome": "Outcome",
-      "distance": "From pin",
-      "flags": "Flags",
+      "place": "Place",
+      "notes": "Notes",
+      "flags": "Warnings",
       "photos": "Photos"
-    }
+    },
+    "place": {
+      "map": "Show on map",
+      "away": "{{m}} m from pin",
+      "atPin": "Near the pin ({{m}} m)",
+      "noPin": "No pin",
+      "noGeo": "No location"
+    },
+    "drawer": {
+      "checkedOut": "Checked out",
+      "duration": "Took",
+      "photos": "Photos: {{n}}",
+      "openMember": "Open member",
+      "noNote": "No notes"
+    },
+    "empty": "No visits in this period",
+    "emptyBody": "Change the dates, field staff or outcome."
   },
   "promises": {
     "title": "Promises",
-    "subtitle": "Promises to pay and how they ended",
-    "status": "Status",
-    "allStatuses": "All statuses",
-    "withoutFollowUp": "Broken, no follow-up",
-    "empty": "No promises match.",
+    "subtitle": "Promises to pay: who kept their word and who did not",
+    "when": "Promised date",
+    "tabs": {
+      "label": "Promise lists",
+      "broken": "Broken",
+      "all": "All"
+    },
+    "kpi": {
+      "openToday": "Open today",
+      "openTodayHint": "Promised for today",
+      "dueWeek": "Due this week",
+      "dueWeekHint": "Open, next 7 days",
+      "broken": "Broken",
+      "brokenHint": "No follow-up: {{n}}",
+      "keptRate": "Kept rate",
+      "keptRateHint": "{{paid}} collected of {{promised}} promised",
+      "none": "Nothing judged yet"
+    },
+    "chips": {
+      "label": "Status",
+      "all": "All",
+      "bad": "Broken and partly kept",
+      "noFollowUp": "No follow-up"
+    },
     "s": {
       "open": "Open",
       "kept": "Kept",
       "partially_kept": "Partly kept",
       "broken": "Broken",
+      "resolved": "Resolved",
       "cancelled": "Cancelled",
       "superseded": "Replaced"
     },
     "cols": {
-      "date": "Promised for",
-      "by": "By",
+      "member": "Member",
+      "staff": "Field staff",
+      "date": "Promised date",
       "promised": "Promised",
-      "paid": "Paid toward",
+      "collected": "Collected",
+      "status": "Status",
+      "late": "Late",
+      "followUp": "Follow-up"
+    },
+    "late": "{{n}} days late",
+    "onTime": "On time",
+    "collectedOf": "{{paid}} collected",
+    "shortfall": "{{amount}} short",
+    "followUp": {
+      "none": "No follow-up",
+      "attempt": "Attempt {{n}}",
+      "has": "Followed up",
+      "action": "Follow-up promise",
+      "title": "Follow-up promise",
+      "desc": "{{name}} broke the promise of {{date}} ({{amount}}). This will be attempt {{n}}.",
+      "was": "Earlier promise: {{date}}, {{amount}} (collected {{paid}})",
+      "confirm": "Make follow-up",
+      "created": "Follow-up promise saved",
+      "date": "New date",
+      "pick": {
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "d3": "In 3 days",
+        "d7": "In 1 week",
+        "other": "Another date"
+      },
+      "amount": "New promised amount",
+      "amountHelp": "In taka",
+      "note": "Note (optional)",
+      "errAmount": "Enter an amount",
+      "errDate": "Pick today or a later date"
+    },
+    "chain": {
+      "title": "Follow-up chain",
+      "attempt": "Attempt {{n}}",
+      "by": "{{name}}",
+      "current": "Open now"
+    },
+    "drawer": {
+      "promised": "Promised amount",
+      "collected": "{{paid}} collected ({{pct}})",
+      "shortfall": "{{amount}} short",
+      "late": "The date passed {{n}} days ago",
+      "staff": "Field staff",
+      "branch": "Branch",
+      "made": "Made",
+      "closed": "Closed",
+      "note": "Note",
+      "openMember": "Open member",
+      "cancelledBy": "Cancelled by",
+      "resolvedBy": "Resolved by",
+      "resolvedFrom": "Was",
+      "reason": "Reason"
+    },
+    "cancel": {
+      "action": "Cancel promise",
+      "title": "Cancel this promise?",
+      "desc": "The promise of {{amount}} on {{date}} by {{name}} will be cancelled.",
+      "done": "Promise cancelled",
+      "reasonLabel": "Reason",
+      "codes": {
+        "customer_asked": "Member asked",
+        "wrong_amount": "Wrong amount",
+        "wrong_date": "Wrong date",
+        "member_unreachable": "Member unreachable",
+        "entered_by_mistake": "Entered by mistake",
+        "other": "Other"
+      }
+    },
+    "resolve": {
+      "action": "Resolve",
+      "title": "Resolve this promise?",
+      "desc": "The promise of {{amount}} on {{date}} by {{name}} will be closed by hand, for example when the member paid outside the app. The reason is kept.",
+      "done": "Promise resolved",
+      "codes": {
+        "paid_outside_app": "Paid outside the app",
+        "rescheduled": "Moved to a new date",
+        "member_unreachable": "Member unreachable",
+        "waived": "Waived",
+        "other": "Other"
+      }
+    },
+    "reasonCode": {
+      "customer_asked": "Member asked",
+      "wrong_amount": "Wrong amount",
+      "wrong_date": "Wrong date",
+      "member_unreachable": "Member unreachable",
+      "entered_by_mistake": "Entered by mistake",
+      "paid_outside_app": "Paid outside the app",
+      "rescheduled": "Moved to a new date",
+      "waived": "Waived",
+      "other": "Other"
+    },
+    "csv": {
+      "member": "Member",
+      "code": "Member code",
+      "staff": "Field staff",
+      "branch": "Branch",
+      "date": "Promised date",
+      "promised": "Promised (taka)",
+      "collected": "Collected (taka)",
+      "status": "Status",
+      "late": "Days late",
       "attempt": "Attempt",
-      "status": "Status"
-    }
+      "followUp": "Follow-up"
+    },
+    "empty": "No promises match",
+    "emptyBroken": "No broken promises",
+    "emptyBrokenBody": "Everyone kept their word in this period, or the follow-ups are done.",
+    "emptyBody": "Change the dates, field staff or status."
   },
   "pins": {
     "title": "Pin approvals",
-    "subtitle": "Proposed moves of a customer's location pin",
-    "map": "Map",
-    "moves": "moves {{m}} m",
-    "compare": "Open on map",
+    "subtitle": "Proposed moves of a member's location pin: the old and new spot side by side",
+    "status": "Status",
+    "tab": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "superseded": "Replaced by a newer one"
+    },
+    "kpi": {
+      "pending": "Waiting",
+      "far": "Moving over 500 m",
+      "oldest": "Oldest"
+    },
+    "current": "Current pin",
+    "proposed": "Proposed pin",
+    "noPin": "No pin before",
+    "moved": "Moves",
+    "metres": "{{n}} m",
+    "accuracy": "Accuracy",
+    "plusMinus": "± {{n}} m",
+    "by": "Proposed by",
+    "method": {
+      "gps": "GPS",
+      "map": "Map"
+    },
+    "mock": "Mock location",
+    "check": "Check",
+    "far": "Far away",
     "approve": "Approve",
     "reject": "Reject",
-    "empty": "No pin proposals waiting."
+    "approveFor": "Approve pin of {{name}}",
+    "rejectFor": "Reject pin of {{name}}",
+    "approveTitle": "Approve this pin?",
+    "approveDesc": "The pin of {{name}} moves to the new spot and reaches the field staff's phone.",
+    "back": "Back",
+    "approved": "Pin approved",
+    "rejectTitle": "Reject this pin?",
+    "rejectDesc": "The pin of {{name}} stays where it was. Give a reason.",
+    "rejected": "Pin rejected",
+    "decidedBy": "{{name}}, {{when}}",
+    "reasonIs": "Reason: {{reason}}",
+    "mapOf": "Map of the pin of {{name}}",
+    "openMember": "Open member",
+    "empty": {
+      "pending": "No pin proposals waiting",
+      "approved": "No approved proposals",
+      "rejected": "No rejected proposals",
+      "superseded": "No replaced proposals"
+    },
+    "emptyBody": "When field staff propose to move a pin it will appear here."
   }
 }

@@ -9,6 +9,12 @@ import type { components } from '@/shared/api/schema';
 import * as db from './db';
 import * as hr from './hr';
 import { mfHandlers } from './mf';
+import { mfDashboardHandlers } from './mf-dashboard';
+import { mfFieldHandlers } from './mf-field';
+import { samityHandlers } from './mf-samities';
+import { mfReportsHandlers } from './mf-reports';
+import { mfAuditHandlers } from './mf-audit';
+import { mfAdminSmallHandlers } from './mf-admin-small';
 
 type S = components['schemas'];
 const BASE = '/api/v1';
@@ -490,7 +496,13 @@ function hrPerson(ctx: Ctx, url: URL, id: string | undefined, key: string, fn: (
 }
 
 export const handlers = [
+  ...mfDashboardHandlers,
+  ...mfFieldHandlers,
+  ...samityHandlers,
+  ...mfReportsHandlers,
   ...mfHandlers,
+  ...mfAuditHandlers,
+  ...mfAdminSmallHandlers,
   http.post(`${BASE}/auth/login`, async ({ request }) => {
     await lag();
     const body = (await request.json()) as S['LoginRequest'];

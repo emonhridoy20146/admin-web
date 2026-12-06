@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from './button';
-import { Field, Select, Textarea } from './form';
+import { Field, Input, Select, Textarea } from './form';
 import { Dialog } from './overlay';
 import { ErrorBanner } from './feedback';
 import { formatNumber } from '../lib/format';
@@ -27,7 +27,7 @@ export interface CodeLook {
 }
 
 export function ReasonDialog({
-  open, onOpenChange, title, description, codes, minLength = 10, confirmLabel, destructive, children, onSubmit, codeLook, afterCodes, codeLabel, invalid, onInvalidSubmit, errorText,
+  open, onOpenChange, title, description, codes, minLength = 10, confirmLabel, destructive, children, onSubmit, codeLook, afterCodes, codeLabel, invalid, onInvalidSubmit, errorText, typeToConfirm,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -54,6 +54,11 @@ export function ReasonDialog({
   onInvalidSubmit?: () => void;
   /** words for a failed submit instead of the shared message (e.g. a 409 reason the feature knows) */
   errorText?: (error: unknown) => string | null;
+  /**
+   * Type-to-confirm: the user must also type `word` exactly (case and spaces as shown) before the button turns on.
+   * `label` names the box, `mismatch` is the inline message shown once they typed something that does not match.
+   */
+  typeToConfirm?: { word: string; label: string; mismatch: string };
 }) {
   const { t } = useTranslation();
   const [code, setCode] = useState('');
@@ -61,6 +66,7 @@ export function ReasonDialog({
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
+  const [typed, setTyped] = useState('');
   const key = useRef<string>('');
 
   const firstCode = codes?.[0]?.[0] ?? '';
@@ -73,15 +79,17 @@ export function ReasonDialog({
       setText('');
       setError(null);
       setTouched(false);
+      setTyped('');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const tooShort = text.trim().length < minLength;
+  const typedOk = !typeToConfirm || typed.trim() === typeToConfirm.word;
   const submit = async () => {
     setTouched(true);
     if (invalid) onInvalidSubmit?.();
-    if (tooShort || busy || invalid) return;
+    if (tooShort || busy || invalid || !typedOk) return;
     setBusy(true);
     setError(null);
     try {
@@ -103,7 +111,7 @@ export function ReasonDialog({
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={busy}>{t('actions.cancel')}</Button>
-          <Button variant={destructive ? 'destructive' : 'primary'} onClick={submit} loading={busy}>{confirmLabel}</Button>
+          <Button variant={destructive ? 'destructive' : 'primary'} onClick={submit} loading={busy} disabled={!typedOk}>{confirmLabel}</Button>
         </>
       }
     >
@@ -165,6 +173,11 @@ export function ReasonDialog({
         >
           {(id, d) => <Textarea id={id} aria-describedby={d} aria-invalid={touched && tooShort} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('reason.placeholder')} autoFocus />}
         </Field>
+        {typeToConfirm ? (
+          <Field label={typeToConfirm.label} required error={typed.length > 0 && !typedOk ? typeToConfirm.mismatch : undefined}>
+            {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={typed.length > 0 && !typedOk} autoComplete="off" autoCapitalize="off" spellCheck={false} dir="ltr" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={typeToConfirm.word} className="font-mono" data-testid="type-to-confirm" />}
+          </Field>
+        ) : null}
         {error ? <ErrorBanner error={error} message={errorText?.(error) ?? undefined} /> : null}
       </form>
     </Dialog>

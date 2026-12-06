@@ -12,7 +12,7 @@ export const mfFieldManifest: FeatureManifest = {
     { path: '/mf/promises', title: 'mf-field:promises.title', permission: 'mf.promise.view', flag: 'mf.module.promises', navGroup: 'business', icon: Handshake, order: 9 },
     { path: '/mf/pins', title: 'mf-field:pins.title', permission: 'mf.pin.approve', flag: 'mf.module.customers', navGroup: 'business', icon: MapPin, order: 10 },
   ],
-  permissions: ['mf.visit.view', 'mf.promise.view', 'mf.pin.approve'],
+  permissions: ['mf.visit.view', 'mf.promise.view', 'mf.promise.create', 'mf.promise.resolve', 'mf.pin.approve'],
   commands: [
     { id: 'mf-field.visits', title: 'mf-field:visits.title', icon: Footprints, href: '/mf/visits/', permission: 'mf.visit.view' },
     { id: 'mf-field.promises', title: 'mf-field:promises.title', icon: Handshake, href: '/mf/promises/', permission: 'mf.promise.view' },
