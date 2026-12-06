@@ -24,7 +24,13 @@
     "paid": "আদায়",
     "outstanding": "বাকি",
     "arrears": "বকেয়া",
-    "status": "অবস্থা"
+    "status": "অবস্থা",
+    "principal": "আসল",
+    "takenOn": "ঋণ নেওয়া",
+    "branch": "শাখা",
+    "daysOverdue": "বকেয়া দিন",
+    "nextDue": "পরের কিস্তি",
+    "memberCode": "সদস্য কোড"
   },
   "empty": "মিলেছে এমন কোনো ঋণ নেই।",
   "maturedUnpaid": "মেয়াদোত্তীর্ণ বকেয়া",
@@ -68,5 +74,32 @@
     "due": "আজ",
     "overdue": "বকেয়া",
     "upcoming": "আসছে"
+  },
+  "list": {
+    "summary": "ঋণের সারসংক্ষেপ",
+    "totalN": "মোট {{n}}টি ঋণ",
+    "export": "CSV",
+    "exported": "{{n}}টি ঋণ নামানো হয়েছে",
+    "truncated": "প্রথম ২০০০টি ধরা হয়েছে",
+    "kpi": {
+      "loans": "ঋণ",
+      "principal": "মোট আসল",
+      "outstanding": "মোট পাওনা",
+      "arrears": "মোট বকেয়া",
+      "overdue": "বকেয়া ঋণ",
+      "maturedN": "মেয়াদোত্তীর্ণ বকেয়া {{n}}টি"
+    },
+    "branch": "শাখা",
+    "allBranches": "সব শাখা",
+    "maturityRange": "মেয়াদ শেষের তারিখ",
+    "moreFilters": "আরও ফিল্টার",
+    "clearFilters": "ফিল্টার মুছুন",
+    "emptyFiltered": "এই ফিল্টারে কোনো ঋণ নেই",
+    "emptyFilteredBody": "ফিল্টার কমিয়ে বা মুছে আবার দেখুন।",
+    "days": "{{n}} দিন",
+    "rowMenu": "{{no}}: আরও কাজ",
+    "openLoan": "ঋণ খুলুন",
+    "copyNo": "ঋণ নং কপি করুন",
+    "copied": "ঋণ নং কপি হয়েছে"
   }
 }
