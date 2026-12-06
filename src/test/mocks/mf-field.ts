@@ -185,11 +185,12 @@ export const mfFieldHandlers = [
   }),
   http.get(`${BASE}/promises/:id`, ({ params }) => {
     const p = PROMISES.find((x) => x.id === params.id);
-    if (!p) return problem(404, 'NOT_FOUND', 'Promise not found');
+    if (!p) return; // not one of these: the member page's own mock answers
     const chain = PROMISES.filter((x) => x.chainRootId === p.chainRootId).sort((a, b) => a.attempt - b.attempt);
     return HttpResponse.json({ ...dto(p), chain: chain.map(dto) });
   }),
   http.get(`${BASE}/promises`, async ({ request }) => {
+    if (new URL(request.url).searchParams.has('customerId')) return; // the member page's own mock answers
     await delay(80);
     const s = q(request);
     let rows = PROMISES.filter((p) => matchBase(p, s));
@@ -252,6 +253,7 @@ export const mfFieldHandlers = [
 
   // pin approvals
   http.get(`${BASE}/pin-proposals`, async ({ request }) => {
+    if ([...new URL(request.url).searchParams.keys()].length === 0) return; // the member page (no filters): its own mock answers
     await delay(80);
     const s = q(request);
     const scoped = PINS.filter((p) => (!s.get('branchId') || p.branchId === s.get('branchId')) && (!s.get('userId') || p.proposedBy === s.get('userId')));
@@ -261,7 +263,7 @@ export const mfFieldHandlers = [
   }),
   http.post(`${BASE}/pin-proposals/:id/decision`, async ({ params, request }) => {
     const p = PINS.find((x) => x.id === params.id);
-    if (!p) return problem(404, 'NOT_FOUND', 'Proposal not found');
+    if (!p) return; // a proposal of the member page's own mock
     if (p.status !== 'pending') return problem(422, 'BUSINESS_RULE', 'Already decided', { reason: 'NOT_PENDING' });
     const b = (await request.json()) as { decision: 'approve' | 'reject'; reason?: string };
     if (b.decision === 'reject' && (b.reason ?? '').trim().length < 5) return problem(400, 'VALIDATION_FAILED', 'Reason too short');

@@ -77,6 +77,8 @@ test('leave: names, days, balance, status chips with counts; approve and reject 
   await chips.getByRole('button', { name: new RegExp(`^${attBn.leave.s.pending}`) }).click();
   await expect(page).toHaveURL(/status=pending/);
   await shot(page, 'mf-leave-d');
+  // the mock has five pending requests; read the count only once the filtered list has replaced the full one
+  await expect(rows).toHaveCount(5);
   const n = await rows.count();
   await page.getByTestId('leave-approve').first().click();
   await expect(page.getByText(attBn.leave.approved)).toBeVisible();
