@@ -6,7 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { MfPage } from '@/features/mf-session';
 import { useMfCan, useMfSession } from '@/shared/auth/mf-session';
 import { isApiError } from '@/shared/api/problem';
-import { formatMoney, formatNumber, pickText } from '@/shared/lib/format';
+import { formatMoney, formatNumber, getFormatPrefs, pickText, toBnDigits } from '@/shared/lib/format';
+
+/** +88 follows the digit preference (English → +88, Bangla digits → +৮৮). */
+const dialPrefix = () => (getFormatPrefs().bnDigits ? toBnDigits('+88') : '+88');
 import { cn } from '@/shared/lib/cn';
 import { todayDhaka, addDays } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
@@ -285,7 +288,7 @@ function Inner() {
             {step === 'contact' ? (
               <>
                 <FormCard icon={Phone} title={t('wiz.cards.contact.title')} hint={t('wiz.cards.contact.hint')}>
-                  {text('phone', 'phone', { help: t('wiz.help.phone'), ph: t('wiz.ph.phone'), affix: { prefix: '+৮৮' }, fn: (v) => digitsOnly(v, 13), input: { inputMode: 'tel', maxLength: 13 }, extra: !errCode('phone') ? <div className="mt-1.5"><DupHint state={dPhone.state} /></div> : null })}
+                  {text('phone', 'phone', { help: t('wiz.help.phone'), ph: t('wiz.ph.phone'), affix: { prefix: dialPrefix() }, fn: (v) => digitsOnly(v, 13), input: { inputMode: 'tel', maxLength: 13 }, extra: !errCode('phone') ? <div className="mt-1.5"><DupHint state={dPhone.state} /></div> : null })}
                   <div>
                     <Field label={t('f.nid')} help={`${t('wiz.help.nid')}`} error={errText('nid')} required counter={t('wiz.count', { n: formatNumber(nidD.length), max: formatNumber(17) })}>
                       {(id, d) => (
@@ -308,7 +311,7 @@ function Inner() {
               <FormCard icon={ShieldCheck} title={t('wiz.cards.guarantor.title')} hint={t('wiz.cards.guarantor.hint')}>
                 {text('gName', 'gName', { max: 80 })}
                 {text('gRelation', 'relation', { max: 40, ph: t('wiz.ph.relation') })}
-                {text('gPhone', 'gPhone', { help: t('wiz.help.gPhone'), ph: t('wiz.ph.phone'), affix: { prefix: '+৮৮' }, fn: (v) => digitsOnly(v, 13), input: { inputMode: 'tel', maxLength: 13 }, extra: !errCode('gPhone') ? <div className="mt-1.5"><DupHint state={dG.state} /></div> : null })}
+                {text('gPhone', 'gPhone', { help: t('wiz.help.gPhone'), ph: t('wiz.ph.phone'), affix: { prefix: dialPrefix() }, fn: (v) => digitsOnly(v, 13), input: { inputMode: 'tel', maxLength: 13 }, extra: !errCode('gPhone') ? <div className="mt-1.5"><DupHint state={dG.state} /></div> : null })}
                 {text('gAddress', 'gAddress', { ph: t('wiz.ph.gAddress'), max: 120, wide: true })}
                 {gMatches.length ? <div className="sm:col-span-2"><DupCard ref={gPhoneCard} kind="gPhone" matches={gMatches} acked={gAcked} onAck={() => { setAck((a) => ({ ...a, gPhone: gPhoneD })); setBlocked(null); }} onUndo={() => setAck((a) => ({ ...a, gPhone: undefined }))} />{blocked === 'gPhone' ? <p role="alert" className="mt-1.5 text-sm text-danger">{t('wiz.dup.phoneBody')}</p> : null}</div> : null}
               </FormCard>

@@ -218,3 +218,22 @@ test('Microfinance audit log at 390 px: cards, 44 px targets, the drawer is a fu
   await noSideScroll();
 });
 });
+
+test('Microfinance audit log: rows the server sends half-empty (no record kind, no actor, odd before/after) do not break the page', async ({ page }) => {
+  await enableMf(page);
+  await login(page);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => { (window as unknown as { __FOS_MOCK_AUDIT_AWKWARD: boolean }).__FOS_MOCK_AUDIT_AWKWARD = true; });
+  await page.goto('/mf/admin/audit/');
+  await expect(page.getByRole('heading', { level: 1, name: A.title })).toBeVisible();
+  await expect(page.getByTestId('audit-action').filter({ visible: true }).first()).toBeVisible();
+  await expect(page.locator('tbody tr')).toHaveCount(25);
+  // opening each awkward row's drawer works too
+  await page.locator('tbody tr').first().click();
+  await expect(page.getByTestId('audit-drawer')).toBeVisible();
+  await page.keyboard.press('Escape');
+  const text = await page.locator('main').innerText();
+  expect(text).not.toMatch(/undefined|null|\[object/);
+  expect(errors).toEqual([]);
+});

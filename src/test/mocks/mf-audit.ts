@@ -13,6 +13,8 @@ declare global {
   interface Window {
     /** e2e: answer the audit list with a server error until it is set back to false */
     __FOS_MOCK_AUDIT_FAIL?: boolean;
+    /** a test sets it (before the page loads) to get the awkward rows first in the list */
+    __FOS_MOCK_AUDIT_AWKWARD?: boolean;
   }
 }
 const hex = (n: number) => `66a1${n.toString(16).padStart(4, '0')}b7c9e0d1f2a3${(n * 7919).toString(16).padStart(4, '0').slice(-4)}`.slice(0, 24).padEnd(24, 'a');
@@ -80,13 +82,23 @@ const ROWS: Row[] = Array.from({ length: 40 }, (_, i) => {
   };
 });
 
+// What the real server sends for some rows (2026-12-06: the page failed to open on them): no record kind, no actor,
+// `before`/`after` that are not objects, an action nobody has a sentence for. Newest, so the first page has them.
+const AWKWARD = [
+  { action: 'mf.auth.login', entity: undefined, actor: actorOf('u-sa'), before: undefined, after: undefined },
+  { action: 'mf.system.sweep', entity: undefined, actor: null, before: ['a', 'b'], after: 'done' },
+  { action: 'mf.promise.created', entity: 'promise', actor: actorOf('u-bm1'), before: null, after: { promisedDate: '2026-12-10', promisedAmountPoisha: 150000 } },
+  { action: undefined, entity: undefined, actor: undefined, before: 42, after: undefined },
+].map((r, i) => ({ id: hex(900 + i), at: new Date(Date.now() - (i + 1) * 20_000).toISOString(), ip: '103.48.16.22', ...r }));
+const AWKWARD_ROWS = AWKWARD as unknown as Row[];
+
 export const mfAuditHandlers = [
   http.get(`${BASE}/audit`, ({ request }) => {
     if (typeof window !== 'undefined' && window.__FOS_MOCK_AUDIT_FAIL) return HttpResponse.json({ code: 'INTERNAL', status: 500, title: 'Internal error' }, { status: 500 });
     const q = new URL(request.url).searchParams;
     const from = q.get('from');
     const to = q.get('to');
-    let rows = ROWS.filter((r) => (!q.get('actorId') || r.actor?.id === q.get('actorId')) && (!q.get('action') || r.action === q.get('action')) && (!q.get('entity') || r.entity === q.get('entity')) && (!from || dhakaDay(r.at) >= from) && (!to || dhakaDay(r.at) <= to));
+    let rows = (typeof window !== 'undefined' && window.__FOS_MOCK_AUDIT_AWKWARD ? [...AWKWARD_ROWS, ...ROWS] : ROWS).filter((r) => (!q.get('actorId') || r.actor?.id === q.get('actorId')) && (!q.get('action') || r.action === q.get('action')) && (!q.get('entity') || r.entity === q.get('entity')) && (!from || dhakaDay(r.at) >= from) && (!to || dhakaDay(r.at) <= to));
     rows = rows.slice().sort((a, b) => (a.at < b.at ? 1 : -1));
     const limit = Math.min(100, Number(q.get('limit') ?? 25) || 25);
     const offset = Number(q.get('cursor') ?? 0) || 0;

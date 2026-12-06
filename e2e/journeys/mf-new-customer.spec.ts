@@ -297,3 +297,18 @@ test.describe('phone width', () => {
     expect(await overflow()).toBeLessThanOrEqual(0);
   });
 });
+
+for (const [bnDigits, prefix, other] of [[false, '+88', '+৮৮'], [true, '+৮৮', '+88']] as const) {
+  test(`new member wizard: the phone prefix follows the digit setting (${bnDigits ? 'Bangla' : 'English'} digits → ${prefix})`, async ({ page }) => {
+    await page.addInitScript((d) => localStorage.setItem('fos.ui', JSON.stringify({ locale: 'bn', bnDigits: d })), bnDigits);
+    await open(page);
+    await pickBranch(page, /গলাচিপা/);
+    await page.getByLabel(L(bn.f.nameBn)).fill('নতুন সদস্য');
+    await page.getByLabel(L(bn.f.father)).fill('পিতা');
+    await page.getByLabel(L(bn.f.mother)).fill('মাতা');
+    await next(page);
+    const main = page.locator('main');
+    await expect(main.getByText(prefix, { exact: true }).first()).toBeVisible();
+    await expect(main.getByText(other, { exact: true })).toHaveCount(0);
+  });
+}

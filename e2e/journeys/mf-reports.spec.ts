@@ -132,6 +132,8 @@ test('print view: society name, title, filters, summary box, table and signature
   await expect(page.getByTestId('print-masthead')).toBeHidden();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1); // only the sheet's own title is on the paper
   await shot(page, 'print');
+  // the named page covers the whole body, so the skip link / announcer before and after the sheet cannot print a blank first or last page
+  expect(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('page'))).toMatch(/^mf-report/);
   const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
   expect(pdf.byteLength).toBeGreaterThan(20_000);
   if (SHOT) (await import('node:fs')).writeFileSync(`${SHOT}/print.pdf`, pdf);

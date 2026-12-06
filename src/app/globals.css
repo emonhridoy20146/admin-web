@@ -497,12 +497,38 @@ tr.fos-tag > td:first-child:last-child {
   }
 }
 @media print {
-  .mf-report-sheet {
-    page: mf-report;
-    zoom: 1.2195;
+  /* one zoom, not two stacked ones: 0.82 × 1.2195 left a sub-pixel of overflow that printed a blank last page */
+  body:has(.mf-report-sheet) {
+    zoom: 1;
   }
-  .mf-report-sheet[data-wide='true'] {
+  /* The named page goes on <body>, not only on the sheet: any box before or after the sheet (skip link, route announcer,
+     toast region) would otherwise sit on the default page, and the page-name change forces a break around the sheet,
+     printing a blank first and a blank last page. */
+  body:has(.mf-report-sheet) {
+    page: mf-report;
+  }
+  body:has(.mf-report-sheet[data-wide='true']) {
     page: mf-report-wide;
+  }
+  /* nothing around the sheet may add height: a full-screen wrapper, shell padding or a sticky bar pushes a blank page before or after it */
+  html:has(.mf-report-sheet),
+  body:has(.mf-report-sheet) {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  body:has(.mf-report-sheet) :is(div, main, section):has(.mf-report-sheet):not(.mf-report-sheet) {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+  .mf-report-sheet {
+    break-before: avoid;
+    break-after: avoid;
   }
   body:has(.mf-report-sheet) [data-testid='print-masthead'] {
     display: none !important;
