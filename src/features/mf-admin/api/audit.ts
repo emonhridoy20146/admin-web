@@ -15,8 +15,22 @@ export interface AuditPage {
 }
 
 /** One page of `GET /mf/audit`. The item is narrowed to `MfAuditRow` (the generated schema is older than the server: `entityName`, `reason`, `ip`, the actor's role). */
-export const fetchAuditPage = (f: AuditFilter, cursor: string | undefined, limit: number): Promise<AuditPage> =>
-  unwrapMf(mfApi.GET('/mf/audit', { params: { query: { ...f, cursor, limit } } })) as unknown as Promise<AuditPage>;
+export const fetchAuditPage = async (f: AuditFilter, cursor: string | undefined, limit: number): Promise<AuditPage> => {
+  const page = (await unwrapMf(mfApi.GET('/mf/audit', { params: { query: { ...f, cursor, limit } } }))) as unknown as Partial<AuditPage> | null;
+  return { items: (page?.items ?? []).filter((r): r is MfAuditRow => !!r && typeof r === 'object').map(tidyRow), nextCursor: page?.nextCursor ?? null };
+};
+
+const isRec = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+/** The real server leaves out what a row does not have (a sign-in has no record kind; `before`/`after` can be absent or not an object): never let that reach the page as a hole. */
+const tidyRow = (r: MfAuditRow): MfAuditRow => ({
+  ...r,
+  id: String(r.id ?? `${r.at}-${r.action}`),
+  at: r.at ?? '',
+  action: r.action ?? '',
+  entity: r.entity ?? '',
+  before: isRec(r.before) ? r.before : undefined,
+  after: isRec(r.after) ? r.after : undefined,
+});
 
 /** The feed, newest first, a page at a time ("Show more" appends the next page; filters restart it). */
 export const useAuditFeed = (f: AuditFilter, limit = 25) =>

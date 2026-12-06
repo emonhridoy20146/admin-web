@@ -23,7 +23,7 @@ const ENTITY_ICON: Record<string, LucideIcon> = {
   customer: UserRound, loan: Landmark, collection: HandCoins, user: UserCog, branch: Building2, settings: Settings2, feature_flag: ToggleRight,
   permission: KeyRound, device: Smartphone, attendance_day: CalendarCheck, notice: Megaphone, session: LogIn,
 };
-export const entityIcon = (entity: string): LucideIcon => ENTITY_ICON[entity] ?? FileText;
+export const entityIcon = (entity: string | null | undefined): LucideIcon => (entity ? ENTITY_ICON[entity] : undefined) ?? FileText;
 const TONE_ICON: Record<AuditTone, LucideIcon> = { success: Plus, danger: Trash2, info: Pencil };
 
 /** The action as a coloured icon and a sentence: green made, red removed or closed, blue changed (icon + colour + words, never colour alone). */

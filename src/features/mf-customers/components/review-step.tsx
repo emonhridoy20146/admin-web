@@ -2,9 +2,12 @@
 import { CalendarClock, ClipboardCheck, Landmark, Phone, ShieldCheck, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shared/ui/badge';
-import { formatDate, formatMoney, formatNumber } from '@/shared/lib/format';
+import { formatDate, formatMoney, formatNumber, getFormatPrefs, toBnDigits } from '@/shared/lib/format';
 import { Notice, ReviewGroup, Row as BaseRow } from './wizard-ui';
 import { buildSchedule, maskNid, spacedPhone, takaToPoisha, type Errors, type NewCustomerForm, type Schedule, type Step } from '../model/new-customer';
+
+const dial = () => (getFormatPrefs().bnDigits ? toBnDigits('+88') : '+88');
+
 
 /** An empty value reads "Not given" (the owner left it out on purpose), never a bare dash. */
 function Row(p: React.ComponentProps<typeof BaseRow>) {
@@ -58,14 +61,14 @@ export function ReviewStep({ f, samity, branchLabel, errors, onEdit }: { f: NewC
         <Row label={t('f.mother')}>{f.motherName}</Row>
       </ReviewGroup>
       <ReviewGroup icon={Phone} title={t('wiz.steps.contact')} editLabel={edit} onEdit={() => onEdit('contact')}>
-        <Row label={t('f.phone')} mono>{f.phone ? `+88 ${spacedPhone(f.phone).replace(/^\+?88\s?/, '')}` : ''}</Row>
+        <Row label={t('f.phone')} mono>{f.phone ? `${dial()} ${spacedPhone(f.phone).replace(/^\+?88\s?/, '')}` : ''}</Row>
         <Row label={t('f.nid')} mono>{f.nid ? <>{maskNid(f.nid)} <span className="font-sans text-sm text-fg-tertiary">({t('wiz.review.nidMasked')})</span></> : ''}</Row>
         <Row label={t('wiz.review.address')} full>{f.line.trim()}</Row>
       </ReviewGroup>
       <ReviewGroup icon={ShieldCheck} title={t('wiz.steps.guarantor')} editLabel={edit} onEdit={() => onEdit('guarantor')}>
         <Row label={t('f.gName')}>{f.gName}</Row>
         <Row label={t('f.relation')}>{f.gRelation}</Row>
-        <Row label={t('f.gPhone')} mono>{f.gPhone ? `+88 ${spacedPhone(f.gPhone).replace(/^\+?88\s?/, '')}` : ''}</Row>
+        <Row label={t('f.gPhone')} mono>{f.gPhone ? `${dial()} ${spacedPhone(f.gPhone).replace(/^\+?88\s?/, '')}` : ''}</Row>
         <Row label={t('f.gAddress')} full>{f.gAddress}</Row>
       </ReviewGroup>
       <ReviewGroup icon={Landmark} title={t('wiz.steps.loan')} editLabel={edit} onEdit={() => onEdit('loan')}>

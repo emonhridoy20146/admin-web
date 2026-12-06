@@ -20,8 +20,9 @@ export interface MfAuditRow {
   id: string;
   at: string;
   actor?: AuditActor | null;
-  action: string;
-  entity: string;
+  action?: string | null;
+  /** the server leaves it out of some rows (a sign-in, a system action) */
+  entity?: string | null;
   entityName?: string | null;
   entityId?: string | null;
   before?: Rec | null;
@@ -49,10 +50,10 @@ const VERBS_SUCCESS = new Set(['create', 'created', 'add', 'added', 'approve', '
 export type AuditTone = 'success' | 'danger' | 'info';
 
 /** The last word of an action: "customer.nid.update" → "update". */
-export const verbOf = (action: string): string => action.trim().split('.').at(-1)?.toLowerCase() ?? '';
+export const verbOf = (action: string | null | undefined): string => (action ?? '').trim().split('.').at(-1)?.toLowerCase() ?? '';
 
 /** Green for something made, red for something removed or closed, blue for a change (owner request: meaningful colours). */
-export function toneOf(action: string): AuditTone {
+export function toneOf(action: string | null | undefined): AuditTone {
   const v = verbOf(action);
   if (VERBS_DANGER.has(v)) return 'danger';
   if (VERBS_SUCCESS.has(v)) return 'success';
@@ -60,8 +61,8 @@ export function toneOf(action: string): AuditTone {
 }
 
 /** "createdAt" / "created_at" → "Created at" (the polite fallback for a field that has no translation). */
-export function humanizeKey(key: string): string {
-  const words = key
+export function humanizeKey(key: string | null | undefined): string {
+  const words = (key ?? '')
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/[_\-.]+/g, ' ')
     .trim()
@@ -70,17 +71,17 @@ export function humanizeKey(key: string): string {
 }
 
 /** An entity name for the table: the translation, else the code in words ("feature_flag" → "Feature flag"). */
-export const entityLabel = (entity: string, look: Lookup): string => look(`audit.entities.${entity}`) ?? (humanizeKey(entity) || look('audit.entities.other') || '');
+export const entityLabel = (entity: string | null | undefined, look: Lookup): string => (entity ? look(`audit.entities.${entity}`) : undefined) ?? (humanizeKey(entity) || look('audit.entities.other') || '');
 
 /**
  * The action as a sentence ("সদস্যের নাম বদলেছেন"). A known action has its own sentence; an unknown one is built from its
  * verb and the record kind; with neither it is a plain "made a change". The raw code is never the answer.
  */
-export function describeAction(action: string, entity: string, look: Lookup): string {
-  const own = look(`audit.actions.${action}`);
+export function describeAction(action: string | null | undefined, entity: string | null | undefined, look: Lookup): string {
+  const own = action ? look(`audit.actions.${action}`) : undefined;
   if (own) return own;
   const verb = look(`audit.verbs.${verbOf(action)}`);
-  const known = look(`audit.entities.${entity}`);
+  const known = entity ? look(`audit.entities.${entity}`) : undefined;
   if (verb && known) return look('audit.generic', { entity: known, verb }) ?? verb;
   if (verb) return verb;
   if (known) return look('audit.genericEntity', { entity: known }) ?? known;
@@ -237,8 +238,8 @@ export function actorName(a: AuditActor | null | undefined, locale: 'bn' | 'en')
 }
 
 /** Where a record has a page: a member and a loan (the ids are the app's own, never shown). */
-export function entityHref(entity: string, entityId: string | null | undefined): string | null {
-  if (!entityId) return null;
+export function entityHref(entity: string | null | undefined, entityId: string | null | undefined): string | null {
+  if (!entityId || !entity) return null;
   const q = encodeURIComponent(entityId);
   if (entity === 'customer') return `/mf/customers/view/?id=${q}`;
   if (entity === 'loan') return `/mf/loans/view/?id=${q}`;

@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — audit page crash, blank PDF pages, "+88" in Bangla digits (Microfinance)
+- `/mf/admin/audit` no longer fails on rows the server sends half-empty (no record kind, no actor, `before`/`after` that are not objects, an unknown action): the model and the api layer tolerate missing fields; test with such rows (`mf-audit.spec.ts`).
+- Report print/PDF: the named page (`mf-report`) now sits on `<body>`, so the skip link / announcer / toast boxes around the sheet no longer force a blank first and last page; the two stacked zooms are one.
+- New member wizard (member phone, guarantor phone, review step): the `+88` prefix follows the digit setting (English digits → `+88`).
 ### Changed — Microfinance inbox is readable at a glance (FR-MF-208)
 - `/mf/inbox`: a summary strip (open, urgent, warning, info; each opens that filter), status tabs, severity chips and type chips with counts, and a branch filter for users with several branches. All filters live in the link (`status`, `severity`, `type`, `branchId`).
 - Each item is a card: severity badge (colour, icon and word), a Bangla/English sentence for what happened (known types; an unknown type shows the server's title if readable, else a polite line, never a raw key), relative time with the exact time on hover, the branch, and buttons: a link to the page that fixes it (Microfinance pages only), snooze one day and resolve. Resolve asks first.
