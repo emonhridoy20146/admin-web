@@ -9,9 +9,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  check:
+  static:
+    name: static
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -25,12 +26,39 @@ jobs:
       - run: pnpm test
       - run: pnpm check:permissions
       - run: pnpm check:i18n
+  # The e2e journeys are split over four runners (Playwright --shard): the same tests, a quarter of the wall time.
+  e2e:
+    name: e2e (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm build:mock
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e -- --trace off
+      - run: pnpm e2e -- --trace off --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: e2e-results
+          name: e2e-results-${{ matrix.shard }}
           path: e2e/.results
           retention-days: 7
+  # One check that stands for all of the above (the name the repository has always had).
+  check:
+    name: check
+    if: always()
+    needs: [static, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "static: ${{ needs.static.result }}, e2e: ${{ needs.e2e.result }}"
+          test "${{ needs.static.result }}" = "success" && test "${{ needs.e2e.result }}" = "success"
