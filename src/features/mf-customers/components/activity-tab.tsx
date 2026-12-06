@@ -90,13 +90,13 @@ export function PromisesTab({ customerId }: { customerId: string }) {
               <li key={p.id} className="px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <CalendarClock className="size-4 text-fg-tertiary" aria-hidden />
-                  <span className="text-base font-medium">{formatDate(p.promisedDate)}</span>
+                  <span className="text-base font-medium">{p.promisedDate ? formatDate(p.promisedDate) : '—'}</span>
                   <MoneyText poisha={p.promisedAmountPoisha} className="font-semibold" />
                   <Badge tone={PROMISE_TONE[p.status as keyof typeof PROMISE_TONE] ?? 'neutral'}>{t(`d.promise.${p.status}`, { defaultValue: p.status })}</Badge>
-                  <span className="text-sm text-fg-tertiary">{t('d.attempt', { n: formatNumber(p.attempt) })}</span>
+                  <span className="text-sm text-fg-tertiary">{t('d.attempt', { n: formatNumber(p.attempt ?? 1) })}</span>
                 </div>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-fg-secondary">
-                  {p.paidTowardPoisha > 0 ? <span className="inline-flex items-center gap-1"><Receipt className="size-3.5" aria-hidden />{t('d.paidToward')} <MoneyText poisha={p.paidTowardPoisha} /></span> : null}
+                  {(p.paidTowardPoisha ?? 0) > 0 ? <span className="inline-flex items-center gap-1"><Receipt className="size-3.5" aria-hidden />{t('d.paidToward')} <MoneyText poisha={p.paidTowardPoisha ?? 0} /></span> : null}
                   <span>{pickName(p.createdBy?.name, locale) || '—'}</span>
                   {p.followUpOf ? <span className="inline-flex items-center gap-1 text-fg-tertiary"><ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />{t('d.followUp')}</span> : null}
                 </p>

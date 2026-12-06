@@ -1,11 +1,17 @@
 openapi: 3.1.0
 info:
   title: Howlader Field Operations API
-  version: 1.72.0
+  version: 1.77.0
   description: |
     Contract owned by field-api. Consumers (admin-web, staff-app) generate types from this file.
     Conventions (auth, pagination, idempotency, errors) are described in docs/05-api-contract.md.
     Money is integer poisha. Times are UTC ISO-8601; business dates are YYYY-MM-DD in Asia/Dhaka.
+    1.73.0 (additive; Ashar Alo admin gaps, FR-MF-185/186, FR-MF-075, FR-MF-023/024): notices carry `priority`, `expiresAt`,
+    `createdBy`, `audience`, `recipientCount`, `ackCount`; GET /mf/notices is the office list for `mf.notice.broadcast`;
+    POST /mf/notices takes `priority`, `expiresAt`, `userIds`; recipients carry `role` and `readAt`; an expired notice is no
+    longer synced. GET /mf/collections items embed `customer` and accept `q`. GET /mf/rbac/overrides/branch lists branch
+    overrides; PUT /mf/rbac/overrides/{branch|user}/{id}/bulk applies many keys at once; protected permission rules
+    (BUSINESS_RULE reason PROTECTED_PERMISSION, SELF_LOCKOUT, NEVER_FOR_ROLE).
     1.70.0 (additive; FR-CUS-016, owner request 2026-12-05): PATCH /customers/{id}/phones/{number} changes a number that was
     added in FOS (atomic, audited `customer.phone.edited`, idempotent); an ERP number is never changed (422 PHONE_FROM_ERP).
     Sync mutation `customer_phone_edit` { customerId, oldNumber, newNumber } does the same for offline phones.
@@ -4222,13 +4228,155 @@ paths:
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
+  /mf/rbac/overrides/branch:
+    get:
+      tags:
+      - mf-admin
+      operationId: mfRbacOverridesBranchList
+      summary: List branch permission overrides
+      description: 'Permission: `mf.rbac.view`. Optional `branchId`. Items: `{ branchId, role|null, key, effect (allow|deny), reason, updatedBy: { id, name }|null, updatedAt }`. An all-branch role sees every branch, others their own. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`).'
+      parameters:
+      - name: branchId
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        branchId:
+                          type: string
+                        role:
+                          type:
+                          - string
+                          - 'null'
+                        key:
+                          type: string
+                        effect:
+                          type: string
+                          enum:
+                          - allow
+                          - deny
+                        reason:
+                          type: string
+                        updatedBy:
+                          type:
+                          - object
+                          - 'null'
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              oneOf:
+                              - $ref: '#/components/schemas/MfName'
+                              - type: 'null'
+                        updatedAt:
+                          type:
+                          - string
+                          - 'null'
+                          format: date-time
+                      required:
+                      - branchId
+                      - key
+                      - effect
+                required:
+                - items
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /mf/rbac/overrides/branch/{id}/bulk:
+    put:
+      tags:
+      - mf-admin
+      operationId: mfRbacOverrideBranchBulk
+      summary: Set several branch permission overrides at once
+      description: 'Permission: `mf.rbac.manage`. All-or-nothing: every item is validated first (400 VALIDATION_FAILED with `items[i].…` paths, or 422 BUSINESS_RULE) and nothing is written when one fails; then applied with one shared reason, audited once per key. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`).'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfOverrideBulk'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  applied:
+                    type: integer
+                required:
+                - applied
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /mf/rbac/overrides/user/{id}/bulk:
+    put:
+      tags:
+      - mf-admin
+      operationId: mfRbacOverrideUserBulk
+      summary: Set several user permission overrides at once
+      description: 'Permission: `mf.rbac.manage`. Same rules as the branch bulk call.'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfOverrideBulk'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  applied:
+                    type: integer
+                required:
+                - applied
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
   /mf/rbac/overrides/branch/{id}:
     put:
       tags:
       - mf-admin
       operationId: mfRbacOverrideBranch
       summary: Set a branch permission override
-      description: 'Permission: `mf.rbac.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
+      description: 'Permission: `mf.rbac.manage`. Refused with 422 BUSINESS_RULE and `reason`: PROTECTED_PERMISSION (denying mf.rbac.view/manage, mf.user.manage, mf.branch.manage, mf.settings.manage or mf.flag.manage to the super admin role), SELF_LOCKOUT (denying yourself mf.rbac.view/manage), NEVER_FOR_ROLE (granting a `neverFor` key). Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
       parameters:
       - $ref: '#/components/parameters/Id'
       requestBody:
@@ -4252,7 +4400,7 @@ paths:
       - mf-admin
       operationId: mfRbacOverrideUser
       summary: Set a user permission override
-      description: 'Permission: `mf.rbac.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
+      description: 'Permission: `mf.rbac.manage`. Refused with 422 BUSINESS_RULE and `reason`: PROTECTED_PERMISSION (denying mf.rbac.view/manage, mf.user.manage, mf.branch.manage, mf.settings.manage or mf.flag.manage to the super admin role), SELF_LOCKOUT (denying yourself mf.rbac.view/manage), NEVER_FOR_ROLE (granting a `neverFor` key). Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
       parameters:
       - $ref: '#/components/parameters/Id'
       requestBody:
@@ -4394,6 +4542,129 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MfBranch'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /mf/samities:
+    get:
+      tags:
+      - mf-admin
+      operationId: mfSamities
+      summary: List samities (clusters) in scope
+      description: 'Permission: `mf.samity.view`. Branch scope applies; a user limited to some samities gets only those. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
+      parameters:
+      - $ref: '#/components/parameters/BranchId'
+      - name: active
+        in: query
+        schema:
+          type: boolean
+      - name: q
+        in: query
+        description: Matches the code or the name (Bangla or English)
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MfSamity'
+                  nextCursor:
+                    type:
+                    - string
+                    - 'null'
+                required:
+                - items
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      tags:
+      - mf-admin
+      operationId: mfSamityCreate
+      summary: Create a samity in a branch (409 SAMITY_CODE_TAKEN)
+      description: 'Permission: `mf.samity.manage`. Branch outside the caller scope: 403 FORBIDDEN (BRANCH_OUT_OF_SCOPE); unknown or inactive branch: 400. Audited. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfSamityCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfSamity'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /mf/samities/{id}:
+    get:
+      tags:
+      - mf-admin
+      operationId: mfSamityGet
+      summary: Get a samity
+      description: 'Permission: `mf.samity.view`. A samity outside the caller scope is 404. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfSamity'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    patch:
+      tags:
+      - mf-admin
+      operationId: mfSamityPatch
+      summary: Rename, change the note, deactivate or reactivate a samity
+      description: 'Permission: `mf.samity.manage`. `code` and `branchId` cannot be changed (400). Deactivating stops new members from joining; existing members and staff access stay. Audited. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfSamityPatch'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfSamity'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '412':
+          $ref: '#/components/responses/Problem'
         '401':
           $ref: '#/components/responses/Problem'
         '403':
@@ -4737,12 +5008,17 @@ paths:
       tags:
       - mf-customers
       operationId: mfCustomers
-      summary: List customers in scope with filters
+      summary: List customers in scope with filters (several samities, none = no samity)
       description: 'Permission: `mf.customer.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
       parameters:
       - $ref: '#/components/parameters/BranchId'
       - $ref: '#/components/parameters/Cursor'
       - $ref: '#/components/parameters/Limit'
+      - name: samityId
+        in: query
+        description: Samity id(s), comma separated; `none` = members without a samity. `q` also matches the samity code.
+        schema:
+          type: string
       - name: status
         in: query
         schema:
@@ -5677,6 +5953,12 @@ paths:
         in: query
         schema:
           type: string
+      - name: q
+        in: query
+        description: Case-insensitive text; matches the customer's name or member code, or the receipt number. Totals follow it.
+        schema:
+          type: string
+          maxLength: 100
       - $ref: '#/components/parameters/Cursor'
       - $ref: '#/components/parameters/Limit'
       responses:
@@ -5849,6 +6131,53 @@ paths:
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
+  /mf/visits/summary:
+    get:
+      tags:
+      - mf-field
+      operationId: mfVisitsSummary
+      summary: Visit counts per outcome
+      description: 'Added in 1.73.0. Permission: `mf.visit.view`. Counts for the same filters as the list (from/to, branchId, userId, customerId, flag) except outcome: total, per outcome, staff, members, flagged, far from pin, no location.'
+      parameters:
+      - $ref: '#/components/parameters/FromDate'
+      - $ref: '#/components/parameters/ToDate'
+      - $ref: '#/components/parameters/BranchId'
+      - name: userId
+        in: query
+        schema:
+          type: string
+      - name: flag
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  byOutcome:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                  staff:
+                    type: integer
+                  members:
+                    type: integer
+                  flagged:
+                    type: integer
+                  farFromPin:
+                    type: integer
+                  noLocation:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
   /mf/visits:
     get:
       tags:
@@ -5868,10 +6197,16 @@ paths:
         in: query
         schema:
           type: string
+        description: 'One outcome or several separated by commas (several added in 1.73.0).'
       - name: customerId
         in: query
         schema:
           type: string
+      - name: flag
+        in: query
+        schema:
+          type: string
+        description: 'Added in 1.73.0: only visits with this flag (far_from_pin, no_location, mock_location, ...).'
       - $ref: '#/components/parameters/Cursor'
       - $ref: '#/components/parameters/Limit'
       responses:
@@ -6089,6 +6424,16 @@ paths:
         in: query
         schema:
           type: boolean
+        description: 'Broken or partly kept promises nobody followed up (alias noFollowUp, added 1.73.0; combine with status to narrow).'
+      - name: noFollowUp
+        in: query
+        schema:
+          type: boolean
+      - name: q
+        in: query
+        schema:
+          type: string
+        description: 'Added 1.73.0: member name, code, phone or loan number.'
       - $ref: '#/components/parameters/Cursor'
       - $ref: '#/components/parameters/Limit'
       responses:
@@ -6136,13 +6481,69 @@ paths:
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
+  /mf/promises/summary:
+    get:
+      tags:
+      - mf-field
+      operationId: mfPromisesSummary
+      summary: Promise counts and KPIs
+      description: 'Added in 1.73.0. Permission: `mf.promise.view`. Counts per status for the same filters as the list (from/to on the promised date, branchId, userId, customerId, q), plus open today, due this 7 days (ignoring the date range), broken / partly kept without a follow-up and the kept rate. Open promises past their date are judged first.'
+      parameters:
+      - $ref: '#/components/parameters/FromDate'
+      - $ref: '#/components/parameters/ToDate'
+      - $ref: '#/components/parameters/BranchId'
+      - name: userId
+        in: query
+        schema:
+          type: string
+      - name: customerId
+        in: query
+        schema:
+          type: string
+      - name: q
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfPromiseSummary'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /mf/promises/{id}:
+    get:
+      tags:
+      - mf-field
+      operationId: mfPromiseGet
+      summary: One promise with its chain
+      description: 'Added in 1.73.0. Permission: `mf.promise.view`. `chain` holds every promise of the same chain, original first. 404 outside the caller scope.'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfPromiseDetail'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /mf/promises/{id}/cancel:
     post:
       tags:
       - mf-field
       operationId: mfPromiseCancel
       summary: Cancel a promise
-      description: 'Permission: `mf.promise.create`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
+      description: 'Permission: `mf.promise.create`. Only an open promise; a staff member cancels their own, a manager those of their branches. `reasonCode` added in 1.73.0. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
       parameters:
       - $ref: '#/components/parameters/Id'
       requestBody:
@@ -6150,7 +6551,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MfReason'
+              $ref: '#/components/schemas/MfPromiseCancel'
       responses:
         '200':
           description: OK
@@ -6163,6 +6564,36 @@ paths:
         '403':
           $ref: '#/components/responses/Problem'
         '404':
+          $ref: '#/components/responses/Problem'
+  /mf/promises/{id}/resolve:
+    post:
+      tags:
+      - mf-field
+      operationId: mfPromiseResolve
+      summary: Resolve a promise by hand
+      description: 'Added in 1.73.0. Permission: `mf.promise.resolve` (office). An open, broken or partly kept promise is closed as `resolved` with a note (e.g. the member paid outside the app); 422 BUSINESS_RULE NOT_RESOLVABLE otherwise. Audited; the broken-promise inbox items close.'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfPromiseResolve'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfPromise'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
           $ref: '#/components/responses/Problem'
   /mf/pin-proposals:
     get:
@@ -6177,6 +6608,11 @@ paths:
         schema:
           type: string
       - $ref: '#/components/parameters/BranchId'
+      - name: userId
+        in: query
+        schema:
+          type: string
+        description: 'Added in 1.73.0: who proposed.'
       responses:
         '200':
           description: OK
@@ -6189,6 +6625,11 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/MfPinProposal'
+                  counts:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                    description: 'Added in 1.73.0: proposals per status (pending, approved, rejected, superseded) for the other filters, for the status chips.'
                 required:
                 - items
         '401':
@@ -6501,6 +6942,16 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/MfAttendanceDay'
+                  summary:
+                    type: object
+                    description: Person-day counts of the whole range including staff who have not started (omitted from items). onBreak is a subset of present/late.
+                    properties:
+                      present: {type: integer}
+                      late: {type: integer}
+                      absent: {type: integer}
+                      leave: {type: integer}
+                      notStarted: {type: integer}
+                      onBreak: {type: integer}
                 required:
                 - items
         '401':
@@ -6566,7 +7017,19 @@ paths:
       - mf-attendance
       operationId: mfLeaveRequests
       summary: List leave requests
-      description: 'Permission: `mf.leave.request / mf.attendance.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
+      description: 'Permission: `mf.leave.request / mf.attendance.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH. Since 1.73.0 the office can filter (status, userId, branchId, from/to = leave touching the range) and gets `counts` per status.'
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: userId
+        in: query
+        schema:
+          type: string
+      - $ref: '#/components/parameters/BranchId'
+      - $ref: '#/components/parameters/FromDate'
+      - $ref: '#/components/parameters/ToDate'
       responses:
         '200':
           description: OK
@@ -6579,6 +7042,10 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/MfLeaveRequest'
+                  counts:
+                    type: object
+                    additionalProperties:
+                      type: integer
                 required:
                 - items
         '401':
@@ -7147,8 +7614,8 @@ paths:
       tags:
       - mf-notifications
       operationId: mfNotices
-      summary: Notices for me
-      description: 'Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
+      summary: Notices for me (office list with `mf.notice.broadcast`)
+      description: 'Without `mf.notice.broadcast`: the notices addressed to the caller that have not expired. With it: the office list (notices the caller sent, those in their branch scope, all for an all-branch role, and those addressed to them), expired ones included (`expired: true`), each with `createdBy`, `audience`, `recipientCount`, `ackCount`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
       responses:
         '200':
           description: OK
@@ -7330,7 +7797,7 @@ paths:
       - mf-notifications
       operationId: mfNoticeRecipients
       summary: Notice recipients and acks
-      description: 'Permission: `mf.notice.broadcast`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
+      description: 'Permission: `mf.notice.broadcast`. Items are `{ userId, name, role, readAt }` (`readAt` null until read); `employeeCode`, `acked`, `ackedAt` stay. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
       parameters:
       - $ref: '#/components/parameters/Id'
       responses:
@@ -7345,7 +7812,31 @@ paths:
                     type: array
                     items:
                       type: object
-                      additionalProperties: true
+                      properties:
+                        userId:
+                          type: string
+                        name:
+                          oneOf:
+                          - $ref: '#/components/schemas/MfName'
+                          - type: 'null'
+                        role:
+                          type: string
+                        employeeCode:
+                          type: string
+                        readAt:
+                          type:
+                          - string
+                          - 'null'
+                          format: date-time
+                        acked:
+                          type: boolean
+                        ackedAt:
+                          type: string
+                          format: date-time
+                      required:
+                      - userId
+                      - role
+                      - readAt
                 required:
                 - items
         '401':
@@ -7457,7 +7948,7 @@ paths:
       - mf-reports
       operationId: mfDashboardOverview
       summary: Dashboard overview
-      description: 'Permission: `mf.report.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
+      description: 'Permission: `mf.report.view`. Additive fields (FR-MF-209): `dueToday {count, amountPoisha}` = instalments whose due date is today (schedule lines of the active loans in scope); `collectionRate.today` and `.monthToDate` = {collectedPoisha, expectedPoisha, ratePct}: counted collections of the period divided by the instalment amount that fell due in the period (arrears recovered count in the collected amount, so the rate can pass 100; `ratePct` is null, never a division by zero, when nothing fell due; the month-to-date expected amount uses the loans active now); `payStates` member counts by MfCustomer payState (same scope rule as the customer list); `promises.dueToday` (open, date today), `promises.keptToday`, `promises.brokenOpen`; `attendance` {present, late, absent, leave, notStarted, onBreak} of today for active field staff in scope (needs `mf.attendance.view`, else omitted; onBreak is a subset of present/late); `pending` {leave (`mf.attendance.manage`), inbox (`mf.inbox.view`), pins (`mf.pin.approve`), conflicts (`mf.collection.view`)} open counts, a key the caller lacks the permission for is omitted; `trackingIssues` = people on duty with GPS off or silent (only with `mf.location.view`). All counts respect branch scope and the `branchId` filter. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
       parameters:
       - $ref: '#/components/parameters/FromDate'
       - $ref: '#/components/parameters/ToDate'
@@ -7479,7 +7970,7 @@ paths:
       - mf-reports
       operationId: mfReportPortfolio
       summary: Portfolio and ageing
-      description: 'Permission: `mf.report.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
+      description: 'Permission: `mf.report.view`. `branches[]` items are {branchId, name, loans, activeLoans, outstandingPoisha, arrearsPoisha, principalPoisha} for the branch comparison (FR-MF-209). Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
       parameters:
       - name: date
         in: query
@@ -7501,13 +7992,48 @@ paths:
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
+  /mf/reports/portfolio-trend:
+    get:
+      tags:
+      - mf-reports
+      operationId: mfReportPortfolioTrend
+      summary: Portfolio trend by day
+      description: 'Permission: `mf.report.view`. Daily outstanding, arrears, active loans and members in arrears summed over the caller''s branches (or `branchId`), from the nightly snapshot job; today''s point is computed live. Default range is the last 30 days, at most 400 days (FR-MF-209).'
+      parameters:
+      - $ref: '#/components/parameters/FromDate'
+      - $ref: '#/components/parameters/ToDate'
+      - $ref: '#/components/parameters/BranchId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date: {type: string}
+                        outstandingPoisha: {type: integer}
+                        arrearsPoisha: {type: integer}
+                        activeLoans: {type: integer}
+                        membersInArrears: {type: integer}
+                required:
+                - items
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
   /mf/reports/collections:
     get:
       tags:
       - mf-reports
       operationId: mfReportCollections
       summary: Collections by day, staff or method
-      description: 'Permission: `mf.report.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
+      description: 'Permission: `mf.report.view`. `groupBy` = day | staff | method | branch (branch items: {key: branchId, name, code, count, totalPoisha}). Each `day` item also has `expectedPoisha` (instalment amount due that day in scope; days with something due and nothing collected are listed with count 0) (FR-MF-209). Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.'
       parameters:
       - $ref: '#/components/parameters/FromDate'
       - $ref: '#/components/parameters/ToDate'
@@ -10853,6 +11379,89 @@ components:
       - dueToday
       - onTrack
       - paidOff
+    MfSamityRef:
+      type: object
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        name:
+          $ref: '#/components/schemas/MfName'
+      required:
+      - id
+      - code
+      - name
+    MfSamity:
+      type: object
+      description: A samity (cluster) of a branch. `code` is unique inside the branch and never changes.
+      properties:
+        id:
+          type: string
+        branchId:
+          type: string
+        branch:
+          $ref: '#/components/schemas/MfBranchRef'
+        code:
+          type: string
+        name:
+          $ref: '#/components/schemas/MfName'
+        note:
+          type: string
+        active:
+          type: boolean
+          description: An inactive samity takes no new members; existing members and staff access stay.
+        memberCount:
+          type: integer
+          description: Members of the samity that are not closed
+        userCount:
+          type: integer
+          description: Active staff explicitly limited to it (staff without a limit are not counted)
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - branchId
+      - branch
+      - code
+      - name
+      - active
+      - memberCount
+      - userCount
+      - version
+      - createdAt
+    MfSamityCreate:
+      type: object
+      properties:
+        branchId:
+          type: string
+        code:
+          type: string
+          description: 2 to 12 letters, digits or hyphens (stored upper case); unique inside the branch (409 SAMITY_CODE_TAKEN)
+        name:
+          $ref: '#/components/schemas/MfName'
+        note:
+          type: string
+      required:
+      - branchId
+      - code
+      - name
+    MfSamityPatch:
+      type: object
+      description: Only these fields; `code` and `branchId` cannot change (400).
+      additionalProperties: false
+      properties:
+        name:
+          $ref: '#/components/schemas/MfName'
+        note:
+          type:
+          - string
+          - 'null'
+        active:
+          type: boolean
     MfCustomerListItem:
       type: object
       properties:
@@ -10864,6 +11473,15 @@ components:
           type: string
         branch:
           $ref: '#/components/schemas/MfBranchRef'
+        samityId:
+          type:
+          - string
+          - 'null'
+        samity:
+          description: The member's samity (cluster); null when none
+          oneOf:
+          - $ref: '#/components/schemas/MfSamityRef'
+          - type: 'null'
         name:
           $ref: '#/components/schemas/MfName'
         fatherName:
@@ -10993,8 +11611,6 @@ components:
           type: string
         district:
           type: string
-      required:
-      - line
     MfGuarantor:
       type: object
       properties:
@@ -11006,10 +11622,6 @@ components:
           type: string
         relation:
           type: string
-      required:
-      - name
-      - phone
-      - address
     MfPhone:
       type: object
       properties:
@@ -11066,6 +11678,34 @@ components:
       - instalmentAmountPoisha
       - frequency
       - firstDueDate
+    MfLoanPlanInput:
+      type: object
+      description: Optional `firstDueDate`; when missing the server derives it from `takenOn` (daily +1 day, weekly +7 days or the first `weeklyDay` after it, monthly +1 month), never later than `maturityDate`.
+      properties:
+        instalmentAmountPoisha:
+          $ref: '#/components/schemas/MfMoney'
+        frequency:
+          type: string
+          enum:
+          - daily
+          - weekly
+          - monthly
+        firstDueDate:
+          type: string
+          format: date
+        weeklyDay:
+          type: string
+          enum:
+          - sat
+          - sun
+          - mon
+          - tue
+          - wed
+          - thu
+          - fri
+      required:
+      - instalmentAmountPoisha
+      - frequency
     MfLoan:
       type: object
       properties:
@@ -11248,7 +11888,7 @@ components:
         principalPoisha:
           $ref: '#/components/schemas/MfMoney'
         plan:
-          $ref: '#/components/schemas/MfLoanPlan'
+          $ref: '#/components/schemas/MfLoanPlanInput'
         bookLoanNo:
           type: string
         note:
@@ -11263,6 +11903,11 @@ components:
       properties:
         branchId:
           type: string
+        samityId:
+          type:
+          - string
+          - 'null'
+          description: Optional. Must be an active samity of `branchId` inside the caller's samity limit (else 400). Required (400) when `mf.customers.samityRequired` is on and the branch has an active samity, and always for a caller limited to some samities.
         name:
           $ref: '#/components/schemas/MfName'
         fatherName:
@@ -11300,7 +11945,7 @@ components:
             principalPoisha:
               $ref: '#/components/schemas/MfMoney'
             plan:
-              $ref: '#/components/schemas/MfLoanPlan'
+              $ref: '#/components/schemas/MfLoanPlanInput'
             bookLoanNo:
               type: string
           required:
@@ -11310,11 +11955,7 @@ components:
       required:
       - branchId
       - name
-      - fatherName
-      - motherName
       - phone
-      - address
-      - guarantor
       - loan
     MfCollectionStatus:
       type: string
@@ -11403,6 +12044,20 @@ components:
           type: string
         collector:
           $ref: '#/components/schemas/MfUserRef'
+        customer:
+          type: object
+          description: Sent by GET /mf/collections (1.73.0).
+          properties:
+            id:
+              type: string
+            name:
+              $ref: '#/components/schemas/MfName'
+            code:
+              type: string
+          required:
+          - id
+          - name
+          - code
         amountPoisha:
           $ref: '#/components/schemas/MfMoney'
         method:
@@ -11518,6 +12173,11 @@ components:
           - mf_branch_manager
           - mf_field_staff
           - mf_viewer
+        samityIds:
+          type: array
+          items:
+            type: string
+          description: Samities the user is limited to (empty = no limit)
         branches:
           type: array
           items:
@@ -11673,6 +12333,11 @@ components:
           type: array
           items:
             type: string
+        samityIds:
+          type: array
+          items:
+            type: string
+          description: Samities (clusters) this person is limited to; empty = no limit (every samity of their branches). Each must belong to one of their branches (400 VALIDATION_FAILED otherwise). Taking a branch away drops its samities. All-branch roles (super admin, area manager) carry none (the list is stored and returned empty).
         employeeCode:
           type: string
         active:
@@ -11732,6 +12397,11 @@ components:
           type: array
           items:
             type: string
+        samityIds:
+          type: array
+          items:
+            type: string
+          description: Samities (clusters) this person is limited to; empty = no limit (every samity of their branches). Each must belong to one of their branches (400 VALIDATION_FAILED otherwise). Taking a branch away drops its samities. All-branch roles (super admin, area manager) carry none (the list is stored and returned empty).
         employeeCode:
           type: string
         shiftId:
@@ -11768,6 +12438,11 @@ components:
           type: array
           items:
             type: string
+        samityIds:
+          type: array
+          items:
+            type: string
+          description: Samities (clusters) this person is limited to; empty = no limit (every samity of their branches). Each must belong to one of their branches (400 VALIDATION_FAILED otherwise). Taking a branch away drops its samities. All-branch roles (super admin, area manager) carry none (the list is stored and returned empty).
         employeeCode:
           type: string
         shiftId:
@@ -11860,6 +12535,36 @@ components:
       - key
       - effect
       - reason
+    MfOverrideBulk:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+        items:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+              key:
+                type: string
+              effect:
+                type: string
+                enum:
+                - allow
+                - deny
+                - inherit
+            required:
+            - key
+            - effect
+      required:
+      - reason
+      - items
     MfBranch:
       type: object
       properties:
@@ -12166,6 +12871,11 @@ components:
           type: string
         note:
           type: string
+        samityId:
+          type:
+          - string
+          - 'null'
+          description: Move the member to another samity of the same branch (null = none; refused for a limited caller and when `mf.customers.samityRequired` applies). Copies on the member's loans, collections, promises, visits, pin proposals and notes follow; the audit and history keep the old and new samity (name and code).
         reason:
           type: string
           description: Required for name, father name and NID changes
@@ -12464,7 +13174,7 @@ components:
           type: string
           format: date
         plan:
-          $ref: '#/components/schemas/MfLoanPlan'
+          $ref: '#/components/schemas/MfLoanPlanInput'
         bookLoanNo:
           type: string
         note:
@@ -12572,6 +13282,10 @@ components:
           type: string
         user:
           $ref: '#/components/schemas/MfUserRef'
+        customer:
+          $ref: '#/components/schemas/MfMemberRef'
+        branch:
+          $ref: '#/components/schemas/MfBranchRef'
         checkInAt:
           type: string
           format: date-time
@@ -12669,6 +13383,7 @@ components:
       - text
     MfPromise:
       type: object
+      description: 'Added in 1.73.0: customer, branch, createdAt, chainRootId, followUpId, closedAt, daysLate, shortfallPoisha, cancel and resolve details; status gains `resolved`.'
       properties:
         id:
           type: string
@@ -12678,8 +13393,28 @@ components:
           type: string
         loanId:
           type: string
+        branchId:
+          type: string
         createdBy:
           $ref: '#/components/schemas/MfUserRef'
+        customer:
+          type: object
+          properties:
+            id:
+              type: string
+            name:
+              $ref: '#/components/schemas/MfName'
+            code:
+              type: string
+        branch:
+          type: object
+          properties:
+            id:
+              type: string
+            code:
+              type: string
+            name:
+              $ref: '#/components/schemas/MfName'
         promisedDate:
           type: string
           format: date
@@ -12687,24 +13422,114 @@ components:
           $ref: '#/components/schemas/MfMoney'
         status:
           type: string
+          enum: [open, kept, partially_kept, broken, resolved, cancelled, superseded]
         paidTowardPoisha:
           $ref: '#/components/schemas/MfMoney'
+        shortfallPoisha:
+          $ref: '#/components/schemas/MfMoney'
+        daysLate:
+          type: integer
+          description: 'Days from the promised date to the day it was kept or resolved, or to today while it is unpaid; 0 for cancelled / superseded.'
         followUpOf:
+          type: string
+        followUpId:
+          type:
+          - string
+          - 'null'
+          description: 'The newest follow-up that is not cancelled; null = nobody followed up.'
+        chainRootId:
           type: string
         attempt:
           type: integer
         note:
           type: string
+        createdAt:
+          type: string
+          format: date-time
+        closedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cancelReason:
+          type: string
+        reasonCode:
+          type: string
+          description: 'Cancel: customer_asked, wrong_amount, wrong_date, member_unreachable, entered_by_mistake, other. Resolve: paid_outside_app, rescheduled, member_unreachable, waived, other.'
+        cancelledBy:
+          $ref: '#/components/schemas/MfUserRef'
+        resolveNote:
+          type: string
+        resolvedBy:
+          $ref: '#/components/schemas/MfUserRef'
+        resolvedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        resolvedFrom:
+          type:
+          - string
+          - 'null'
+          description: 'The status the office resolved it from: open, broken or partially_kept.'
       required:
       - id
       - clientId
-      - customerId
-      - loanId
-      - promisedDate
-      - promisedAmountPoisha
-      - status
-      - paidTowardPoisha
-      - attempt
+    MfPromiseDetail:
+      allOf:
+      - $ref: '#/components/schemas/MfPromise'
+      - type: object
+        properties:
+          chain:
+            type: array
+            description: 'Every promise of the chain, original first (attempt, then time).'
+            items:
+              $ref: '#/components/schemas/MfPromise'
+    MfPromiseSummary:
+      type: object
+      properties:
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+          description: 'Per status (every status present, 0 when none) for the filters except status.'
+        total:
+          type: integer
+        openToday:
+          type: integer
+        dueThisWeek:
+          type: integer
+        noFollowUp:
+          type: integer
+        keptRatePct:
+          type:
+          - number
+          - 'null'
+        judgedPromisedPoisha:
+          $ref: '#/components/schemas/MfMoney'
+        judgedCollectedPoisha:
+          $ref: '#/components/schemas/MfMoney'
+    MfPromiseResolve:
+      type: object
+      properties:
+        note:
+          type: string
+          minLength: 5
+          maxLength: 500
+        reasonCode:
+          type: string
+          enum: [paid_outside_app, rescheduled, member_unreachable, waived, other]
+      required:
+      - note
+    MfPromiseCancel:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        reasonCode:
+          type: string
+          enum: [customer_asked, wrong_amount, wrong_date, member_unreachable, entered_by_mistake, other]
     MfPromiseCreate:
       type: object
       properties:
@@ -12731,6 +13556,18 @@ components:
       - loanId
       - promisedDate
       - promisedAmountPoisha
+    MfMemberRef:
+      type: object
+      description: 'Added in 1.73.0: the member by name and code, for office lists.'
+      properties:
+        id:
+          type: string
+        name:
+          $ref: '#/components/schemas/MfName'
+        code:
+          type: string
+        village:
+          type: string
     MfPinProposal:
       type: object
       properties:
@@ -12738,6 +13575,10 @@ components:
           type: string
         customerId:
           type: string
+        customer:
+          $ref: '#/components/schemas/MfMemberRef'
+        branch:
+          $ref: '#/components/schemas/MfBranchRef'
         status:
           type: string
           enum:
@@ -12968,6 +13809,34 @@ components:
           - cancelled
         reason:
           type: string
+        days:
+          type: integer
+          description: 'Added in 1.73.0: calendar days asked, both ends included.'
+        user:
+          $ref: '#/components/schemas/MfUserRef'
+        branch:
+          type: object
+          properties:
+            id:
+              type: string
+            code:
+              type: string
+        approvedDaysThisYear:
+          type: integer
+          description: 'Added in 1.73.0: days of approved leave of this person in the current Dhaka year.'
+        annualDays:
+          type:
+          - integer
+          - 'null'
+          description: 'Added in 1.73.0: yearly allowance from setting mf.leave.annualDays; absent when none is set.'
+        createdAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+        decisionReason:
+          type: string
       required:
       - id
       - userId
@@ -13190,6 +14059,7 @@ components:
       - notice
       - notification
       - branch
+      - samity
       - staff
       - shift
       - holiday
@@ -13477,6 +14347,66 @@ components:
           format: date-time
         acked:
           type: boolean
+        priority:
+          type: string
+          enum:
+          - normal
+          - important
+          - urgent
+          description: Default normal. Also in the sync `notice` payload.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Optional. After it the notice is no longer delivered to phones (sync); the office list keeps it.
+        userIds:
+          type: array
+          items:
+            type: string
+          description: Office list and create response only. Set when the notice was sent to specific people.
+        audience:
+          type: object
+          description: Office list and create response only.
+          properties:
+            kind:
+              type: string
+              enum:
+              - all
+              - branch
+              - role
+              - users
+            branchIds:
+              type: array
+              items:
+                type: string
+            roles:
+              type: array
+              items:
+                type: string
+            userIds:
+              type: array
+              items:
+                type: string
+        expired:
+          type: boolean
+          description: Office list and create response only.
+        createdBy:
+          type: object
+          description: Office list and create response only.
+          properties:
+            id:
+              type: string
+            name:
+              oneOf:
+              - $ref: '#/components/schemas/MfName'
+              - type: 'null'
+          required:
+          - id
+        recipientCount:
+          type: integer
+          description: Office list and create response only.
+        ackCount:
+          type: integer
+          description: Office list and create response only. Recipients who read (acknowledged) it.
       required:
       - id
       - title
@@ -13498,8 +14428,24 @@ components:
           type: array
           items:
             type: string
+        userIds:
+          type: array
+          maxItems: 500
+          items:
+            type: string
+          description: Specific people. Must be active users in the caller's scope, else 400 VALIDATION_FAILED. Cannot be combined with branchIds or roles.
         requireAck:
           type: boolean
+        priority:
+          type: string
+          enum:
+          - normal
+          - important
+          - urgent
+        expiresAt:
+          type: string
+          format: date-time
+          description: A future time, else 400 VALIDATION_FAILED.
       required:
       - title
       - body
@@ -13574,6 +14520,19 @@ components:
         pinsWaiting:
           type: integer
         conflicts:
+          type: integer
+        collectionRate:
+          type: object
+          additionalProperties: true
+        payStates:
+          type: object
+          additionalProperties:
+            type: integer
+        pending:
+          type: object
+          additionalProperties:
+            type: integer
+        trackingIssues:
           type: integer
         topStaff:
           type: array

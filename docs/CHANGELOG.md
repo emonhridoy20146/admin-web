@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+
+### Changed — API types regenerated from field-api 1.77.0 (Microfinance)
+- `contract/openapi.yaml` and `src/shared/api/schema.d.ts` are the server's current contract (1.77.0, was 1.72.0): samities, optional member fields, dashboard numbers, promise lifecycle, notices, collections and rbac additions.
+- The member edit dialog no longer insists on father's name, mother's name, address and guarantor (the server made them optional); only the Bangla name is required. The member's promise tab and timeline accept a promise row without a date or attempt number.
 ### Changed — Microfinance collections page is enterprise grade, with a "By staff" view (FR-MF-073..080)
 - Owner question: which staff collected how much? `/mf/collections` now answers it. New "By staff" view: every collector with receipts, total collected, share of the total (bar), cash vs other, first and last receipt time and average per receipt; a staff row opens the list filtered to that person (`collectorId` in the link); a by-day breakdown for the period (a day opens that day). The staff total is checked against the list total (green "matches" mark).
 - KPI strip (counted total, receipts, average, voided, by method with the method bars), filters kept in the link (shared date range with presets, branch, collector, method, status, flag, search), a sortable table with the server cursor pager (cards on a phone), a receipt drawer (customer, loan, collector, times, flags, conflict/resolution/void blocks, void and resolve actions as before) and CSV export of the current filter (staff summary in the staff view).
