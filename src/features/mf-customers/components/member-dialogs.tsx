@@ -45,13 +45,14 @@ export function EditDialog({ c, onClose }: { c: MfCustomer; onClose: () => void 
   const { t } = useTranslation('mf-customers');
   const m = useCustomerMutations();
   const [f, setF] = useState({
-    nameBn: c.name.bn ?? '', nameEn: c.name.en ?? '', father: c.fatherName, mother: c.motherName, line: c.address.line, village: c.address.village ?? '', note: c.note ?? '',
-    gName: c.guarantor.name, gAddress: c.guarantor.address, gRelation: c.guarantor.relation ?? '', reason: '',
+    nameBn: c.name.bn ?? '', nameEn: c.name.en ?? '', father: c.fatherName ?? '', mother: c.motherName ?? '', line: c.address?.line ?? '', village: c.address?.village ?? '', note: c.note ?? '',
+    gName: c.guarantor?.name ?? '', gAddress: c.guarantor?.address ?? '', gRelation: c.guarantor?.relation ?? '', reason: '',
   });
   const [error, setError] = useState<unknown>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF((s) => ({ ...s, [k]: e.target.value }));
-  const idChange = f.nameBn.trim() !== (c.name.bn ?? '') || f.nameEn.trim() !== (c.name.en ?? '') || f.father.trim() !== c.fatherName;
-  const ok = f.nameBn.trim() && f.father.trim() && f.mother.trim() && f.line.trim() && f.gName.trim() && (!idChange || f.reason.trim().length >= 5);
+  const idChange = f.nameBn.trim() !== (c.name.bn ?? '') || f.nameEn.trim() !== (c.name.en ?? '') || f.father.trim() !== (c.fatherName ?? '');
+  // only the Bangla name is required: father, mother, address and guarantor may be left empty (owner 2026-12-05)
+  const ok = f.nameBn.trim() && (!idChange || f.reason.trim().length >= 5);
   const save = () =>
     m.patch.mutateAsync({
       id: c.id, version: c.version,
