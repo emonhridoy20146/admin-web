@@ -5,7 +5,11 @@
     "edit": "Edit",
     "save": "Save",
     "delete": "Delete",
-    "done": "Done"
+    "done": "Done",
+    "retry": "Try again",
+    "loadFailed": "Could not load the data",
+    "never": "Never",
+    "staffCount": "{{n}} people"
   },
   "roles": {
     "mf_super_admin": "Super admin",
@@ -37,7 +41,23 @@
     "address": "Address",
     "status": "Status",
     "empty": "No branches yet.",
-    "codeLocked": "Locked: already used in numbers."
+    "codeLocked": "Locked: already used in numbers.",
+    "kpi": "Branch summary",
+    "total": "Branches",
+    "activeN": "Active",
+    "inactiveN": "Inactive",
+    "staffTotal": "Staff in total",
+    "staff": "Staff",
+    "offDays": "Weekly off",
+    "noOff": "None",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "deactivateTitle": "Deactivate the {{name}} branch?",
+    "deactivateBody": "An inactive branch can no longer be picked for new work. Earlier members, loans and collections stay. You can activate it again.",
+    "activateTitle": "Activate the {{name}} branch again?",
+    "activateBody": "The branch will appear in lists and can be used for new work again.",
+    "emptyHint": "Press “New branch” to add the first one.",
+    "editing": "If the code is locked, the name and address can still change."
   },
   "users": {
     "title": "Users",
@@ -495,12 +515,33 @@
     "status": "Status",
     "empty": "No devices.",
     "approve": "Approve",
-    "unbind": "Unbind",
+    "unbind": "Remove",
     "s": {
       "pending": "Waiting for approval",
       "approved": "Approved",
-      "unbound": "Unbound"
-    }
+      "unbound": "Removed"
+    },
+    "kpi": "Device summary",
+    "total": "Phones",
+    "pending": "Waiting for approval",
+    "approved": "Approved",
+    "unbound": "Removed",
+    "filter": "By status",
+    "all": "All",
+    "user": "Staff",
+    "unknownUser": "Unknown staff",
+    "appVersion": "App {{v}}",
+    "reject": "Reject",
+    "remove": "Remove",
+    "reapprove": "Approve again",
+    "rejectTitle": "Reject this phone of {{name}}?",
+    "rejectBody": "The phone cannot sign in. The staff member can send a new request.",
+    "removeTitle": "Remove the phone of {{name}}?",
+    "removeBody": "Sessions on this phone end, and it cannot sign in until approved again.",
+    "pendingHint": "{{n}} phones are waiting for your approval.",
+    "emptyFilter": "No phones in this status.",
+    "emptyHint": "A phone shows up here when staff sign in from a new phone for the first time.",
+    "seenAt": "Last seen {{when}}"
   },
   "settings": {
     "title": "Settings",
@@ -922,7 +963,40 @@
     "start": "Start",
     "end": "End",
     "noHolidays": "No holidays.",
-    "noShifts": "No shifts."
+    "noShifts": "No shifts.",
+    "kpiLabel": "Holiday summary",
+    "holidaysYear": "Holidays in {{year}}",
+    "nextHoliday": "Next holiday",
+    "noNext": "None",
+    "shiftsN": "Shifts",
+    "prev": "Previous month",
+    "next": "Next month",
+    "today": "Today",
+    "scope": "Branch",
+    "allBranches": "All branches",
+    "weeklyOff": "Weekly off",
+    "holidayMark": "Holiday",
+    "onlyBranches": "Only {{names}}",
+    "everyone": "All branches",
+    "monthList": "Holidays this month",
+    "monthEmpty": "No holidays this month.",
+    "monthEmptyHint": "Press a date to add a holiday.",
+    "grid": "Calendar of {{month}}",
+    "addOn": "Add a holiday on {{date}}",
+    "pick": "Pick a date",
+    "pickedDate": "Chosen date",
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English)",
+    "scopeAll": "For all branches",
+    "scopeSome": "For chosen branches",
+    "chooseBranches": "Choose branches",
+    "deleteTitle": "Delete the holiday {{name}}?",
+    "deleteBody": "Without the holiday on {{date}}, that day counts as a working day. Attendance and loan schedules may change.",
+    "shiftHours": "{{start}} – {{end}}",
+    "grace": "Grace {{n}} min",
+    "breakMin": "Break {{n}} min",
+    "shiftsHint": "Shift times decide when a punch counts as late.",
+    "upcoming": "Upcoming"
   },
   "flags": {
     "title": "Feature flags",
@@ -941,7 +1015,64 @@
       "mf.module.reports": "Dashboard and reports",
       "mf.module.inbox": "Needs attention",
       "mf.module.cash": "Cash in hand"
-    }
+    },
+    "kpi": "Flag summary",
+    "total": "Features",
+    "onN": "On",
+    "offN": "Off",
+    "offTitle": "Turn off {{name}}?",
+    "onTitle": "Turn on {{name}}?",
+    "offWarn": "Once off, people cannot use {{impact}}. Write a reason; it goes into the audit log.",
+    "onWarn": "Once on, people can use {{impact}}. Write a reason; it goes into the audit log.",
+    "critical": "Critical",
+    "changed": "Changed {{when}}",
+    "unknown": "Other feature",
+    "empty": "No feature flags.",
+    "toggle": "{{name}} on or off",
+    "desc": {
+      "mf.module.customers": {
+        "what": "Member list, loans and map pins.",
+        "impact": "All branches and field staff"
+      },
+      "mf.module.collections": {
+        "what": "Instalment collection and receipts.",
+        "impact": "Field staff, branch managers and accounts"
+      },
+      "mf.module.visits": {
+        "what": "Visit list and notes.",
+        "impact": "Field staff and managers"
+      },
+      "mf.module.promises": {
+        "what": "Writing and reading payment promises.",
+        "impact": "Field staff and managers"
+      },
+      "mf.module.attendance": {
+        "what": "Duty start and end, and attendance.",
+        "impact": "All staff"
+      },
+      "mf.module.location": {
+        "what": "Seeing staff location during duty.",
+        "impact": "Field staff and managers"
+      },
+      "mf.module.notifications": {
+        "what": "Notifications and notices to staff.",
+        "impact": "All staff"
+      },
+      "mf.module.reports": {
+        "what": "Dashboard and reports.",
+        "impact": "Managers and the owner"
+      },
+      "mf.module.inbox": {
+        "what": "List of things that need attention.",
+        "impact": "Managers and the owner"
+      },
+      "mf.module.cash": {
+        "what": "Cash in each staff member's hand.",
+        "impact": "Field staff and accounts"
+      }
+    },
+    "turnOn": "Turn on",
+    "turnOff": "Turn off"
   },
   "audit": {
     "title": "Audit log",
@@ -968,8 +1099,37 @@
     "noJobs": "No jobs have run yet.",
     "counts": {
       "users": "Users",
-      "branches": "Branches"
-    }
+      "branches": "Branches",
+      "customers": "Members",
+      "loans": "Loans",
+      "collections": "Collections",
+      "devices": "Devices"
+    },
+    "kpi": "System summary",
+    "dbOk": "Database is fine",
+    "dbBad": "Database problem",
+    "jobsOk": "{{n}} jobs fine",
+    "jobsFailed": "{{n}} jobs failed",
+    "allGood": "All good",
+    "needsLook": "Needs a look",
+    "health": "Overall",
+    "dbLabel": "Database",
+    "jobsLabel": "Jobs",
+    "refresh": "Refresh",
+    "autoRefresh": "Refreshes itself every 30 seconds.",
+    "updated": "Updated {{when}}",
+    "dataTitle": "Stored data",
+    "technical": "Technical details",
+    "ok": "OK",
+    "never": "Has not run yet",
+    "jobNames": {
+      "loan-overdue-recalc": "Recalculate overdue loans",
+      "attendance-auto-close": "Close duties left open",
+      "notice-expiry": "Remove expired notices",
+      "changefeed-compact": "Tidy old sync data",
+      "media-orphan-sweep": "Clean up unused photos"
+    },
+    "failedHint": "This job failed on its last run. Tell support if the problem stays."
   },
   "days": {
     "sat": "Saturday",
@@ -979,5 +1139,14 @@
     "wed": "Wednesday",
     "thu": "Thursday",
     "fri": "Friday"
+  },
+  "daysShort": {
+    "sat": "Sat",
+    "sun": "Sun",
+    "mon": "Mon",
+    "tue": "Tue",
+    "wed": "Wed",
+    "thu": "Thu",
+    "fri": "Fri"
   }
 }
