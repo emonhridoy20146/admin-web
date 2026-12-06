@@ -35,7 +35,11 @@
     "outstanding": "পাওনা",
     "arrears": "বকেয়া",
     "overdue": "বকেয়া দিন",
-    "state": "অবস্থা"
+    "state": "অবস্থা",
+    "father": "পিতা",
+    "assignee": "দায়িত্বপ্রাপ্ত কর্মী",
+    "nextDue": "পরের কিস্তি",
+    "pin": "পিন"
   },
   "empty": "মিলেছে এমন কোনো গ্রাহক নেই।",
   "page": "{{total}}-এর মধ্যে {{from}}–{{to}}",
@@ -547,5 +551,60 @@
       "clear": "মুছুন",
       "placeholder": "তারিখ বেছে নিন"
     }
+  },
+  "kpi": {
+    "customers": "সদস্য",
+    "withPin": "পিন আছে",
+    "noPinN": "পিন নেই {{n}} জনের",
+    "inArrears": "বকেয়াদার",
+    "arrearsSum": "মোট বকেয়া {{amount}}",
+    "outstanding": "মোট পাওনা",
+    "dueToday": "আজ কিস্তি"
+  },
+  "list": {
+    "summary": "সদস্যদের সারসংক্ষেপ",
+    "kpiScope": "বর্তমান শাখা ও কর্মী অনুযায়ী",
+    "totalN": "মোট {{n}} জন সদস্য",
+    "map": "ম্যাপে দেখুন",
+    "export": "CSV",
+    "exported": "{{n}} জনের তালিকা নামানো হয়েছে",
+    "exportFailed": "তালিকা নামানো যায়নি, আবার চেষ্টা করুন",
+    "payLegend": "রঙ",
+    "allStates": "সব রঙ",
+    "moreFilters": "আরও ফিল্টার",
+    "f": {
+      "overdue": "বকেয়া আছে",
+      "noLocation": "পিন নেই"
+    },
+    "statusLabel": "অবস্থা",
+    "statusOpt": {
+      "active": "চালু",
+      "inactive": "নিষ্ক্রিয়",
+      "closed": "বন্ধ",
+      "all": "সব অবস্থা"
+    },
+    "status": {
+      "active": "চালু",
+      "inactive": "নিষ্ক্রিয়",
+      "closed": "বন্ধ"
+    },
+    "allStaff": "সব কর্মী",
+    "unassigned": "কেউ নন",
+    "hasPin": "আছে",
+    "noPin": "নেই",
+    "yes": "হ্যাঁ",
+    "no": "না",
+    "days": "{{n}} দিন",
+    "rowMenu": "{{name}}: আরও কাজ",
+    "open": "খুলুন",
+    "copyCode": "কোড কপি করুন",
+    "copied": "কোড কপি হয়েছে",
+    "clearFilters": "ফিল্টার মুছুন",
+    "emptyFiltered": "এই ফিল্টারে কোনো সদস্য নেই",
+    "emptyFilteredBody": "ফিল্টার কমিয়ে বা মুছে আবার দেখুন।",
+    "emptyBody": "নতুন সদস্য যোগ করলে এখানে দেখা যাবে।",
+    "assignHelp": "{{n}} জন সদস্যকে যে কর্মীর কাছে দেবেন তাঁকে বাছুন।",
+    "assigned": "{{n}} জন সদস্যের কর্মী বদলানো হয়েছে",
+    "assignFailed": "কর্মী বদলানো যায়নি, আবার চেষ্টা করুন"
   }
 }
