@@ -4442,6 +4442,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mf/rbac/overrides/branch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List branch permission overrides
+         * @description Permission: `mf.rbac.view`. Optional `branchId`. Items: `{ branchId, role|null, key, effect (allow|deny), reason, updatedBy: { id, name }|null, updatedAt }`. An all-branch role sees every branch, others their own. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`).
+         */
+        get: operations["mfRbacOverridesBranchList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/rbac/overrides/branch/{id}/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set several branch permission overrides at once
+         * @description Permission: `mf.rbac.manage`. All-or-nothing: every item is validated first (400 VALIDATION_FAILED with `items[i].…` paths, or 422 BUSINESS_RULE) and nothing is written when one fails; then applied with one shared reason, audited once per key. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`).
+         */
+        put: operations["mfRbacOverrideBranchBulk"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/rbac/overrides/user/{id}/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set several user permission overrides at once
+         * @description Permission: `mf.rbac.manage`. Same rules as the branch bulk call.
+         */
+        put: operations["mfRbacOverrideUserBulk"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mf/rbac/overrides/branch/{id}": {
         parameters: {
             query?: never;
@@ -4452,7 +4512,7 @@ export interface paths {
         get?: never;
         /**
          * Set a branch permission override
-         * @description Permission: `mf.rbac.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         * @description Permission: `mf.rbac.manage`. Refused with 422 BUSINESS_RULE and `reason`: PROTECTED_PERMISSION (denying mf.rbac.view/manage, mf.user.manage, mf.branch.manage, mf.settings.manage or mf.flag.manage to the super admin role), SELF_LOCKOUT (denying yourself mf.rbac.view/manage), NEVER_FOR_ROLE (granting a `neverFor` key). Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
          */
         put: operations["mfRbacOverrideBranch"];
         post?: never;
@@ -4472,7 +4532,7 @@ export interface paths {
         get?: never;
         /**
          * Set a user permission override
-         * @description Permission: `mf.rbac.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         * @description Permission: `mf.rbac.manage`. Refused with 422 BUSINESS_RULE and `reason`: PROTECTED_PERMISSION (denying mf.rbac.view/manage, mf.user.manage, mf.branch.manage, mf.settings.manage or mf.flag.manage to the super admin role), SELF_LOCKOUT (denying yourself mf.rbac.view/manage), NEVER_FOR_ROLE (granting a `neverFor` key). Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
          */
         put: operations["mfRbacOverrideUser"];
         post?: never;
@@ -4548,6 +4608,54 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/mf/samities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List samities (clusters) in scope
+         * @description Permission: `mf.samity.view`. Branch scope applies; a user limited to some samities gets only those. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfSamities"];
+        put?: never;
+        /**
+         * Create a samity in a branch (409 SAMITY_CODE_TAKEN)
+         * @description Permission: `mf.samity.manage`. Branch outside the caller scope: 403 FORBIDDEN (BRANCH_OUT_OF_SCOPE); unknown or inactive branch: 400. Audited. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        post: operations["mfSamityCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/samities/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a samity
+         * @description Permission: `mf.samity.view`. A samity outside the caller scope is 404. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        get: operations["mfSamityGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename, change the note, deactivate or reactivate a samity
+         * @description Permission: `mf.samity.manage`. `code` and `branchId` cannot be changed (400). Deactivating stops new members from joining; existing members and staff access stay. Audited. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         */
+        patch: operations["mfSamityPatch"];
         trace?: never;
     };
     "/mf/settings": {
@@ -4790,7 +4898,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List customers in scope with filters
+         * List customers in scope with filters (several samities, none = no samity)
          * @description Permission: `mf.customer.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
          */
         get: operations["mfCustomers"];
@@ -5462,6 +5570,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mf/visits/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Visit counts per outcome
+         * @description Added in 1.73.0. Permission: `mf.visit.view`. Counts for the same filters as the list (from/to, branchId, userId, customerId, flag) except outcome: total, per outcome, staff, members, flagged, far from pin, no location.
+         */
+        get: operations["mfVisitsSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mf/visits": {
         parameters: {
             query?: never;
@@ -5594,6 +5722,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mf/promises/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Promise counts and KPIs
+         * @description Added in 1.73.0. Permission: `mf.promise.view`. Counts per status for the same filters as the list (from/to on the promised date, branchId, userId, customerId, q), plus open today, due this 7 days (ignoring the date range), broken / partly kept without a follow-up and the kept rate. Open promises past their date are judged first.
+         */
+        get: operations["mfPromisesSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/promises/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One promise with its chain
+         * @description Added in 1.73.0. Permission: `mf.promise.view`. `chain` holds every promise of the same chain, original first. 404 outside the caller scope.
+         */
+        get: operations["mfPromiseGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mf/promises/{id}/cancel": {
         parameters: {
             query?: never;
@@ -5605,9 +5773,29 @@ export interface paths {
         put?: never;
         /**
          * Cancel a promise
-         * @description Permission: `mf.promise.create`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         * @description Permission: `mf.promise.create`. Only an open promise; a staff member cancels their own, a manager those of their branches. `reasonCode` added in 1.73.0. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
          */
         post: operations["mfPromiseCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/promises/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve a promise by hand
+         * @description Added in 1.73.0. Permission: `mf.promise.resolve` (office). An open, broken or partly kept promise is closed as `resolved` with a note (e.g. the member paid outside the app); 422 BUSINESS_RULE NOT_RESOLVABLE otherwise. Audited; the broken-promise inbox items close.
+         */
+        post: operations["mfPromiseResolve"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5871,7 +6059,7 @@ export interface paths {
         };
         /**
          * List leave requests
-         * @description Permission: `mf.leave.request / mf.attendance.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         * @description Permission: `mf.leave.request / mf.attendance.manage`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH. Since 1.73.0 the office can filter (status, userId, branchId, from/to = leave touching the range) and gets `counts` per status.
          */
         get: operations["mfLeaveRequests"];
         put?: never;
@@ -6334,8 +6522,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Notices for me
-         * @description Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         * Notices for me (office list with `mf.notice.broadcast`)
+         * @description Without `mf.notice.broadcast`: the notices addressed to the caller that have not expired. With it: the office list (notices the caller sent, those in their branch scope, all for an all-branch role, and those addressed to them), expired ones included (`expired: true`), each with `createdBy`, `audience`, `recipientCount`, `ackCount`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
          */
         get: operations["mfNotices"];
         put?: never;
@@ -6427,7 +6615,7 @@ export interface paths {
         };
         /**
          * Notice recipients and acks
-         * @description Permission: `mf.notice.broadcast`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         * @description Permission: `mf.notice.broadcast`. Items are `{ userId, name, role, readAt }` (`readAt` null until read); `employeeCode`, `acked`, `ackedAt` stay. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
          */
         get: operations["mfNoticeRecipients"];
         put?: never;
@@ -6507,7 +6695,7 @@ export interface paths {
         };
         /**
          * Dashboard overview
-         * @description Permission: `mf.report.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         * @description Permission: `mf.report.view`. Additive fields (FR-MF-209): `dueToday {count, amountPoisha}` = instalments whose due date is today (schedule lines of the active loans in scope); `collectionRate.today` and `.monthToDate` = {collectedPoisha, expectedPoisha, ratePct}: counted collections of the period divided by the instalment amount that fell due in the period (arrears recovered count in the collected amount, so the rate can pass 100; `ratePct` is null, never a division by zero, when nothing fell due; the month-to-date expected amount uses the loans active now); `payStates` member counts by MfCustomer payState (same scope rule as the customer list); `promises.dueToday` (open, date today), `promises.keptToday`, `promises.brokenOpen`; `attendance` {present, late, absent, leave, notStarted, onBreak} of today for active field staff in scope (needs `mf.attendance.view`, else omitted; onBreak is a subset of present/late); `pending` {leave (`mf.attendance.manage`), inbox (`mf.inbox.view`), pins (`mf.pin.approve`), conflicts (`mf.collection.view`)} open counts, a key the caller lacks the permission for is omitted; `trackingIssues` = people on duty with GPS off or silent (only with `mf.location.view`). All counts respect branch scope and the `branchId` filter. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
          */
         get: operations["mfDashboardOverview"];
         put?: never;
@@ -6527,9 +6715,29 @@ export interface paths {
         };
         /**
          * Portfolio and ageing
-         * @description Permission: `mf.report.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         * @description Permission: `mf.report.view`. `branches[]` items are {branchId, name, loans, activeLoans, outstandingPoisha, arrearsPoisha, principalPoisha} for the branch comparison (FR-MF-209). Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
          */
         get: operations["mfReportPortfolio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mf/reports/portfolio-trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portfolio trend by day
+         * @description Permission: `mf.report.view`. Daily outstanding, arrears, active loans and members in arrears summed over the caller's branches (or `branchId`), from the nightly snapshot job; today's point is computed live. Default range is the last 30 days, at most 400 days (FR-MF-209).
+         */
+        get: operations["mfReportPortfolioTrend"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6547,7 +6755,7 @@ export interface paths {
         };
         /**
          * Collections by day, staff or method
-         * @description Permission: `mf.report.view`. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
+         * @description Permission: `mf.report.view`. `groupBy` = day | staff | method | branch (branch items: {key: branchId, name, code, count, totalPoisha}). Each `day` item also has `expectedPoisha` (instalment amount due that day in scope; days with something due and nothing collected are listed with count 0) (FR-MF-209). Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
          */
         get: operations["mfReportCollections"];
         put?: never;
@@ -11161,11 +11369,50 @@ export interface components {
         };
         /** @enum {string} */
         MfPayState: "bad" | "missedMany" | "missedOne" | "dueToday" | "onTrack" | "paidOff";
+        MfSamityRef: {
+            id: string;
+            code: string;
+            name: components["schemas"]["MfName"];
+        };
+        /** @description A samity (cluster) of a branch. `code` is unique inside the branch and never changes. */
+        MfSamity: {
+            id: string;
+            branchId: string;
+            branch: components["schemas"]["MfBranchRef"];
+            code: string;
+            name: components["schemas"]["MfName"];
+            note?: string;
+            /** @description An inactive samity takes no new members; existing members and staff access stay. */
+            active: boolean;
+            /** @description Members of the samity that are not closed */
+            memberCount: number;
+            /** @description Active staff explicitly limited to it (staff without a limit are not counted) */
+            userCount: number;
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        MfSamityCreate: {
+            branchId: string;
+            /** @description 2 to 12 letters, digits or hyphens (stored upper case); unique inside the branch (409 SAMITY_CODE_TAKEN) */
+            code: string;
+            name: components["schemas"]["MfName"];
+            note?: string;
+        };
+        /** @description Only these fields; `code` and `branchId` cannot change (400). */
+        MfSamityPatch: {
+            name?: components["schemas"]["MfName"];
+            note?: string | null;
+            active?: boolean;
+        };
         MfCustomerListItem: {
             id: string;
             code: string;
             memberNo?: string;
             branch: components["schemas"]["MfBranchRef"];
+            samityId?: string | null;
+            /** @description The member's samity (cluster); null when none */
+            samity?: components["schemas"]["MfSamityRef"] | null;
             name: components["schemas"]["MfName"];
             fatherName: string;
             /** @description +8801…; masked only in logs, never in the API */
@@ -11212,16 +11459,16 @@ export interface components {
             updatedAt: string;
         };
         MfAddress: {
-            line: string;
+            line?: string;
             village?: string;
             union?: string;
             upazila?: string;
             district?: string;
         };
         MfGuarantor: {
-            name: string;
-            phone: string;
-            address: string;
+            name?: string;
+            phone?: string;
+            address?: string;
             relation?: string;
         };
         MfPhone: {
@@ -11240,6 +11487,16 @@ export interface components {
             frequency: "daily" | "weekly" | "monthly";
             /** Format: date */
             firstDueDate: string;
+            /** @enum {string} */
+            weeklyDay?: "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
+        };
+        /** @description Optional `firstDueDate`; when missing the server derives it from `takenOn` (daily +1 day, weekly +7 days or the first `weeklyDay` after it, monthly +1 month), never later than `maturityDate`. */
+        MfLoanPlanInput: {
+            instalmentAmountPoisha: components["schemas"]["MfMoney"];
+            /** @enum {string} */
+            frequency: "daily" | "weekly" | "monthly";
+            /** Format: date */
+            firstDueDate?: string;
             /** @enum {string} */
             weeklyDay?: "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
         };
@@ -11313,19 +11570,21 @@ export interface components {
             /** Format: date */
             maturityDate: string;
             principalPoisha?: components["schemas"]["MfMoney"];
-            plan?: components["schemas"]["MfLoanPlan"];
+            plan?: components["schemas"]["MfLoanPlanInput"];
             bookLoanNo?: string;
             note?: string;
         };
         MfCustomerCreate: {
             branchId: string;
+            /** @description Optional. Must be an active samity of `branchId` inside the caller's samity limit (else 400). Required (400) when `mf.customers.samityRequired` is on and the branch has an active samity, and always for a caller limited to some samities. */
+            samityId?: string | null;
             name: components["schemas"]["MfName"];
-            fatherName: string;
-            motherName: string;
+            fatherName?: string;
+            motherName?: string;
             phone: string;
-            address: components["schemas"]["MfAddress"];
+            address?: components["schemas"]["MfAddress"];
             nid?: string;
-            guarantor: components["schemas"]["MfGuarantor"];
+            guarantor?: components["schemas"]["MfGuarantor"];
             memberNo?: string;
             note?: string;
             assigneeId?: string;
@@ -11338,7 +11597,7 @@ export interface components {
                 /** Format: date */
                 maturityDate: string;
                 principalPoisha?: components["schemas"]["MfMoney"];
-                plan?: components["schemas"]["MfLoanPlan"];
+                plan?: components["schemas"]["MfLoanPlanInput"];
                 bookLoanNo?: string;
             };
         };
@@ -11374,6 +11633,12 @@ export interface components {
             loanId: string;
             branchId: string;
             collector: components["schemas"]["MfUserRef"];
+            /** @description Sent by GET /mf/collections (1.73.0). */
+            customer?: {
+                id: string;
+                name: components["schemas"]["MfName"];
+                code: string;
+            };
             amountPoisha: components["schemas"]["MfMoney"];
             method: string;
             transactionRef?: string;
@@ -11419,6 +11684,8 @@ export interface components {
             name: components["schemas"]["MfName"];
             /** @enum {string} */
             role: "mf_super_admin" | "mf_area_manager" | "mf_branch_manager" | "mf_field_staff" | "mf_viewer";
+            /** @description Samities the user is limited to (empty = no limit) */
+            samityIds?: string[];
             branches: components["schemas"]["MfBranchRef"][];
             homeBranchId: string;
             permissions: string[];
@@ -11485,6 +11752,8 @@ export interface components {
             username?: string;
             role: string;
             branchIds: string[];
+            /** @description Samities (clusters) this person is limited to; empty = no limit (every samity of their branches). Each must belong to one of their branches (400 VALIDATION_FAILED otherwise). Taking a branch away drops its samities. All-branch roles (super admin, area manager) carry none (the list is stored and returned empty). */
+            samityIds?: string[];
             employeeCode: string;
             active: boolean;
             linkedFosUserId?: string | null;
@@ -11507,6 +11776,8 @@ export interface components {
             username?: string;
             role: string;
             branchIds: string[];
+            /** @description Samities (clusters) this person is limited to; empty = no limit (every samity of their branches). Each must belong to one of their branches (400 VALIDATION_FAILED otherwise). Taking a branch away drops its samities. All-branch roles (super admin, area manager) carry none (the list is stored and returned empty). */
+            samityIds?: string[];
             employeeCode: string;
             /** @description The person's own shift (`/mf/shifts`); null follows the branch's default shift */
             shiftId?: string | null;
@@ -11519,6 +11790,8 @@ export interface components {
             username?: string;
             role?: string;
             branchIds?: string[];
+            /** @description Samities (clusters) this person is limited to; empty = no limit (every samity of their branches). Each must belong to one of their branches (400 VALIDATION_FAILED otherwise). Taking a branch away drops its samities. All-branch roles (super admin, area manager) carry none (the list is stored and returned empty). */
+            samityIds?: string[];
             employeeCode?: string;
             /** @description The person's own shift (`/mf/shifts`); null follows the branch's default shift */
             shiftId?: string | null;
@@ -11556,6 +11829,15 @@ export interface components {
             /** @enum {string} */
             effect: "allow" | "deny" | "inherit";
             reason: string;
+        };
+        MfOverrideBulk: {
+            reason: string;
+            items: {
+                role?: string;
+                key: string;
+                /** @enum {string} */
+                effect: "allow" | "deny" | "inherit";
+            }[];
         };
         MfBranch: {
             id: string;
@@ -11691,6 +11973,8 @@ export interface components {
             guarantor?: components["schemas"]["MfGuarantor"];
             memberNo?: string;
             note?: string;
+            /** @description Move the member to another samity of the same branch (null = none; refused for a limited caller and when `mf.customers.samityRequired` applies). Copies on the member's loans, collections, promises, visits, pin proposals and notes follow; the audit and history keep the old and new samity (name and code). */
+            samityId?: string | null;
             /** @description Required for name, father name and NID changes */
             reason?: string;
         };
@@ -11807,7 +12091,7 @@ export interface components {
         MfLoanPatch: {
             /** Format: date */
             maturityDate?: string;
-            plan?: components["schemas"]["MfLoanPlan"];
+            plan?: components["schemas"]["MfLoanPlanInput"];
             bookLoanNo?: string;
             note?: string;
             reason: string;
@@ -11857,6 +12141,8 @@ export interface components {
             clientId: string;
             customerId: string;
             user: components["schemas"]["MfUserRef"];
+            customer?: components["schemas"]["MfMemberRef"];
+            branch?: components["schemas"]["MfBranchRef"];
             /** Format: date-time */
             checkInAt: string;
             /** Format: date-time */
@@ -11896,20 +12182,80 @@ export interface components {
             category: string;
             text: string;
         };
+        /** @description Added in 1.73.0: customer, branch, createdAt, chainRootId, followUpId, closedAt, daysLate, shortfallPoisha, cancel and resolve details; status gains `resolved`. */
         MfPromise: {
             id: string;
             clientId: string;
-            customerId: string;
-            loanId: string;
+            customerId?: string;
+            loanId?: string;
+            branchId?: string;
             createdBy?: components["schemas"]["MfUserRef"];
+            customer?: {
+                id?: string;
+                name?: components["schemas"]["MfName"];
+                code?: string;
+            };
+            branch?: {
+                id?: string;
+                code?: string;
+                name?: components["schemas"]["MfName"];
+            };
             /** Format: date */
-            promisedDate: string;
-            promisedAmountPoisha: components["schemas"]["MfMoney"];
-            status: string;
-            paidTowardPoisha: components["schemas"]["MfMoney"];
+            promisedDate?: string;
+            promisedAmountPoisha?: components["schemas"]["MfMoney"];
+            /** @enum {string} */
+            status?: "open" | "kept" | "partially_kept" | "broken" | "resolved" | "cancelled" | "superseded";
+            paidTowardPoisha?: components["schemas"]["MfMoney"];
+            shortfallPoisha?: components["schemas"]["MfMoney"];
+            /** @description Days from the promised date to the day it was kept or resolved, or to today while it is unpaid; 0 for cancelled / superseded. */
+            daysLate?: number;
             followUpOf?: string;
-            attempt: number;
+            /** @description The newest follow-up that is not cancelled; null = nobody followed up. */
+            followUpId?: string | null;
+            chainRootId?: string;
+            attempt?: number;
             note?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            closedAt?: string | null;
+            cancelReason?: string;
+            /** @description Cancel: customer_asked, wrong_amount, wrong_date, member_unreachable, entered_by_mistake, other. Resolve: paid_outside_app, rescheduled, member_unreachable, waived, other. */
+            reasonCode?: string;
+            cancelledBy?: components["schemas"]["MfUserRef"];
+            resolveNote?: string;
+            resolvedBy?: components["schemas"]["MfUserRef"];
+            /** Format: date-time */
+            resolvedAt?: string | null;
+            /** @description The status the office resolved it from: open, broken or partially_kept. */
+            resolvedFrom?: string | null;
+        };
+        MfPromiseDetail: components["schemas"]["MfPromise"] & {
+            /** @description Every promise of the chain, original first (attempt, then time). */
+            chain?: components["schemas"]["MfPromise"][];
+        };
+        MfPromiseSummary: {
+            /** @description Per status (every status present, 0 when none) for the filters except status. */
+            counts?: {
+                [key: string]: number;
+            };
+            total?: number;
+            openToday?: number;
+            dueThisWeek?: number;
+            noFollowUp?: number;
+            keptRatePct?: number | null;
+            judgedPromisedPoisha?: components["schemas"]["MfMoney"];
+            judgedCollectedPoisha?: components["schemas"]["MfMoney"];
+        };
+        MfPromiseResolve: {
+            note: string;
+            /** @enum {string} */
+            reasonCode?: "paid_outside_app" | "rescheduled" | "member_unreachable" | "waived" | "other";
+        };
+        MfPromiseCancel: {
+            reason?: string;
+            /** @enum {string} */
+            reasonCode?: "customer_asked" | "wrong_amount" | "wrong_date" | "member_unreachable" | "entered_by_mistake" | "other";
         };
         MfPromiseCreate: {
             clientId: string;
@@ -11922,9 +12268,18 @@ export interface components {
             followUpOf?: string;
             geo?: components["schemas"]["MfGeoFix"];
         };
+        /** @description Added in 1.73.0: the member by name and code, for office lists. */
+        MfMemberRef: {
+            id?: string;
+            name?: components["schemas"]["MfName"];
+            code?: string;
+            village?: string;
+        };
         MfPinProposal: {
             id: string;
             customerId: string;
+            customer?: components["schemas"]["MfMemberRef"];
+            branch?: components["schemas"]["MfBranchRef"];
             /** @enum {string} */
             status: "pending" | "approved" | "rejected" | "superseded";
             /** @enum {string} */
@@ -12024,6 +12379,22 @@ export interface components {
             /** @enum {string} */
             status: "pending" | "approved" | "rejected" | "cancelled";
             reason?: string;
+            /** @description Added in 1.73.0: calendar days asked, both ends included. */
+            days?: number;
+            user?: components["schemas"]["MfUserRef"];
+            branch?: {
+                id?: string;
+                code?: string;
+            };
+            /** @description Added in 1.73.0: days of approved leave of this person in the current Dhaka year. */
+            approvedDaysThisYear?: number;
+            /** @description Added in 1.73.0: yearly allowance from setting mf.leave.annualDays; absent when none is set. */
+            annualDays?: number | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            decisionReason?: string;
         };
         MfLeaveCreate: {
             /** Format: date */
@@ -12101,7 +12472,7 @@ export interface components {
         /** @enum {string} */
         MfSyncMutationEntity: "collection" | "visit" | "visit_checkout" | "note" | "promise" | "promise_cancel" | "pin_proposal" | "customer_phone" | "contact_attempt" | "attendance_event" | "attendance_selfie" | "media_link" | "notice_ack" | "leave_request" | "place" | "place_edit";
         /** @enum {string} */
-        MfSyncItemEntity: "customer" | "loan" | "collection" | "visit" | "note" | "promise" | "pin_proposal" | "attendance_day" | "leave_request" | "notice" | "notification" | "branch" | "staff" | "shift" | "holiday" | "place";
+        MfSyncItemEntity: "customer" | "loan" | "collection" | "visit" | "note" | "promise" | "pin_proposal" | "attendance_day" | "leave_request" | "notice" | "notification" | "branch" | "samity" | "staff" | "shift" | "holiday" | "place";
         MfSyncItem: {
             entity: components["schemas"]["MfSyncItemEntity"];
             id: string;
@@ -12229,13 +12600,53 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             acked?: boolean;
+            /**
+             * @description Default normal. Also in the sync `notice` payload.
+             * @enum {string}
+             */
+            priority?: "normal" | "important" | "urgent";
+            /**
+             * Format: date-time
+             * @description Optional. After it the notice is no longer delivered to phones (sync); the office list keeps it.
+             */
+            expiresAt?: string;
+            /** @description Office list and create response only. Set when the notice was sent to specific people. */
+            userIds?: string[];
+            /** @description Office list and create response only. */
+            audience?: {
+                /** @enum {string} */
+                kind?: "all" | "branch" | "role" | "users";
+                branchIds?: string[];
+                roles?: string[];
+                userIds?: string[];
+            };
+            /** @description Office list and create response only. */
+            expired?: boolean;
+            /** @description Office list and create response only. */
+            createdBy?: {
+                id: string;
+                name?: components["schemas"]["MfName"] | null;
+            };
+            /** @description Office list and create response only. */
+            recipientCount?: number;
+            /** @description Office list and create response only. Recipients who read (acknowledged) it. */
+            ackCount?: number;
         };
         MfNoticeCreate: {
             title: components["schemas"]["MfName"];
             body: components["schemas"]["MfName"];
             branchIds?: string[];
             roles?: string[];
+            /** @description Specific people. Must be active users in the caller's scope, else 400 VALIDATION_FAILED. Cannot be combined with branchIds or roles. */
+            userIds?: string[];
             requireAck?: boolean;
+            /** @enum {string} */
+            priority?: "normal" | "important" | "urgent";
+            /**
+             * Format: date-time
+             * @description A future time, else 400 VALIDATION_FAILED.
+             */
+            expiresAt?: string;
         };
         MfInboxItem: {
             id: string;
@@ -12281,6 +12692,16 @@ export interface components {
             };
             pinsWaiting?: number;
             conflicts?: number;
+            collectionRate?: {
+                [key: string]: unknown;
+            };
+            payStates?: {
+                [key: string]: number;
+            };
+            pending?: {
+                [key: string]: number;
+            };
+            trackingIssues?: number;
             topStaff?: {
                 [key: string]: unknown;
             }[];
@@ -20141,6 +20562,112 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    mfRbacOverridesBranchList: {
+        parameters: {
+            query?: {
+                branchId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            branchId: string;
+                            role?: string | null;
+                            key: string;
+                            /** @enum {string} */
+                            effect: "allow" | "deny";
+                            reason?: string;
+                            updatedBy?: {
+                                id?: string;
+                                name?: components["schemas"]["MfName"] | null;
+                            } | null;
+                            /** Format: date-time */
+                            updatedAt?: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfRbacOverrideBranchBulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfOverrideBulk"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        applied: number;
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    mfRbacOverrideUserBulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfOverrideBulk"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        applied: number;
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
     mfRbacOverrideBranch: {
         parameters: {
             query?: never;
@@ -20330,6 +20857,124 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    mfSamities: {
+        parameters: {
+            query?: {
+                branchId?: components["parameters"]["BranchId"];
+                active?: boolean;
+                /** @description Matches the code or the name (Bangla or English) */
+                q?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MfSamity"][];
+                        nextCursor?: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfSamityCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfSamityCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfSamity"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    mfSamityGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfSamity"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    mfSamityPatch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfSamityPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfSamity"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
         };
     };
     mfSettings: {
@@ -20692,6 +21337,8 @@ export interface operations {
                 branchId?: components["parameters"]["BranchId"];
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
+                /** @description Samity id(s), comma separated; `none` = members without a samity. `q` also matches the samity code. */
+                samityId?: string;
                 status?: string;
                 /** @description Added in 1.14.0 (FR-CUS-012). Pin colours, combined with OR; other parameters narrow with AND */
                 payState?: components["parameters"]["PayStateFilter"];
@@ -21559,6 +22206,8 @@ export interface operations {
                 flag?: string;
                 customerId?: string;
                 loanId?: string;
+                /** @description Case-insensitive text; matches the customer's name or member code, or the receipt number. Totals follow it. */
+                q?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -21778,6 +22427,46 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    mfVisitsSummary: {
+        parameters: {
+            query?: {
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0; a value after `to` is 400 */
+                from?: components["parameters"]["FromDate"];
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0 */
+                to?: components["parameters"]["ToDate"];
+                branchId?: components["parameters"]["BranchId"];
+                userId?: string;
+                flag?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        total?: number;
+                        byOutcome?: {
+                            [key: string]: number;
+                        };
+                        staff?: number;
+                        members?: number;
+                        flagged?: number;
+                        farFromPin?: number;
+                        noLocation?: number;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
     mfVisits: {
         parameters: {
             query?: {
@@ -21787,8 +22476,11 @@ export interface operations {
                 to?: components["parameters"]["ToDate"];
                 branchId?: components["parameters"]["BranchId"];
                 userId?: string;
+                /** @description One outcome or several separated by commas (several added in 1.73.0). */
                 outcome?: string;
                 customerId?: string;
+                /** @description Added in 1.73.0: only visits with this flag (far_from_pin, no_location, mock_location, ...). */
+                flag?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -21994,7 +22686,11 @@ export interface operations {
                 branchId?: components["parameters"]["BranchId"];
                 userId?: string;
                 customerId?: string;
+                /** @description Broken or partly kept promises nobody followed up (alias noFollowUp, added 1.73.0; combine with status to narrow). */
                 withoutFollowUp?: boolean;
+                noFollowUp?: boolean;
+                /** @description Added 1.73.0: member name, code, phone or loan number. */
+                q?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -22046,6 +22742,62 @@ export interface operations {
             403: components["responses"]["Problem"];
         };
     };
+    mfPromisesSummary: {
+        parameters: {
+            query?: {
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0; a value after `to` is 400 */
+                from?: components["parameters"]["FromDate"];
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0 */
+                to?: components["parameters"]["ToDate"];
+                branchId?: components["parameters"]["BranchId"];
+                userId?: string;
+                customerId?: string;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfPromiseSummary"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfPromiseGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfPromiseDetail"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
     mfPromiseCancel: {
         parameters: {
             query?: never;
@@ -22057,7 +22809,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MfReason"];
+                "application/json": components["schemas"]["MfPromiseCancel"];
             };
         };
         responses: {
@@ -22075,11 +22827,43 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    mfPromiseResolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfPromiseResolve"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfPromise"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
     mfPinProposals: {
         parameters: {
             query?: {
                 status?: string;
                 branchId?: components["parameters"]["BranchId"];
+                /** @description Added in 1.73.0: who proposed. */
+                userId?: string;
             };
             header?: never;
             path?: never;
@@ -22095,6 +22879,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["MfPinProposal"][];
+                        /** @description Added in 1.73.0: proposals per status (pending, approved, rejected, superseded) for the other filters, for the status chips. */
+                        counts?: {
+                            [key: string]: number;
+                        };
                     };
                 };
             };
@@ -22398,6 +23186,15 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["MfAttendanceDay"][];
+                        /** @description Person-day counts of the whole range including staff who have not started (omitted from items). onBreak is a subset of present/late. */
+                        summary?: {
+                            present?: number;
+                            late?: number;
+                            absent?: number;
+                            leave?: number;
+                            notStarted?: number;
+                            onBreak?: number;
+                        };
                     };
                 };
             };
@@ -22463,7 +23260,15 @@ export interface operations {
     };
     mfLeaveRequests: {
         parameters: {
-            query?: never;
+            query?: {
+                status?: string;
+                userId?: string;
+                branchId?: components["parameters"]["BranchId"];
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0; a value after `to` is 400 */
+                from?: components["parameters"]["FromDate"];
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0 */
+                to?: components["parameters"]["ToDate"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -22478,6 +23283,9 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["MfLeaveRequest"][];
+                        counts?: {
+                            [key: string]: number;
+                        };
                     };
                 };
             };
@@ -23298,7 +24106,15 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
-                            [key: string]: unknown;
+                            userId: string;
+                            name?: components["schemas"]["MfName"] | null;
+                            role: string;
+                            employeeCode?: string;
+                            /** Format: date-time */
+                            readAt: string | null;
+                            acked?: boolean;
+                            /** Format: date-time */
+                            ackedAt?: string;
                         }[];
                     };
                 };
@@ -23446,6 +24262,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MfReportRows"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    mfReportPortfolioTrend: {
+        parameters: {
+            query?: {
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0; a value after `to` is 400 */
+                from?: components["parameters"]["FromDate"];
+                /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0 */
+                to?: components["parameters"]["ToDate"];
+                branchId?: components["parameters"]["BranchId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            date?: string;
+                            outstandingPoisha?: number;
+                            arrearsPoisha?: number;
+                            activeLoans?: number;
+                            membersInArrears?: number;
+                        }[];
+                    };
                 };
             };
             401: components["responses"]["Problem"];

@@ -18,7 +18,8 @@ export function nidView(nid: string | null | undefined, last4: string | null | u
   return { text: '—', masked: true };
 }
 
-export type PromiseLike = { id: string; followUpOf?: string; promisedDate: string; attempt: number };
+/** What the chain grouping reads of a promise; the server may leave the date and attempt out of an old row. */
+export type PromiseLike = { id: string; followUpOf?: string; promisedDate?: string; attempt?: number };
 /** Groups promises into follow-up chains (the first promise, then the ones made after it broke), newest chain first. */
 export function promiseChains<T extends PromiseLike>(items: T[]): T[][] {
   const byId = new Map(items.map((p) => [p.id, p]));
@@ -31,7 +32,7 @@ export function promiseChains<T extends PromiseLike>(items: T[]): T[][] {
     for (let n = childOf.get(p.id); n && chain.length < 50; n = childOf.get(n.id)) chain.push(n);
     chains.push(chain);
   }
-  return chains.sort((a, b) => (b[b.length - 1]!.promisedDate > a[a.length - 1]!.promisedDate ? 1 : -1));
+  return chains.sort((a, b) => ((b[b.length - 1]!.promisedDate ?? '') > (a[a.length - 1]!.promisedDate ?? '') ? 1 : -1));
 }
 
 export const PROMISE_TONE = { open: 'info', kept: 'success', partially_kept: 'warning', broken: 'danger', cancelled: 'neutral', superseded: 'neutral' } as const;
