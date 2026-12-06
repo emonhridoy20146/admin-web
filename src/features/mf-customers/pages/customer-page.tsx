@@ -3,22 +3,33 @@ import Link from 'next/link';
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
+import { ArrowRightLeft, Ban, RotateCcw, SearchX } from 'lucide-react';
 import { MfPage } from '@/features/mf-session';
-import { useMfCan } from '@/shared/auth/mf-session';
-import { PageHeader, DescList, Section } from '@/shared/ui/page';
+import { useMfCan, useMfSession } from '@/shared/auth/mf-session';
+import { isApiError } from '@/shared/api/problem';
+import { useUrlState } from '@/shared/lib/url-state';
+import { PageHeader } from '@/shared/ui/page';
 import { Button } from '@/shared/ui/button';
-import { Badge } from '@/shared/ui/badge';
-import { ErrorBanner, Skeleton } from '@/shared/ui/feedback';
-import { MoneyText } from '@/shared/ui/money';
+import { EmptyState, ErrorBanner, Skeleton } from '@/shared/ui/feedback';
+import { PrintButton } from '@/shared/ui/print';
 import { ReasonDialog } from '@/shared/ui/reason-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/primitives';
-import { formatDate, formatDateTime, pickText } from '@/shared/lib/format';
-import { useMfSession } from '@/shared/auth/mf-session';
+import { pickText } from '@/shared/lib/format';
+import { useUi } from '@/shared/lib/ui-store';
 import { Dialog } from '@/shared/ui/overlay';
 import { Field, Input, Select } from '@/shared/ui/form';
 import { useCustomer, useCustomerMutations, useHistory, useTimeline } from '../api/hooks';
-import { PayBadge } from '../components/pay-badge';
-import { NewLoanDialog } from '../components/new-loan-dialog';
+import { useNameLookups, type MfHistoryRow, type MfTimelineRow } from '../api/detail-hooks';
+import { MemberFigures, MemberStatusRow, QuickActions } from '../components/member-header';
+import { OverviewTab } from '../components/overview-tab';
+import { LoansTab } from '../components/loans-tab';
+import { CollectionsTab } from '../components/collections-tab';
+import { PromisesTab, VisitsNotesTab } from '../components/activity-tab';
+import { PinTab } from '../components/pin-tab';
+import { HistoryTab, TimelineTab } from '../components/timeline-tab';
+import { StatementButton } from '../components/statement';
+
+const TABS = ['overview', 'loans', 'collections', 'visits', 'promises', 'pin', 'timeline', 'history'] as const;
 
 export function CustomerPage() {
   return (
@@ -32,68 +43,66 @@ const CLOSE_CODES = ['entered_by_mistake', 'left_area', 'deceased', 'other'] as 
 
 function Inner() {
   const { t } = useTranslation('mf-customers');
+  const locale = useUi((s) => s.locale);
+  const url = useUrlState();
   const id = useSearchParams().get('id');
   const q = useCustomer(id);
   const tl = useTimeline(id);
   const hist = useHistory(id);
   const m = useCustomerMutations();
   const canEdit = useMfCan('mf.customer.edit');
-  const canLoan = useMfCan('mf.loan.manage');
-  const [loanDlg, setLoanDlg] = useState(false);
+  const canUsers = useMfCan('mf.user.view');
+  const lookups = useNameLookups(locale, canUsers);
   const [dlg, setDlg] = useState<'close' | 'reopen' | 'transfer' | null>(null);
   const c = q.data;
+  const tab = (TABS as readonly string[]).includes(url.get('tab')) ? url.get('tab') : 'overview';
+  if (q.error && isApiError(q.error) && q.error.status === 404) return <EmptyState icon={SearchX} title={t('d.notFound')} className="mt-16" action={<Link href="/mf/customers/" className="text-primary hover:underline">{t('back')}</Link>} />;
   if (q.error) return <ErrorBanner error={q.error} onRetry={() => q.refetch()} />;
-  if (!c) return <Skeleton className="h-64 w-full" />;
+  if (!c) return <div className="space-y-4"><Skeleton className="h-10 w-72" /><Skeleton className="h-20" /><Skeleton className="h-64" /></div>;
+  const alt = locale === 'bn' ? c.name.en : c.name.bn;
+  const closed = c.status === 'closed';
   return (
     <>
       <PageHeader title={pickText(c.name)} crumbs={[{ label: t('title'), href: '/mf/customers/' }, { label: c.code }]}
-        actions={canEdit ? (
-          <div className="flex gap-2">
-            {c.status === 'closed' ? <Button variant="secondary" onClick={() => setDlg('reopen')}>{t('reopen')}</Button> : <Button variant="secondary" onClick={() => setDlg('close')}>{t('close')}</Button>}
+        actions={(
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <StatementButton c={c} />
+            <PrintButton name={`${c.code} ${pickText(c.name)}`} className="[@media(pointer:coarse)]:h-11" />
+            {canEdit ? (
+              closed
+                ? <Button variant="secondary" className="[@media(pointer:coarse)]:h-11 border-success text-success" onClick={() => setDlg('reopen')} data-testid="mf-reopen"><RotateCcw className="size-4" aria-hidden />{t('reopen')}</Button>
+                : <>
+                    <Button variant="secondary" className="[@media(pointer:coarse)]:h-11" onClick={() => setDlg('transfer')}><ArrowRightLeft className="size-4" aria-hidden />{t('transfer')}</Button>
+                    <Button variant="destructive" className="[@media(pointer:coarse)]:h-11" onClick={() => setDlg('close')} data-testid="mf-close"><Ban className="size-4" aria-hidden />{t('close')}</Button>
+                  </>
+            ) : null}
           </div>
-        ) : undefined}>
-        <span className="flex flex-wrap items-center gap-2"><PayBadge state={c.payState} />{c.status === 'closed' ? <Badge tone="neutral">{t('status.closed')}</Badge> : null}<span>{c.branch.code} · {c.code}</span></span>
+        )}>
+        <div className="space-y-2">
+          {alt ? <p className="text-sm text-fg-tertiary" lang={locale === 'bn' ? 'en' : 'bn'}>{alt}</p> : null}
+          <MemberStatusRow c={c} />
+        </div>
       </PageHeader>
-      <Tabs defaultValue="overview">
-        <TabsList>
-          {['overview', 'loans', 'timeline', 'history'].map((x) => <TabsTrigger key={x} value={x}>{t(`tabs.${x}`)}</TabsTrigger>)}
+      <MemberFigures c={c} className="mb-3" />
+      <QuickActions c={c} onTab={(x) => url.set({ tab: x })} />
+      <Tabs value={tab} onValueChange={(v) => url.set({ tab: v === 'overview' ? null : v })}>
+        <TabsList className="mb-4 print:hidden">
+          {TABS.map((x) => <TabsTrigger key={x} value={x}>{t(`tabs.${x}`)}</TabsTrigger>)}
         </TabsList>
-        <TabsContent value="overview">
-          <DescList items={[
-            { label: t('f.father'), value: c.fatherName }, { label: t('f.mother'), value: c.motherName }, { label: t('f.phone'), value: <span className="font-mono">{c.phones.map((p) => p.number).join(', ')}</span> },
-            { label: t('f.address'), value: c.address.line, full: true }, { label: t('f.nid'), value: c.nid ?? (c.nidLast4 ? `•••• ${c.nidLast4}` : '—') },
-            { label: t('f.guarantor'), value: `${c.guarantor.name} · ${c.guarantor.phone}`, full: true }, { label: t('f.guarantorAddress'), value: c.guarantor.address, full: true },
-            { label: t('f.outstanding'), value: <MoneyText poisha={c.totals.outstandingPoisha} /> }, { label: t('f.arrears'), value: <MoneyText poisha={c.totals.arrearsPoisha} /> },
-          ]} />
-          {canEdit ? <div className="mt-3"><Button size="sm" variant="secondary" onClick={() => setDlg('transfer')}>{t('transfer')}</Button></div> : null}
-        </TabsContent>
-        <TabsContent value="loans">
-          <Section>
-            <ul className="divide-y divide-line rounded-md border border-line bg-surface">
-              {c.loans.map((l) => (
-                <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                  <div><Link className="font-mono text-primary hover:underline" href={`/mf/loans/view/?id=${l.id}`}>{l.loanNo}</Link><div className="text-xs text-fg-tertiary">{t('maturity')}: {formatDate(l.maturityDate)}</div></div>
-                  <div className="flex items-center gap-3">{l.maturedUnpaid ? <Badge tone="danger">{t('pay.bad')}</Badge> : null}<Badge>{t(`loanStatus.${l.status}`, { defaultValue: l.status })}</Badge><MoneyText poisha={l.outstandingPoisha} /></div>
-                </li>
-              ))}
-            </ul>
-          </Section>
-          {canLoan && c.status !== 'closed' ? <div className="mt-3"><Button size="sm" variant="secondary" onClick={() => setLoanDlg(true)}>{t('newLoan')}</Button></div> : null}
-          {loanDlg ? <NewLoanDialog customerId={c.id} open onOpenChange={setLoanDlg} /> : null}
-        </TabsContent>
-        <TabsContent value="timeline">
-          <ul className="divide-y divide-line rounded-md border border-line bg-surface">
-            {(tl.data?.items ?? []).map((e) => <li key={`${e.kind}-${e.ref}`} className="flex justify-between gap-2 px-4 py-2 text-sm"><span>{t(`kind.${e.kind}`, { defaultValue: e.kind })} · <span className="text-fg-tertiary">{e.summary}</span></span><span className="text-fg-tertiary">{formatDateTime(e.at)}</span></li>)}
-          </ul>
-        </TabsContent>
-        <TabsContent value="history">
-          <ul className="divide-y divide-line rounded-md border border-line bg-surface">
-            {(hist.data?.items ?? []).map((e) => <li key={e.id} className="flex justify-between gap-2 px-4 py-2 text-sm"><span className="font-mono text-xs">{e.action}</span><span className="text-fg-tertiary">{formatDateTime(e.at)}</span></li>)}
-          </ul>
-        </TabsContent>
+        <TabsContent value="overview"><OverviewTab c={c} /></TabsContent>
+        <TabsContent value="loans"><LoansTab c={c} /></TabsContent>
+        <TabsContent value="collections"><CollectionsTab customerId={c.id} /></TabsContent>
+        <TabsContent value="visits"><VisitsNotesTab customerId={c.id} /></TabsContent>
+        <TabsContent value="promises"><PromisesTab customerId={c.id} /></TabsContent>
+        <TabsContent value="pin"><PinTab c={c} history={(hist.data?.items ?? []) as unknown as MfHistoryRow[]} lookups={lookups} /></TabsContent>
+        <TabsContent value="timeline"><TimelineTab customerId={c.id} timeline={(tl.data?.items ?? []) as unknown as MfTimelineRow[]} loading={tl.isLoading} /></TabsContent>
+        <TabsContent value="history"><HistoryTab rows={(hist.data?.items ?? []) as unknown as MfHistoryRow[]} lookups={lookups} loading={hist.isLoading} /></TabsContent>
       </Tabs>
-      <ReasonDialog open={dlg === 'close'} onOpenChange={(o) => !o && setDlg(null)} title={t('close')} description={`${pickText(c.name)} · ${c.code}`} codes={CLOSE_CODES.map((x) => [x, t(`closeCodes.${x}`)] as [string, string])} destructive confirmLabel={t('close')} onSubmit={(v) => m.close.mutateAsync({ id: c.id, body: { reason: v.reason, code: v.reasonCode as (typeof CLOSE_CODES)[number] } })} />
-      <ReasonDialog open={dlg === 'reopen'} onOpenChange={(o) => !o && setDlg(null)} title={t('reopen')} description={`${pickText(c.name)} · ${c.code}`} confirmLabel={t('reopen')} onSubmit={(v) => m.reopen.mutateAsync({ id: c.id, reason: v.reason })} />
+      <ReasonDialog open={dlg === 'close'} onOpenChange={(o) => !o && setDlg(null)} title={t('close')} description={t('d.closeBody', { name: pickText(c.name), code: c.code })} minLength={5}
+        codes={CLOSE_CODES.map((x) => [x, t(`closeCodes.${x}`)] as [string, string])} destructive confirmLabel={t('close')}
+        typeToConfirm={{ word: c.code, label: t('d.typeCode', { code: c.code }), mismatch: t('d.typeCodeMismatch') }}
+        onSubmit={(v) => m.close.mutateAsync({ id: c.id, body: { reason: v.reason, code: v.reasonCode as (typeof CLOSE_CODES)[number] } })} />
+      <ReasonDialog open={dlg === 'reopen'} onOpenChange={(o) => !o && setDlg(null)} title={t('reopen')} description={`${pickText(c.name)} · ${c.code}`} minLength={5} confirmLabel={t('reopen')} onSubmit={(v) => m.reopen.mutateAsync({ id: c.id, reason: v.reason })} />
       {dlg === 'transfer' ? <TransferDialog customerId={c.id} fromBranchId={c.branch.id} label={`${pickText(c.name)} · ${c.code}`} onClose={() => setDlg(null)} /> : null}
     </>
   );

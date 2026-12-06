@@ -95,7 +95,8 @@ test('leaderboard: month ranking, switch the measure and the period, equal value
   await nav(page, repBn.lb.title, S.staff);
   await expect(page.getByRole('list', { name: repBn.lb.top }).getByRole('listitem')).toHaveCount(3);
   await expect(page.getByRole('columnheader', { name: repBn.lb.metric.collected }).first()).toBeVisible();
-  await expect(page.locator('tbody tr').first().locator('td').first()).toHaveText('১');
+  // rank 1; early in a month the mock's top two can be level, and then the cell also carries the shared-rank label
+  await expect(page.locator('tbody tr').first().locator('td').first()).toHaveText(/^১/);
 
   // promises kept: few distinct values, so people share ranks
   await page.getByRole('group', { name: repBn.lb.by }).getByRole('button', { name: repBn.lb.metric.promises_kept }).click();

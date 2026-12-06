@@ -22,7 +22,7 @@ export function Table({ head, children, empty }: { head: string[]; children: Rea
 export const Td = ({ children, className = '' }: { children?: React.ReactNode; className?: string }) => <td className={`px-3 py-2 align-middle ${className}`}>{children}</td>;
 
 /** Dialog with a submit button that shows the server's problem (requestId included) and stays open on failure. */
-export function FormDialog({ open, onOpenChange, title, description, submitLabel, onSubmit, children, disabled }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; description?: string; submitLabel: string; onSubmit: () => Promise<unknown>; children: React.ReactNode; disabled?: boolean }) {
+export function FormDialog({ open, onOpenChange, title, description, submitLabel, onSubmit, children, disabled, destructive }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; description?: string; submitLabel: string; onSubmit: () => Promise<unknown>; children?: React.ReactNode; disabled?: boolean; destructive?: boolean }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -44,7 +44,7 @@ export function FormDialog({ open, onOpenChange, title, description, submitLabel
       onOpenChange={(o) => { if (!o) setError(null); onOpenChange(o); }}
       title={title}
       description={description}
-      footer={<><Button variant="secondary" onClick={() => onOpenChange(false)}>{t('actions.cancel', { defaultValue: 'Cancel' })}</Button><Button loading={busy} disabled={disabled} onClick={run}>{submitLabel}</Button></>}
+      footer={<><Button variant="secondary" onClick={() => onOpenChange(false)}>{t('actions.cancel', { defaultValue: 'Cancel' })}</Button><Button variant={destructive ? 'destructive' : 'primary'} loading={busy} disabled={disabled} onClick={run}>{submitLabel}</Button></>}
     >
       <div className="space-y-3">
         {error ? <ErrorBanner error={error} /> : null}
@@ -52,4 +52,10 @@ export function FormDialog({ open, onOpenChange, title, description, submitLabel
       </div>
     </Dialog>
   );
+}
+
+/** A small icon in a coloured circle: colour for meaning, always next to words. */
+export function IconDot({ tone, children }: { tone: 'success' | 'warning' | 'danger' | 'neutral' | 'info'; children: React.ReactNode }) {
+  const cls = { success: 'bg-success-bg text-success', warning: 'bg-warning-bg text-warning', danger: 'bg-danger-bg text-danger', info: 'bg-info-bg text-info', neutral: 'bg-surface-hover text-fg-tertiary' }[tone];
+  return <span className={`grid size-9 shrink-0 place-items-center rounded-full ${cls}`} aria-hidden>{children}</span>;
 }

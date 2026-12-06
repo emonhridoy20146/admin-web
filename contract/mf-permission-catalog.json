@@ -610,5 +610,29 @@
       "mf_viewer": false
     },
     "neverFor": []
+  },
+  {
+    "key": "mf.samity.view",
+    "description": "View samities (clusters) of the branches in scope",
+    "defaults": {
+      "mf_super_admin": true,
+      "mf_area_manager": true,
+      "mf_branch_manager": true,
+      "mf_field_staff": true,
+      "mf_viewer": true
+    },
+    "neverFor": []
+  },
+  {
+    "key": "mf.samity.manage",
+    "description": "Create/edit/deactivate samities",
+    "defaults": {
+      "mf_super_admin": true,
+      "mf_area_manager": true,
+      "mf_branch_manager": true,
+      "mf_field_staff": false,
+      "mf_viewer": false
+    },
+    "neverFor": []
   }
 ]

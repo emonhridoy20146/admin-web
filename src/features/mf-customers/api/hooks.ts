@@ -20,6 +20,8 @@ export interface CustomerFilters {
   maturedUnpaid?: boolean;
   noLocation?: boolean;
   assigneeId?: string;
+  /** Samity ids, comma-separated; `none` = members without a samity (contract 1.77.0). */
+  samityId?: string;
   sort?: string;
   offset?: number;
   limit?: number;
