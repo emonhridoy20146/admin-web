@@ -3,6 +3,7 @@
  * and checked without a server. Fictional people, phones and amounts only. Shapes follow field-api `/api/v1/mf/*`.
  */
 import { http, HttpResponse, delay } from 'msw';
+import { checkUserSamities, pruneUserSamities, withSamities } from './mf-samities';
 import { extraLoans, mfListsHandlers } from './mf-lists';
 import { mfAttendanceHandlers } from './mf-attendance';
 import { memberSamityHandlers, recordSamityChange, samityCodeHas, samityFields, samityHistoryOf, samityMatches, samityProblem, setMemberSamity } from './mf-samity-members';
@@ -410,11 +411,13 @@ export const mfHandlers = [
     if (q.get('role')) items = items.filter((u) => u.role === q.get('role'));
     if (q.get('branchId')) items = items.filter((u) => u.branchIds.includes(q.get('branchId')!));
     if (q.get('q')) items = items.filter((u) => `${u.name.bn} ${u.name.en} ${u.phone} ${u.employeeCode}`.toLowerCase().includes(q.get('q')!.toLowerCase()));
-    return HttpResponse.json({ items, nextCursor: null, total: items.length });
+    return HttpResponse.json({ items: items.map(withSamities), nextCursor: null, total: items.length });
   }),
 
   http.post(`${BASE}/users`, async ({ request }) => {
     const b = (await request.json()) as Record<string, unknown>;
+    const bad = checkUserSamities(b.branchIds as string[], b.samityIds);
+    if (bad) return bad;
     const u = { id: `u-new-${USERS.length + 1}`, active: true, linkedFosUserId: null, lastLoginAt: null, shiftId: null, weeklyOffDays: null, ...b } as unknown as (typeof USERS)[number];
     USERS.push(u);
     return HttpResponse.json({ user: u, temporaryPassword: 'Tmp-Pass-123' }, { status: 201 });
@@ -422,8 +425,12 @@ export const mfHandlers = [
   http.patch(`${BASE}/users/:id`, async ({ request, params }) => {
     const u = USERS.find((x) => x.id === params.id);
     if (!u) return problem(404, 'NOT_FOUND', 'User not found');
-    Object.assign(u, (await request.json()) as object);
-    return HttpResponse.json(u);
+    const body = (await request.json()) as { branchIds?: string[]; samityIds?: unknown };
+    const bad = checkUserSamities(body.branchIds ?? u.branchIds, body.samityIds);
+    if (bad) return bad;
+    Object.assign(u, body);
+    pruneUserSamities(u);
+    return HttpResponse.json(withSamities(u));
   }),
   http.post(`${BASE}/users/:id/:action`, ({ params }) => {
     const u = USERS.find((x) => x.id === params.id);
