@@ -10,6 +10,7 @@ import * as db from './db';
 import * as hr from './hr';
 import { mfHandlers } from './mf';
 import { mfDashboardHandlers } from './mf-dashboard';
+import { mfFieldHandlers } from './mf-field';
 import { samityHandlers } from './mf-samities';
 import { mfReportsHandlers } from './mf-reports';
 import { mfAuditHandlers } from './mf-audit';
@@ -496,6 +497,7 @@ function hrPerson(ctx: Ctx, url: URL, id: string | undefined, key: string, fn: (
 
 export const handlers = [
   ...mfDashboardHandlers,
+  ...mfFieldHandlers,
   ...samityHandlers,
   ...mfReportsHandlers,
   ...mfHandlers,
