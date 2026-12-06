@@ -3,6 +3,7 @@ import { mfApi, unwrapMf } from '@/shared/api/mf-client';
 import type { components } from '@/shared/api/schema';
 import { useMfSession } from '@/shared/auth/mf-session';
 import type { Lookups } from '../model/detail';
+import { useSamityNames } from './samity';
 
 type S = components['schemas'];
 export type MfCollectionRow = S['MfCollection'];
@@ -68,10 +69,12 @@ export function useNameLookups(locale: 'bn' | 'en', canUsers: boolean): Lookups 
     staleTime: 300_000,
     queryFn: async () => (await unwrapMf(mfApi.GET('/mf/users', { params: { query: { limit: 100 } as never } }))) as unknown as { items: { id: string; name: { bn?: string; en?: string } }[] },
   });
+  const samityName = useSamityNames();
   const nm = (n: { bn?: string; en?: string } | undefined) => (locale === 'en' ? n?.en || n?.bn : n?.bn || n?.en) || null;
   return {
     branch: (id) => nm(branches.find((b) => b.id === id)?.name),
     user: (id) => nm(users.data?.items.find((u) => u.id === id)?.name),
+    samity: samityName,
   };
 }
 

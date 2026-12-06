@@ -1,7 +1,7 @@
 'use client';
 import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
-import { AlertTriangle, Ban, Building2, CalendarClock, HandCoins, Hash, MapPin, Phone, Receipt, UserCheck } from 'lucide-react';
+import { AlertTriangle, Ban, Building2, CalendarClock, HandCoins, Hash, MapPin, Phone, Receipt, UserCheck, Users } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { formatDate, formatDaySpan, formatNumber, pickText } from '@/shared/lib/format';
 import { useUi } from '@/shared/lib/ui-store';
@@ -9,6 +9,7 @@ import { Badge } from '@/shared/ui/badge';
 import { MoneyText } from '@/shared/ui/money';
 import type { MfCustomer } from '../api/hooks';
 import { pickName } from '../model/detail';
+import { samityLabel, samityOf } from '../api/samity';
 import { PAY_STATE, PayPinBadge, payLookOf } from './pay-pin-badge';
 import { PinIcon } from '@/shared/map/pin-icon';
 
@@ -25,6 +26,7 @@ export function MemberStatusRow({ c }: { c: MfCustomer }) {
       <li className="inline-flex items-center gap-1"><Hash className="size-4 text-fg-tertiary" aria-hidden /><span className="sr-only">{t('d.code')}: </span><span className="font-mono">{c.code}</span></li>
       {c.memberNo ? <li className="inline-flex items-center gap-1"><span className="text-fg-tertiary">{t('d.memberNo')}</span><span className="font-mono">{c.memberNo}</span></li> : null}
       <li className="inline-flex items-center gap-1"><Building2 className="size-4 text-fg-tertiary" aria-hidden /><span className="sr-only">{t('f.branch')}: </span>{c.branch.code} · {pickText(c.branch.name)}</li>
+      <li className="inline-flex items-center gap-1" data-testid="mf-samity-head"><Users className="size-4 text-fg-tertiary" aria-hidden /><span className="text-fg-tertiary">{t('samity.label')}:</span> {samityLabel(samityOf(c)) || t('samity.notGiven')}</li>
       <li className="inline-flex items-center gap-1"><UserCheck className="size-4 text-fg-tertiary" aria-hidden /><span className="text-fg-tertiary">{t('assignee')}:</span> {assignee || t('unassign')}</li>
     </ul>
   );
