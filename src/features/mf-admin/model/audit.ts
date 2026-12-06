@@ -248,7 +248,7 @@ export function entityHref(entity: string | null | undefined, entityId: string |
 
 /** A name for the record: the server's `entityName`, else nothing (an id is never the fallback). */
 export const entityTitle = (r: Pick<MfAuditRow, 'entityName'>): string => {
-  const n = (r.entityName ?? '').trim();
+  const n = String(r.entityName ?? '').trim();
   return n && !isIdLike(n) ? maskText(n) : '';
 };
 

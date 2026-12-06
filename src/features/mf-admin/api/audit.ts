@@ -22,12 +22,16 @@ export const fetchAuditPage = async (f: AuditFilter, cursor: string | undefined,
 
 const isRec = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 /** The real server leaves out what a row does not have (a sign-in has no record kind; `before`/`after` can be absent or not an object): never let that reach the page as a hole. */
+const str = (v: unknown): string => (v == null ? '' : String(v));
 const tidyRow = (r: MfAuditRow): MfAuditRow => ({
   ...r,
   id: String(r.id ?? `${r.at}-${r.action}`),
-  at: r.at ?? '',
-  action: r.action ?? '',
-  entity: r.entity ?? '',
+  at: str(r.at),
+  action: str(r.action),
+  entity: str(r.entity),
+  entityName: r.entityName != null ? str(r.entityName) : undefined,
+  reason: r.reason != null ? str(r.reason) : undefined,
+  ip: r.ip != null ? str(r.ip) : undefined,
   before: isRec(r.before) ? r.before : undefined,
   after: isRec(r.after) ? r.after : undefined,
 });
