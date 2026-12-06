@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { CameraOff, ImageOff, MapPinOff, PencilLine, Route as RouteIcon } from 'lucide-react';
+import { CameraOff, ImageOff, MapPinOff, PencilLine, Route as RouteIcon, TriangleAlert } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { useUi } from '@/shared/lib/ui-store';
 import { formatDate, formatDuration, formatNumber, formatTime, formatWeekday, pickText } from '@/shared/lib/format';
@@ -12,14 +12,14 @@ import { Button } from '@/shared/ui/button';
 import { Skeleton } from '@/shared/ui/feedback';
 import { Dialog, Drawer } from '@/shared/ui/overlay';
 import { useMfSelfieUrl } from '../api/hooks';
-import { dayFlags, eventFlags, firstIn, lastOut, punches, statusOf, workedMin, type Person, type RawDay, type RawEvent } from '../model/attendance';
+import { dayFlags, eventFlags, isAbsentAlready, firstIn, lastOut, punches, statusOf, workedMin, type Person, type RawDay, type RawEvent } from '../model/attendance';
 import { FlagBadge, OverrideBadge, StatusPill } from './status';
 
 const TOKEN: Record<string, string> = { work_in: '--success-fg', break_start: '--info-fg', break_end: '--info-fg', work_out: '--danger-fg' };
 
 /** Everything about one person's day: times, breaks, late minutes, flags, each punch with its photo, and where the punches were made. */
-export function DayDrawer({ person, date, day, today, canEdit, canRoute, onEdit, onClose }: {
-  person: Person | null; date: string; day?: RawDay; today: string; canEdit: boolean; canRoute: boolean; onEdit: () => void; onClose: () => void;
+export function DayDrawer({ person, date, day, today, canEdit, canRoute, onEdit, onAbsent, onClose }: {
+  person: Person | null; date: string; day?: RawDay; today: string; canEdit: boolean; canRoute: boolean; onEdit: () => void; onAbsent: () => void; onClose: () => void;
 }) {
   const { t } = useTranslation('mf-attendance');
   const locale = useUi((s) => s.locale);
@@ -46,6 +46,9 @@ export function DayDrawer({ person, date, day, today, canEdit, canRoute, onEdit,
             <StatusPill status={status} />
             {day?.override ? <OverrideBadge reason={day.override.reason} /> : null}
             {flags.map((f) => <FlagBadge key={f} flag={f} />)}
+            {canEdit && !isAbsentAlready(day) ? (
+              <Button size="sm" variant="secondary" className="ms-auto border-danger/40 text-danger hover:bg-danger-bg hover:text-danger [@media(pointer:coarse)]:h-11" onClick={onAbsent} data-testid="att-drawer-absent"><TriangleAlert className="size-4" aria-hidden />{t('markAbsent')}</Button>
+            ) : null}
           </div>
         ) : undefined}
         footer={person && (canEdit || canRoute) ? (

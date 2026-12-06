@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countDay, csvCell, dayFlags, filterCount, liveOf, matchesFilter, matchesQuery, monthDates, monthTotals, rowOf, shiftMonth, sortRows, statusOf, toCsv, workedMin, type Person, type RawDay } from '../model/attendance';
+import { absentNeedsWarning, countDay, csvCell, defaultPunchTime, dhakaHm, isAbsentAlready, isFutureDhaka, shiftBounds, dayFlags, filterCount, liveOf, matchesFilter, matchesQuery, monthDates, monthTotals, rowOf, shiftMonth, sortRows, statusOf, toCsv, workedMin, type Person, type RawDay } from '../model/attendance';
 
 const ev = (type: string, at: string, flags: string[] = []) => ({ id: `${type}-${at}`, type, at, flags });
 const P = (id: string, name: string): Person => ({ id, name, code: `FS-${id}`, branchId: 'b1', branchName: 'Galachipa' });
@@ -77,5 +77,39 @@ describe('csv', () => {
     const s = toCsv([['a', 'b'], [1, 2]]);
     expect(s.startsWith('﻿')).toBe(true);
     expect(s).toContain('a,b\r\n1,2\r\n');
+  });
+});
+
+describe('fix-attendance dialog rules', () => {
+  const at = (iso: string) => new Date(iso);
+  it('reads Dhaka wall-clock time', () => {
+    expect(dhakaHm(at('2026-12-01T17:59:00Z'))).toBe('23:59');
+    expect(dhakaHm(at('2026-12-01T18:03:00Z'))).toBe('00:03');
+  });
+  it('suggests a time that is never in the future on today', () => {
+    expect(defaultPunchTime('work_in', '2026-12-02', '2026-12-02', at('2026-12-02T01:00:00Z'))).toBe('07:00'); // 07:00 Dhaka, before 09:00
+    expect(defaultPunchTime('work_in', '2026-12-02', '2026-12-02', at('2026-12-02T05:00:00Z'))).toBe('09:00'); // 11:00 Dhaka
+    expect(defaultPunchTime('work_out', '2026-12-02', '2026-12-02', at('2026-12-01T18:03:00Z'))).toBe('00:03'); // just after midnight
+    expect(defaultPunchTime('work_out', '2026-12-01', '2026-12-02', at('2026-12-01T18:03:00Z'))).toBe('17:00'); // a past day keeps the usual time
+  });
+  it('uses the shift start and end when known', () => {
+    expect(defaultPunchTime('work_in', '2026-12-01', '2026-12-02', at('2026-12-02T05:00:00Z'), '08:30–16:30')).toBe('08:30');
+    expect(defaultPunchTime('work_out', '2026-12-01', '2026-12-02', at('2026-12-02T05:00:00Z'), '08:30–16:30')).toBe('16:30');
+    expect(defaultPunchTime('break_start', '2026-12-01', '2026-12-02', at('2026-12-02T05:00:00Z'), 'x')).toBe('13:00');
+    expect(shiftBounds('09:00 - 17:00')).toEqual({ start: '09:00', end: '17:00' });
+    expect(shiftBounds(undefined)).toBeNull();
+  });
+  it('finds a future time on today only', () => {
+    const now = at('2026-12-02T05:00:00Z'); // 11:00 Dhaka
+    expect(isFutureDhaka('2026-12-02', '11:01', now)).toBe(true);
+    expect(isFutureDhaka('2026-12-02', '11:00', now)).toBe(false);
+    expect(isFutureDhaka('2026-12-01', '23:59', now)).toBe(false);
+  });
+  it('warns about marking today absent before the shift is done', () => {
+    expect(absentNeedsWarning('2026-12-02', '2026-12-02', undefined)).toBe(true);
+    expect(absentNeedsWarning('2026-12-02', '2026-12-02', day('present', { events: [ev('work_in', 'a'), ev('work_out', 'b')] }))).toBe(false);
+    expect(absentNeedsWarning('2026-12-01', '2026-12-02', undefined)).toBe(false);
+    expect(isAbsentAlready(day('absent'))).toBe(true);
+    expect(isAbsentAlready(undefined)).toBe(false);
   });
 });
