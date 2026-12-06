@@ -2,9 +2,11 @@
  * Mock data for the Ashar Alo dashboard (`/mf/dashboard`): a ledger of counted collections for the last 62 days (several
  * branches, staff and methods), ageing and promises, attendance, leave, inbox and tracking. Fictional only.
  * Roles for e2e: `localStorage['fos-mock-mf-role']` = `sa` (default, all branches, all keys), `bm` (one branch) or `viewer` (all
- * branches, no attendance, location or pin keys). Handlers here come before the ones in `mf.ts` so they win.
+ * branches, no attendance, location or pin keys). These handlers answer only while the dashboard (`/mf/dashboard/`) is the open page, and
+ * the login ones only when a role is chosen; everywhere else they step aside so the other pages keep their own mocks.
  */
 import { http, HttpResponse } from 'msw';
+import type { HttpResponseResolver } from 'msw';
 import { BRANCHES, COLLECTIONS, CUSTOMERS, ME, USERS } from './mf';
 
 const BASE = '/api/v1/mf';
@@ -85,13 +87,22 @@ const INBOX = [
 const sumOf = (rows: Entry[]) => rows.reduce((a, r) => a + r.amount, 0);
 const nameOfUser = (id: string) => USERS.find((u) => u.id === id)?.name ?? null;
 
-export const mfDashboardHandlers = [
-  http.post(`${BASE}/auth/exchange`, () => auth()),
-  http.post(`${BASE}/auth/refresh`, () => auth()),
-  http.post(`${BASE}/auth/login`, () => auth()),
-  http.get(`${BASE}/auth/me`, () => HttpResponse.json(meFor())),
+/** True while the dashboard is the open page (the handlers run in the page, so `location` is its address). */
+const onDashboard = () => { try { return /^\/mf(\/dashboard)?\/?$/.test(globalThis.location?.pathname ?? ''); } catch { return false; } };
+/** True when an e2e chose a role; without it the shared login mock answers. */
+const roleChosen = () => { try { return globalThis.localStorage?.getItem('fos-mock-mf-role') != null; } catch { return false; } };
+const onlyOn = (when: () => boolean, fn: HttpResponseResolver): HttpResponseResolver => (info) => (when() ? fn(info) : undefined);
+const dget = (path: string, fn: HttpResponseResolver) => http.get(path, onlyOn(onDashboard, fn));
+const aget = (path: string, fn: HttpResponseResolver) => http.get(path, onlyOn(roleChosen, fn));
+const apost = (path: string, fn: HttpResponseResolver) => http.post(path, onlyOn(roleChosen, fn));
 
-  http.get(`${BASE}/dashboard/overview`, ({ request }) => {
+export const mfDashboardHandlers = [
+  apost(`${BASE}/auth/exchange`, () => auth()),
+  apost(`${BASE}/auth/refresh`, () => auth()),
+  apost(`${BASE}/auth/login`, () => auth()),
+  aget(`${BASE}/auth/me`, () => HttpResponse.json(meFor())),
+
+  dget(`${BASE}/dashboard/overview`, ({ request }) => {
     const s = scope(new URL(request.url));
     const rows = LEDGER.filter((e) => e.date === TODAY && inBranch(s, e.branchId));
     return HttpResponse.json({
@@ -104,7 +115,7 @@ export const mfDashboardHandlers = [
     });
   }),
 
-  http.get(`${BASE}/reports/portfolio`, ({ request }) => {
+  dget(`${BASE}/reports/portfolio`, ({ request }) => {
     const s = scope(new URL(request.url));
     const by = BRANCHES.filter((b) => inBranch(s, b.id)).map((b) => { const l = activeLoans(b.id); return { branchId: b.id, name: b.name, loans: l.length, outstandingPoisha: l.reduce((a, c) => a + c.outstanding, 0), principalPoisha: l.reduce((a, c) => a + c.loanTotal, 0) }; });
     const l = activeLoans(s);
@@ -112,7 +123,7 @@ export const mfDashboardHandlers = [
     return HttpResponse.json(body);
   }),
 
-  http.get(`${BASE}/reports/collections`, ({ request }) => {
+  dget(`${BASE}/reports/collections`, ({ request }) => {
     const u = new URL(request.url);
     const s = scope(u);
     const from = u.searchParams.get('from') ?? TODAY;
@@ -125,7 +136,7 @@ export const mfDashboardHandlers = [
     return HttpResponse.json({ from, to, groupBy, totals: { count: rows.length, totalPoisha: sumOf(rows) }, items, rows: items });
   }),
 
-  http.get(`${BASE}/reports/promises`, ({ request }) => {
+  dget(`${BASE}/reports/promises`, ({ request }) => {
     const u = new URL(request.url);
     const s = scope(u);
     const month = u.searchParams.get('month') ?? TODAY.slice(0, 7);
@@ -134,7 +145,7 @@ export const mfDashboardHandlers = [
     for (const p of rows) { const v = by.get(p.status) ?? { count: 0, promisedPoisha: 0, paidPoisha: 0 }; v.count += 1; v.promisedPoisha += p.promised; v.paidPoisha += p.paid; by.set(p.status, v); }
     return HttpResponse.json({ month, rows: [...by.entries()].map(([status, v]) => ({ status, ...v })), totals: { count: rows.length, promisedPoisha: rows.reduce((a, p) => a + p.promised, 0), paidPoisha: rows.reduce((a, p) => a + p.paid, 0) } });
   }),
-  http.get(`${BASE}/promises`, ({ request }) => {
+  dget(`${BASE}/promises`, ({ request }) => {
     const u = new URL(request.url);
     const s = scope(u);
     const st = u.searchParams.get('status');
@@ -144,15 +155,15 @@ export const mfDashboardHandlers = [
     return HttpResponse.json({ items: rows.map((p) => ({ id: p.id, status: p.status, promisedDate: p.promisedDate, promisedAmountPoisha: p.promised, paidTowardPoisha: p.paid })), nextCursor: null });
   }),
 
-  http.get(`${BASE}/attendance/days`, ({ request }) => {
+  dget(`${BASE}/attendance/days`, ({ request }) => {
     const s = scope(new URL(request.url));
     const date = new URL(request.url).searchParams.get('date') ?? TODAY;
     const items = FIELD.map((u, i) => ({ u, st: ATT[i % ATT.length]! })).filter(({ u }) => inBranch(s, u.branchIds[0]!)).map(({ u, st }) => ({ userId: u.id, date, status: st, late: st === 'late', lateMin: st === 'late' ? 14 : 0, breaks: [], breakMin: 0, overBreakMin: 0, events: [] }));
     return HttpResponse.json({ items });
   }),
-  http.get(`${BASE}/leave-requests`, ({ request }) => HttpResponse.json({ items: LEAVES.filter((l) => inBranch(scope(new URL(request.url)), l.branchId)) })),
-  http.get(`${BASE}/inbox`, ({ request }) => HttpResponse.json({ items: INBOX.filter((i) => inBranch(scope(new URL(request.url)), i.branchId)), nextCursor: null })),
-  http.get(`${BASE}/tracking/status`, ({ request }) => {
+  dget(`${BASE}/leave-requests`, ({ request }) => HttpResponse.json({ items: LEAVES.filter((l) => inBranch(scope(new URL(request.url)), l.branchId)) })),
+  dget(`${BASE}/inbox`, ({ request }) => HttpResponse.json({ items: INBOX.filter((i) => inBranch(scope(new URL(request.url)), i.branchId)), nextCursor: null })),
+  dget(`${BASE}/tracking/status`, ({ request }) => {
     const s = scope(new URL(request.url));
     const items = FIELD.slice(0, 6).filter((u) => inBranch(s, u.branchIds[0]!)).map((u, i) => ({ userId: u.id, branchId: u.branchIds[0], name: u.name, employeeCode: u.employeeCode, lastPointAt: new Date(Date.now() - 120_000).toISOString(), state: i === 4 ? 'gps_off' : 'ok', issues: i === 4 ? ['gps_off', 'tracking_lost'] : i === 3 ? ['tracking_lost'] : [] }));
     return HttpResponse.json({ at: new Date().toISOString(), items });
