@@ -94,6 +94,8 @@
   --color-sidebar-line: var(--sidebar-line);
   --color-sidebar-active-bg: var(--sidebar-active-bg);
   --color-sidebar-active-fg: var(--sidebar-active-fg);
+  --color-sidebar-mf-bg: var(--sidebar-mf-bg);
+  --color-sidebar-mf-line: var(--sidebar-mf-line);
   --color-st-overdue: var(--st-overdue-fg);
   --color-st-overdue-bg: var(--st-overdue-bg);
   --color-st-due-today: var(--st-due-today-fg);
@@ -472,3 +474,41 @@ tr.fos-tag > td:first-child:last-child {
   }
 }
 
+
+/* Ashar Alo report sheet (FR-MF-206): the paper version of a Microfinance report. Its own named pages so no other print is
+   touched: A4 (landscape when the table is wide), a page number bottom right on every page,
+   the shell's Howlader masthead left out. The sheet cancels the 0.82 zoom above so its type is the size it says. */
+@page mf-report {
+  size: A4 portrait;
+  margin: 12mm 10mm 16mm;
+  @bottom-right {
+    content: counter(page) ' / ' counter(pages);
+    font: 9pt sans-serif;
+    color: #5b6472;
+  }
+}
+@page mf-report-wide {
+  size: A4 landscape;
+  margin: 10mm 10mm 14mm;
+  @bottom-right {
+    content: counter(page) ' / ' counter(pages);
+    font: 9pt sans-serif;
+    color: #5b6472;
+  }
+}
+@media print {
+  .mf-report-sheet {
+    page: mf-report;
+    zoom: 1.2195;
+  }
+  .mf-report-sheet[data-wide='true'] {
+    page: mf-report-wide;
+  }
+  body:has(.mf-report-sheet) [data-testid='print-masthead'] {
+    display: none !important;
+  }
+  .mf-report-sheet .mf-report-sign,
+  .mf-report-sheet [data-testid='rep-print-summary'] {
+    break-inside: avoid;
+  }
+}

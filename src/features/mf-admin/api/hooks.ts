@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { mfApi, unwrapMf } from '@/shared/api/mf-client';
 import type { components } from '@/shared/api/schema';
+import type { SamityRef } from '@/features/mf-samities';
 
 type S = components['schemas'];
 export type MfBranch = S['MfBranch'];
-export type MfUser = S['MfUser'];
+/** `samityIds` / `samities` come with the samity change of field-api (not in the pinned openapi.yaml yet): empty = every samity of the user's branches. */
+export type MfUser = S['MfUser'] & { samityIds?: string[]; samities?: SamityRef[] };
 export type MfDevice = S['MfDevice'];
 export type MfHoliday = S['MfHoliday'];
 export type MfShift = S['MfShift'];
@@ -47,12 +49,33 @@ export function useUserMutations() {
 export const usePermissionCatalog = () => useQuery({ queryKey: [K, 'perm-catalog'], queryFn: () => unwrapMf(mfApi.GET('/mf/rbac/permissions')) });
 export const useEffective = (userId: string | null) =>
   useQuery({ queryKey: [K, 'effective', userId], enabled: !!userId, queryFn: () => unwrapMf(mfApi.GET('/mf/rbac/users/{id}/effective', { params: { path: { id: userId! } } })) });
-export function useSetOverride() {
+export interface OverrideChange { key: string; effect: 'allow' | 'deny' | 'inherit' }
+/**
+ * The server takes one key per call (`PUT /mf/rbac/overrides/{user|branch}/{id}`, reason min 3). Sent one after the other so
+ * the audit log reads in order; on the first failure it stops and says how many were saved (a retry re-sends only the rest,
+ * because saved ones no longer differ from the server).
+ */
+export class PartialSaveError extends Error {
+  constructor(public done: number, public total: number, public override cause: unknown) {
+    super('PARTIAL_SAVE');
+  }
+}
+export function useSetOverrides() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ scope, id, body }: { scope: 'user' | 'branch'; id: string; body: S['MfOverride'] }) =>
-      unwrapMf(scope === 'user' ? mfApi.PUT('/mf/rbac/overrides/user/{id}', { params: { path: { id } }, body }) : mfApi.PUT('/mf/rbac/overrides/branch/{id}', { params: { path: { id } }, body })),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: [K, 'effective'] }),
+    mutationFn: async ({ scope, id, role, changes, reason }: { scope: 'user' | 'branch'; id: string; role?: string; changes: OverrideChange[]; reason: string }) => {
+      let done = 0;
+      try {
+        for (const c of changes) {
+          const body: S['MfOverride'] = { key: c.key, effect: c.effect, reason, ...(role ? { role } : {}) };
+          await unwrapMf(scope === 'user' ? mfApi.PUT('/mf/rbac/overrides/user/{id}', { params: { path: { id } }, body }) : mfApi.PUT('/mf/rbac/overrides/branch/{id}', { params: { path: { id } }, body }));
+          done++;
+        }
+      } catch (e) {
+        throw done > 0 ? new PartialSaveError(done, changes.length, e) : e;
+      }
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: [K, 'effective'] }),
   });
 }
 
@@ -90,7 +113,7 @@ export function useCalendarMutations() {
   };
 }
 
-// ---- flags, audit, system
+// ---- flags, system (the audit feed is in ./audit.ts)
 export const useFlags = () => useQuery({ queryKey: [K, 'flags'], queryFn: () => unwrapMf(mfApi.GET('/mf/feature-flags')) });
 export function useSetFlag() {
   const qc = useQueryClient();
@@ -99,6 +122,4 @@ export function useSetFlag() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: [K, 'flags'] }),
   });
 }
-export const useAudit = (q: { action?: string; entity?: string; from?: string; to?: string; cursor?: string }) =>
-  useQuery({ queryKey: [K, 'audit', q], queryFn: () => unwrapMf(mfApi.GET('/mf/audit', { params: { query: { ...q, limit: 50 } } })) });
 export const useSystemHealth = () => useQuery({ queryKey: [K, 'system'], queryFn: () => unwrapMf(mfApi.GET('/mf/system/health')), refetchInterval: 30_000 });

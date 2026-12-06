@@ -38,6 +38,7 @@ import { requestsManifest } from '@/features/requests';
 import { hrManifest } from '@/features/hr';
 import { mfSessionManifest } from '@/features/mf-session';
 import { mfAdminManifest } from '@/features/mf-admin';
+import { mfSamitiesManifest } from '@/features/mf-samities';
 import { mfCustomersManifest } from '@/features/mf-customers';
 import { mfPlacesManifest } from '@/features/mf-places';
 import { mfLoansManifest } from '@/features/mf-loans';
@@ -46,7 +47,7 @@ import { mfFieldManifest } from '@/features/mf-field';
 import { mfAttendanceManifest } from '@/features/mf-attendance';
 import { mfReportsManifest } from '@/features/mf-reports';
 
-export const features: FeatureManifest[] = [authManifest, shellManifest, dashboardManifest, inboxManifest, requestsManifest, activityManifest, noticesManifest, customersManifest, prospectsManifest, tagsManifest, collectionsManifest, cashManifest, promisesManifest, visitsManifest, coworkManifest, tasksManifest, placesManifest, assignmentsManifest, locationManifest, handoversManifest, staffManifest, targetsManifest, hrManifest, attendanceManifest, reportsManifest, adminUsersManifest, adminDevicesManifest, adminRbacManifest, adminSettingsManifest, adminFlagsManifest, systemManifest, auditManifest, mfSessionManifest, mfCustomersManifest, mfPlacesManifest, mfLoansManifest, mfCollectionsManifest, mfFieldManifest, mfAttendanceManifest, mfReportsManifest, mfAdminManifest];
+export const features: FeatureManifest[] = [authManifest, shellManifest, dashboardManifest, inboxManifest, requestsManifest, activityManifest, noticesManifest, customersManifest, prospectsManifest, tagsManifest, collectionsManifest, cashManifest, promisesManifest, visitsManifest, coworkManifest, tasksManifest, placesManifest, assignmentsManifest, locationManifest, handoversManifest, staffManifest, targetsManifest, hrManifest, attendanceManifest, reportsManifest, adminUsersManifest, adminDevicesManifest, adminRbacManifest, adminSettingsManifest, adminFlagsManifest, systemManifest, auditManifest, mfSessionManifest, mfCustomersManifest, mfPlacesManifest, mfLoansManifest, mfCollectionsManifest, mfFieldManifest, mfAttendanceManifest, mfReportsManifest, mfAdminManifest, mfSamitiesManifest];
 
 registerFeatures(features);
 
