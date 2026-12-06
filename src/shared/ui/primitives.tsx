@@ -106,7 +106,7 @@ export function FilterChip({ selected, onClick, children, count }: { selected: b
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors duration-[var(--dur-fast)] [@media(pointer:coarse)]:h-11',
+        'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors duration-[var(--dur-fast)] max-sm:h-11 [@media(pointer:coarse)]:h-11',
         selected ? 'border-primary/30 bg-primary-subtle text-primary-subtle-fg' : 'border-line bg-surface text-fg-secondary hover:border-line-strong hover:text-fg',
       )}
     >
@@ -145,7 +145,7 @@ export function Segmented<V extends string>({ value, options, onChange, label, c
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cn('inline-flex h-8 items-center gap-1.5 rounded-sm px-3 text-sm font-medium whitespace-nowrap [@media(pointer:coarse)]:h-10', value === o.value ? 'bg-primary-subtle text-primary-subtle-fg print:h-auto print:bg-transparent print:px-0 print:text-fg' : 'text-fg-secondary hover:text-fg print:hidden')}
+          className={cn('inline-flex h-8 items-center gap-1.5 rounded-sm px-3 text-sm font-medium whitespace-nowrap max-sm:h-11 [@media(pointer:coarse)]:h-10 max-sm:[@media(pointer:coarse)]:h-11', value === o.value ? 'bg-primary-subtle text-primary-subtle-fg print:h-auto print:bg-transparent print:px-0 print:text-fg' : 'text-fg-secondary hover:text-fg print:hidden')}
         >
           {o.label}
           {o.count != null && o.count > 0 && <span className="tabular rounded-full bg-surface-subtle px-1.5 text-xs text-fg-secondary">{formatNumber(o.count)}</span>}

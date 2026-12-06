@@ -15,6 +15,7 @@ import { samityHandlers } from './mf-samities';
 import { mfReportsHandlers } from './mf-reports';
 import { mfAuditHandlers } from './mf-audit';
 import { mfAdminSmallHandlers } from './mf-admin-small';
+import { mfInboxHandlers } from './mf-inbox';
 
 type S = components['schemas'];
 const BASE = '/api/v1';
@@ -496,6 +497,7 @@ function hrPerson(ctx: Ctx, url: URL, id: string | undefined, key: string, fn: (
 }
 
 export const handlers = [
+  ...mfInboxHandlers,
   ...mfDashboardHandlers,
   ...mfFieldHandlers,
   ...samityHandlers,

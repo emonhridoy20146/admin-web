@@ -1,6 +1,14 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance inbox is readable at a glance (FR-MF-208)
+- `/mf/inbox`: a summary strip (open, urgent, warning, info; each opens that filter), status tabs, severity chips and type chips with counts, and a branch filter for users with several branches. All filters live in the link (`status`, `severity`, `type`, `branchId`).
+- Each item is a card: severity badge (colour, icon and word), a Bangla/English sentence for what happened (known types; an unknown type shows the server's title if readable, else a polite line, never a raw key), relative time with the exact time on hover, the branch, and buttons: a link to the page that fixes it (Microfinance pages only), snooze one day and resolve. Resolve asks first.
+- Inline error with retry (never stacked on an empty state), loading skeleton, empty states that say what to do. Cards at 390 px with 44 px targets, no sideways scroll.
+- No contract change (`GET /mf/inbox`, resolve, snooze). Limits: the contract has no member or staff name on an item (the server title carries it when it has one), no reason on resolve (so a confirm, not a reason box), and the only permission is `mf.inbox.view` (no separate manage key).
+- Shared UI: `StatStrip` gains warning and notice tones; filter chips and segmented buttons are 44 px tall on phones.
+- Mock API: `src/test/mocks/mf-inbox.ts` (answers only on the inbox page). Tests: `e2e/journeys/mf-inbox.spec.ts`, `inbox-model.test.ts`; the page is in the accessibility check.
+
 
 ### Changed — API types regenerated from field-api 1.77.0 (Microfinance)
 - `contract/openapi.yaml` and `src/shared/api/schema.d.ts` are the server's current contract (1.77.0, was 1.72.0): samities, optional member fields, dashboard numbers, promise lifecycle, notices, collections and rbac additions.

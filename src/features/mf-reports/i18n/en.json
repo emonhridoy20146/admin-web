@@ -290,11 +290,23 @@
   },
   "inbox": {
     "title": "Inbox",
-    "subtitle": "Things that need attention",
+    "subtitle": "What needs attention, urgent first",
     "status": "Status",
+    "branch": "Branch",
+    "allBranches": "All branches",
     "snooze": "Snooze 1 day",
     "resolve": "Resolve",
-    "empty": "Nothing needs attention.",
+    "summary": "Inbox summary",
+    "sumOpen": "Open",
+    "sumCritical": "Urgent",
+    "sumWarning": "Warning",
+    "sumInfo": "Info",
+    "more": "Show more",
+    "loadedNote": "Counted from what is loaded so far",
+    "typeFilter": "Type",
+    "severityFilter": "Severity",
+    "all": "All",
+    "clear": "Clear filters",
     "s": {
       "open": "Open",
       "snoozed": "Snoozed",
@@ -303,7 +315,50 @@
     "sev": {
       "info": "Info",
       "warning": "Warning",
-      "critical": "Critical"
+      "critical": "Urgent"
+    },
+    "group": {
+      "collection": "Collections",
+      "promise": "Promises",
+      "pin": "Pins",
+      "tracking": "Tracking",
+      "leave": "Leave",
+      "device": "Phones",
+      "other": "Other"
+    },
+    "types": {
+      "collection_conflict": "A collection is stuck in a conflict",
+      "promise_broken": "A promise was broken",
+      "pin_pending": "A new pin is waiting for approval",
+      "tracking_gps_off": "GPS is off for a staff member on duty",
+      "tracking_lost": "A staff member's location is not arriving",
+      "leave_pending": "A leave request is waiting for a decision",
+      "device_pending": "A new phone is waiting for approval"
+    },
+    "act": {
+      "collection": "See the conflict",
+      "promise": "See the promise",
+      "pin": "See the pin",
+      "tracking": "See tracking",
+      "leave": "See the request",
+      "device": "See the phone",
+      "other": "Open"
+    },
+    "unknownTitle": "Something new needs your attention",
+    "snoozedToast": "Snoozed for 1 day",
+    "resolvedToast": "Marked as resolved",
+    "resolveTitle": "Mark as resolved?",
+    "resolveBody": "It moves from Open to Resolved. This does not fix the underlying problem; do the work on the linked page first.",
+    "cancel": "Cancel",
+    "empty": {
+      "openTitle": "All clear",
+      "openBody": "Nothing needs attention right now. New items (collection conflicts, broken promises, GPS off) show up here.",
+      "snoozedTitle": "Nothing is snoozed",
+      "snoozedBody": "When you press \"Snooze 1 day\" the item waits here and comes back to Open the next day.",
+      "resolvedTitle": "Nothing resolved yet",
+      "resolvedBody": "Items you resolve are kept here.",
+      "filteredTitle": "Nothing matches these filters",
+      "filteredBody": "Pick another type or severity, or clear the filters."
     }
   },
   "rep": {

@@ -6,14 +6,14 @@ export interface Stat {
   label: string;
   value: React.ReactNode;
   /** semantic colour of the value; always paired with `icon` or words, never colour alone */
-  tone?: 'default' | 'danger' | 'info';
+  tone?: 'default' | 'danger' | 'warning' | 'info' | 'notice';
   icon?: React.ReactNode;
   hint?: React.ReactNode;
   onClick?: () => void;
   active?: boolean;
 }
 
-const TONE = { default: 'text-fg', danger: 'text-st-overdue', info: 'text-st-promised' } as const;
+const TONE = { default: 'text-fg', danger: 'text-st-overdue', warning: 'text-warning', notice: 'text-info', info: 'text-st-promised' } as const;
 
 /** One card with a few totals side by side (Howlader collections summary look). A stat with `onClick` filters the list. */
 export function StatStrip({ stats, loading, label }: { stats: Stat[]; loading?: boolean; label: string }) {
