@@ -163,26 +163,44 @@ const timelineOf = (c: Cust) => [
 ];
 
 let collectionSeq = 0;
-export const COLLECTIONS = Array.from({ length: 140 }, (_, i) => {
-  const c = CUSTOMERS[(i * 7) % CUSTOMERS.length]!;
-  const u = STAFF[i % 8]!;
-  const day = addDays(today, -Math.floor(i / 12));
-  const amt = pick([500, 1000, 1500, 2000, 3000]) * 100;
-  const conflict = i % 31 === 5;
+// Collections: several collectors (uneven, so the staff view has a ranking), methods, statuses and flags. A private
+// generator keeps the shared seed stream (and so the other mock data) unchanged. Like the contract, a row has the
+// member's id only; the page looks the member up.
+let cseed = 7;
+const crnd = () => ((cseed = (cseed * 1103515245 + 12345) % 2147483648) / 2147483648);
+const cint = (a: number, b: number) => a + Math.floor(crnd() * (b - a + 1));
+const COLLECTOR_POOL = [0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 4, 5, 6, 7];
+const METHOD_POOL = ['cash', 'cash', 'cash', 'cash', 'bkash', 'bkash', 'nagad', 'rocket', 'bank_transfer'];
+const FLAG_SETS: string[][] = [[], [], [], [], [], [], [], ['no_location'], ['same_day_repeat'], ['far_from_pin'], ['late_sync'], ['large_amount'], ['mock_location', 'far_from_pin']];
+let c6Base = 0;
+export const COLLECTIONS = Array.from({ length: 320 }, (_, i) => {
+  // the member-detail page (c-6) expects exactly two of these plus its own nine rows, so later hits move to the next member
+  let ci = (i * 7) % CUSTOMERS.length;
+  if (ci === 5 && ++c6Base > 2) ci = 6;
+  const c = CUSTOMERS[ci]!;
+  const u = STAFF[COLLECTOR_POOL[cint(0, COLLECTOR_POOL.length - 1)]!]!;
+  const day = addDays(today, -Math.floor(i / 26));
+  const amt = [500, 1000, 1500, 2000, 3000, 5000][cint(0, 5)]! * 100;
+  const roll = i % 37;
+  const status = roll === 5 ? 'conflict' : roll === 9 ? 'voided' : roll === 13 ? 'resolved_applied' : roll === 21 ? 'resolved_refunded' : roll === 29 ? 'resolved_voided' : roll % 4 === 0 ? 'verified' : 'received';
+  const counted = status === 'received' || status === 'verified' || status === 'resolved_applied';
+  const flags = FLAG_SETS[cint(0, FLAG_SETS.length - 1)]!;
   collectionSeq += 1;
+  const rec = `${day}T0${cint(3, 9)}:${String(cint(0, 59)).padStart(2, '0')}:00.000Z`;
   return {
-    id: `col-${i + 1}`, clientId: `cl-${i + 1}`, customerId: c.id, customer: { id: c.id, name: c.name, code: c.code }, loanId: `l-${c.id}`, branchId: c.branch.id, collector: userRef(u), amountPoisha: amt, method: pick(['cash', 'cash', 'cash', 'bkash', 'nagad']),
-    receiptNo: `${c.branch.code}-${day.replaceAll('-', '')}-${String(collectionSeq).padStart(4, '0')}`, recordedAt: `${day}T0${int(4, 9)}:${String(int(0, 59)).padStart(2, '0')}:00.000Z`, deviceTime: `${day}T05:00:00.000Z`, receivedAt: `${day}T05:10:00.000Z`, businessDate: day,
-    status: conflict ? 'conflict' : i % 41 === 9 ? 'void' : 'received', counted: !conflict, conflictCode: conflict ? 'LOAN_CLOSED' : undefined, flags: i % 17 === 3 ? ['no_location'] : [], outstandingAfterPoisha: Math.max(0, c.outstanding - amt),
-    geo: i % 17 === 3 ? undefined : { lat: c.point.lat, lng: c.point.lng, accuracyM: 12, mock: false, at: `${day}T05:00:00.000Z` },
-  };
-});
+    id: `col-${i + 1}`, clientId: `cl-${i + 1}`, customerId: c.id, customer: { id: c.id, name: c.name, code: c.code }, loanId: `l-${c.id}`, branchId: c.branch.id, collector: { ...userRef(u), employeeCode: u.employeeCode }, amountPoisha: amt, method: METHOD_POOL[cint(0, METHOD_POOL.length - 1)]!,
+    receiptNo: `${c.branch.code}-${day.replaceAll('-', '')}-${String(collectionSeq).padStart(4, '0')}`, recordedAt: rec, deviceTime: rec, receivedAt: `${day}T10:10:00.000Z`, businessDate: day,
+    status, counted, conflictCode: status === 'conflict' ? 'LOAN_CLOSED' : undefined, flags: status === 'conflict' ? [] : flags, outstandingAfterPoisha: Math.max(0, c.outstanding - amt),
+    geo: flags.includes('no_location') ? undefined : { lat: c.point.lat, lng: c.point.lng, accuracyM: 12, mock: false, at: rec },
+    ...(status === 'voided' ? { void: { by: userRef(OFFICE[2]!), at: `${day}T11:00:00.000Z`, reason: 'ভুল গ্রাহকের নামে' } } : {}),
+  } as Record<string, unknown> & { id: string; customerId: string; branchId: string; collector: ReturnType<typeof userRef> & { employeeCode: string }; amountPoisha: number; method: string; status: string; counted: boolean; flags: string[]; businessDate: string; recordedAt: string; receiptNo: string };
+}).sort((a, b) => (a.recordedAt < b.recordedAt ? 1 : -1));
 
 for (let k = 0; k < 9; k++) {
   const c = CUSTOMERS[5]!;
   const day = addDays(today, -2 - k * 7);
   collectionSeq += 1;
-  COLLECTIONS.push({ ...COLLECTIONS[k]!, id: `col-c6-${k}`, clientId: `clc6-${k}`, customerId: c.id, customer: { id: c.id, name: c.name, code: c.code }, loanId: `l-${c.id}`, branchId: c.branch.id, amountPoisha: (k === 4 ? 0 : [1000, 2000, 1500][k % 3]!) * 100 || 100000, receiptNo: `${c.branch.code}-${day.replaceAll('-', '')}-9${String(k).padStart(3, '0')}`, recordedAt: `${day}T05:30:00.000Z`, businessDate: day, status: k === 4 ? 'voided' : k === 6 ? 'verified' : 'received', counted: k !== 4, flags: k === 2 ? ['late_sync'] : [], conflictCode: undefined });
+  COLLECTIONS.push({ ...COLLECTIONS[k]!, id: `col-c6-${k}`, clientId: `clc6-${k}`, customerId: c.id, customer: { id: c.id, name: c.name, code: c.code }, loanId: `l-${c.id}`, branchId: c.branch.id, amountPoisha: (k === 4 ? 0 : [1000, 2000, 1500][k % 3]!) * 100 || 100000, receiptNo: `${c.branch.code}-${day.replaceAll('-', '')}-9${String(k).padStart(3, '0')}`, recordedAt: `${day}T05:30:00.000Z`, businessDate: day, status: k === 4 ? 'voided' : k === 6 ? 'verified' : 'received', counted: k !== 4, flags: k === 2 ? ['late_sync'] : [], conflictCode: undefined, ...(k === 4 ? { void: { by: userRef(OFFICE[2]!), at: `${day}T11:00:00.000Z`, reason: 'ভুল গ্রাহকের নামে' } } : {}) });
 }
 
 /** Staff on duty for the live board: different ages, one on a break, one with a mock GPS, one lost. */
@@ -572,17 +590,52 @@ export const mfHandlers = [
     return f ? HttpResponse.json({ ...f.loan, adjustments: [], collections: COLLECTIONS.filter((x) => x.customerId === f.c.id).slice(0, 50) }) : problem(404, 'NOT_FOUND', 'Loan not found');
   }),
 
+  http.get(`${BASE}/collections/conflicts`, ({ request }) => {
+    const { slice, nextCursor } = page(COLLECTIONS.filter((c) => c.status === 'conflict'), new URL(request.url).searchParams);
+    return HttpResponse.json({ items: slice, nextCursor });
+  }),
   http.get(`${BASE}/collections`, async ({ request }) => {
     await delay(120);
     const q = new URL(request.url).searchParams;
-    let rows = COLLECTIONS.slice();
-    if (q.get('status')) rows = rows.filter((c) => c.status === q.get('status'));
-    if (q.get('customerId')) rows = rows.filter((c) => c.customerId === q.get('customerId'));
-    if (q.get('from')) rows = rows.filter((c) => c.businessDate >= q.get('from')!);
-    if (q.get('to')) rows = rows.filter((c) => c.businessDate <= q.get('to')!);
-    if (q.get('branchId')) rows = rows.filter((c) => c.branchId === q.get('branchId'));
+    const rows = COLLECTIONS.filter((c) => (['status', 'method', 'branchId', 'customerId'] as const).every((k) => !q.get(k) || c[k] === q.get(k))
+      && (!q.get('collectorId') || c.collector.id === q.get('collectorId')) && (!q.get('flag') || c.flags.includes(q.get('flag')!))
+      && (!q.get('from') || c.businessDate >= q.get('from')!) && (!q.get('to') || c.businessDate <= q.get('to')!));
     const { slice, nextCursor } = page(rows, q);
-    return HttpResponse.json({ items: slice, nextCursor, total: rows.length, totals: { count: rows.length, totalPoisha: rows.filter((c) => c.counted).reduce((s, c) => s + c.amountPoisha, 0) } });
+    const byMethod: Record<string, number> = {}, byCollector: Record<string, number> = {};
+    for (const c of rows.filter((x) => x.counted)) { byMethod[c.method] = (byMethod[c.method] ?? 0) + c.amountPoisha; byCollector[c.collector.id] = (byCollector[c.collector.id] ?? 0) + c.amountPoisha; }
+    return HttpResponse.json({ items: slice, nextCursor, totals: { countedPoisha: Object.values(byMethod).reduce((a, b) => a + b, 0), byMethod, byCollector } });
+  }),
+  http.get(`${BASE}/collections/:id`, ({ params }) => {
+    const c = COLLECTIONS.find((x) => x.id === params.id);
+    return c ? HttpResponse.json(c) : problem(404, 'NOT_FOUND', 'Collection not found');
+  }),
+  http.post(`${BASE}/collections/:id/void`, async ({ request, params }) => {
+    const c = COLLECTIONS.find((x) => x.id === params.id);
+    if (!c) return problem(404, 'NOT_FOUND', 'Collection not found');
+    const b = (await request.json()) as { reason: string };
+    Object.assign(c, { status: 'voided', counted: false, void: { by: userRef(OFFICE[0]!), at: new Date().toISOString(), reason: b.reason } });
+    return HttpResponse.json(c);
+  }),
+  http.post(`${BASE}/collections/:id/resolve`, async ({ request, params }) => {
+    const c = COLLECTIONS.find((x) => x.id === params.id);
+    if (!c) return problem(404, 'NOT_FOUND', 'Collection not found');
+    const b = (await request.json()) as { action: string; note: string };
+    const to = ({ apply_anyway: 'resolved_applied', apply_to_loan: 'resolved_applied', refund: 'resolved_refunded', void: 'resolved_voided' } as Record<string, string>)[b.action]!;
+    Object.assign(c, { status: to, counted: to === 'resolved_applied', conflictCode: undefined, resolution: { action: b.action, by: userRef(OFFICE[0]!), at: new Date().toISOString(), note: b.note } });
+    return HttpResponse.json(c);
+  }),
+  http.get(`${BASE}/reports/collections`, ({ request }) => {
+    const q = new URL(request.url).searchParams;
+    const g = q.get('groupBy') ?? 'day';
+    const rows = COLLECTIONS.filter((c) => c.counted && (!q.get('from') || c.businessDate >= q.get('from')!) && (!q.get('to') || c.businessDate <= q.get('to')!) && (!q.get('branchId') || c.branchId === q.get('branchId')));
+    const m = new Map<string, { key: string; name?: unknown; count: number; totalPoisha: number }>();
+    for (const c of rows) {
+      const k = g === 'staff' ? c.collector.id : g === 'method' ? c.method : c.businessDate;
+      const v = m.get(k) ?? { key: k, ...(g === 'staff' ? { name: c.collector.name } : {}), count: 0, totalPoisha: 0 };
+      v.count += 1; v.totalPoisha += c.amountPoisha; m.set(k, v);
+    }
+    const items = [...m.values()];
+    return HttpResponse.json({ from: q.get('from'), to: q.get('to'), groupBy: g, totals: { count: rows.length, totalPoisha: rows.reduce((s, c) => s + c.amountPoisha, 0) }, items, rows: items });
   }),
 
   http.get(`${BASE}/reports/overview`, () => {
