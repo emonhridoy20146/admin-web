@@ -1,6 +1,14 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Microfinance inbox is readable at a glance (FR-MF-208)
+- `/mf/inbox`: a summary strip (open, urgent, warning, info; each opens that filter), status tabs, severity chips and type chips with counts, and a branch filter for users with several branches. All filters live in the link (`status`, `severity`, `type`, `branchId`).
+- Each item is a card: severity badge (colour, icon and word), a Bangla/English sentence for what happened (known types; an unknown type shows the server's title if readable, else a polite line, never a raw key), relative time with the exact time on hover, the branch, and buttons: a link to the page that fixes it (Microfinance pages only), snooze one day and resolve. Resolve asks first.
+- Inline error with retry (never stacked on an empty state), loading skeleton, empty states that say what to do. Cards at 390 px with 44 px targets, no sideways scroll.
+- No contract change (`GET /mf/inbox`, resolve, snooze). Limits: the contract has no member or staff name on an item (the server title carries it when it has one), no reason on resolve (so a confirm, not a reason box), and the only permission is `mf.inbox.view` (no separate manage key).
+- Shared UI: `StatStrip` gains warning and notice tones; filter chips and segmented buttons are 44 px tall on phones.
+- Mock API: `src/test/mocks/mf-inbox.ts` (answers only on the inbox page). Tests: `e2e/journeys/mf-inbox.spec.ts`, `inbox-model.test.ts`; the page is in the accessibility check.
+
 ### Changed — Microfinance collections page is enterprise grade, with a "By staff" view (FR-MF-073..080)
 - Owner question: which staff collected how much? `/mf/collections` now answers it. New "By staff" view: every collector with receipts, total collected, share of the total (bar), cash vs other, first and last receipt time and average per receipt; a staff row opens the list filtered to that person (`collectorId` in the link); a by-day breakdown for the period (a day opens that day). The staff total is checked against the list total (green "matches" mark).
 - KPI strip (counted total, receipts, average, voided, by method with the method bars), filters kept in the link (shared date range with presets, branch, collector, method, status, flag, search), a sortable table with the server cursor pager (cards on a phone), a receipt drawer (customer, loan, collector, times, flags, conflict/resolution/void blocks, void and resolve actions as before) and CSV export of the current filter (staff summary in the staff view).

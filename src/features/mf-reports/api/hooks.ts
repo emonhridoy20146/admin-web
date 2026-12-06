@@ -37,21 +37,6 @@ export function useCreateNotice() {
   });
 }
 
-export interface InboxItem { id: string; type: string; severity: string; status: string; title?: string; link?: string; createdAt: string }
-export const useInbox = (status: string) =>
-  useQuery({ queryKey: [K, 'inbox', status], queryFn: async () => (await unwrapMf(mfApi.GET('/mf/inbox', { params: { query: { status } as never } }))) as unknown as { items: InboxItem[] } });
-
-export function useInboxAction() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, action, until }: { id: string; action: 'resolve' | 'snooze'; until?: string }) =>
-      action === 'resolve'
-        ? unwrapMf(mfApi.POST('/mf/inbox/{id}/resolve', { params: { path: { id }, header: { 'Idempotency-Key': newIdempotencyKey() } } as never }))
-        : unwrapMf(mfApi.POST('/mf/inbox/{id}/snooze', { params: { path: { id }, header: { 'Idempotency-Key': newIdempotencyKey() } } as never, body: { until: until! } as never })),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: [K, 'inbox'] }); },
-  });
-}
-
 export interface RecipientRow { userId: string; name?: { bn?: string; en?: string } | null; employeeCode?: string; acked: boolean; ackedAt?: string }
 export const useRecipients = (id: string | null) =>
   useQuery({ queryKey: [K, 'recipients', id], enabled: !!id, queryFn: async () => (await unwrapMf(mfApi.GET('/mf/notices/{id}/recipients', { params: { path: { id: id! } } }))) as unknown as { items: RecipientRow[] } });
