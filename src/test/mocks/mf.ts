@@ -63,6 +63,11 @@ export const CUSTOMERS: Cust[] = Array.from({ length: 72 }, (_, i) => {
   };
 });
 
+/** Typed in the new-customer form these trigger: the NID is taken (409), a member whose English name is the fail name gets one 500 per idempotency key. */
+export const MOCK_TAKEN_NID = '1111111111';
+export const MOCK_FAIL_NAME = 'Server Fail';
+const CREATED = new Map<string, Record<string, unknown>>();
+const FAILED = new Set<string>();
 const listItem = (c: Cust) => ({
   id: c.id, code: c.code, memberNo: c.memberNo, branch: c.branch, name: c.name, fatherName: c.fatherName, phone: c.phone, nidLast4: c.nidLast4,
   location: c.hasPin ? { status: 'ok', point: c.point } : { status: 'missing' }, status: c.status, payState: c.payState,
@@ -448,6 +453,35 @@ export const mfHandlers = [
     const out: Record<string, unknown> = { items: slice.map(listItem), nextCursor };
     if (q.get('includeTotal')) { out.total = rows.length; out.totals = { customers: rows.length, outstandingPoisha: rows.reduce((s, c) => s + c.outstanding, 0), arrearsPoisha: rows.reduce((s, c) => s + c.arrears, 0) }; }
     return HttpResponse.json(out);
+  }),
+  // add a member (FR-MF-040/041): duplicate check by NID / mobile, create with an idempotency key, one scripted server failure
+  http.post(`${BASE}/customers/duplicates-check`, async ({ request }) => {
+    await delay(150);
+    const b = (await request.json()) as { nid?: string; phone?: string; guarantorPhone?: string };
+    const last10 = (x?: string) => (x ?? '').replace(/\D/g, '').slice(-10);
+    const hit = (x?: string) => (last10(x).length === 10 ? CUSTOMERS.filter((c) => last10(c.phone) === last10(x)).slice(0, 2) : []);
+    const phones = [...hit(b.phone), ...hit(b.guarantorPhone)];
+    return HttpResponse.json({ nidTaken: (b.nid ?? '') === MOCK_TAKEN_NID, phoneMatches: phones.map(listItem) });
+  }),
+  http.post(`${BASE}/customers`, async ({ request }) => {
+    await delay(500);
+    const key = request.headers.get('idempotency-key') ?? '';
+    const b = (await request.json()) as { branchId: string; name: { bn: string; en?: string }; fatherName?: string; motherName?: string; phone: string; nid?: string; guarantor?: { name?: string; phone?: string; address?: string; relation?: string }; loan: { openingReceivablePoisha: number; takenOn: string; maturityDate: string; bookLoanNo?: string; plan?: { instalmentAmountPoisha: number; frequency: string; firstDueDate?: string } } };
+    (globalThis as { __mfLastCreate?: unknown }).__mfLastCreate = b; // lets e2e check what the form sent (the service worker hides the body from Playwright)
+    if (CREATED.has(key)) return HttpResponse.json(CREATED.get(key), { status: 200 }); // replay: the same member, never a second one
+    if (b.name.en === MOCK_FAIL_NAME && !FAILED.has(key)) {
+      FAILED.add(key);
+      return HttpResponse.json({ code: 'INTERNAL', status: 500, title: 'Server error', requestId: 'req-mock-5xx-0001' }, { status: 500 });
+    }
+    if (b.nid === MOCK_TAKEN_NID) return problem(409, 'NID_DUPLICATE', 'NID already in use');
+    const br = BRANCHES.find((x) => x.id === b.branchId);
+    if (!br) return problem(422, 'VALIDATION_FAILED', 'Unknown branch');
+    const n = CUSTOMERS.length + 1;
+    const c: Cust = { ...CUSTOMERS[0]!, id: `c-${n}`, code: `${br.code}-${String(100000 + n).slice(1)}`, memberNo: `M-${2000 + n}`, branch: ref(br), name: { bn: b.name.bn, en: b.name.en ?? '' }, fatherName: b.fatherName ?? '', motherName: b.motherName ?? '', phone: b.phone, nidLast4: (b.nid ?? '0000').slice(-4), hasPin: false, status: 'active', payState: 'onTrack', outstanding: b.loan.openingReceivablePoisha, arrears: 0, daysOverdue: 0, loanTotal: b.loan.openingReceivablePoisha, createdAt: new Date().toISOString() };
+    CUSTOMERS.unshift(c);
+    const out = { ...customerDetail(c), loans: [{ ...loanOf(c), loanNo: `LN-${c.code}`, openingReceivablePoisha: b.loan.openingReceivablePoisha, takenOn: b.loan.takenOn, maturityDate: b.loan.maturityDate, ...(b.loan.bookLoanNo ? { bookLoanNo: b.loan.bookLoanNo } : {}), plan: b.loan.plan }], warnings: [] };
+    CREATED.set(key, out);
+    return HttpResponse.json(out, { status: 201 });
   }),
   http.get(`${BASE}/customers/:id/timeline`, ({ params }) => { const c = CUSTOMERS.find((x) => x.id === params.id); return c ? HttpResponse.json({ items: timelineOf(c), nextCursor: null }) : problem(404, 'NOT_FOUND', 'Customer not found'); }),
   http.get(`${BASE}/customers/:id/history`, ({ params }) => { const c = CUSTOMERS.find((x) => x.id === params.id); return c ? HttpResponse.json({ items: historyOf(c) }) : problem(404, 'NOT_FOUND', 'Customer not found'); }),
