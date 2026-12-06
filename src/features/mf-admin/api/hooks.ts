@@ -111,7 +111,7 @@ export function useCalendarMutations() {
   };
 }
 
-// ---- flags, audit, system
+// ---- flags, system (the audit feed is in ./audit.ts)
 export const useFlags = () => useQuery({ queryKey: [K, 'flags'], queryFn: () => unwrapMf(mfApi.GET('/mf/feature-flags')) });
 export function useSetFlag() {
   const qc = useQueryClient();
@@ -120,6 +120,4 @@ export function useSetFlag() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: [K, 'flags'] }),
   });
 }
-export const useAudit = (q: { action?: string; entity?: string; from?: string; to?: string; cursor?: string }) =>
-  useQuery({ queryKey: [K, 'audit', q], queryFn: () => unwrapMf(mfApi.GET('/mf/audit', { params: { query: { ...q, limit: 50 } } })) });
 export const useSystemHealth = () => useQuery({ queryKey: [K, 'system'], queryFn: () => unwrapMf(mfApi.GET('/mf/system/health')), refetchInterval: 30_000 });

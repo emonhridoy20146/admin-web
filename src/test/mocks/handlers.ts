@@ -9,6 +9,8 @@ import type { components } from '@/shared/api/schema';
 import * as db from './db';
 import * as hr from './hr';
 import { mfHandlers } from './mf';
+import { mfReportsHandlers } from './mf-reports';
+import { mfAuditHandlers } from './mf-audit';
 import { mfAdminSmallHandlers } from './mf-admin-small';
 
 type S = components['schemas'];
@@ -491,7 +493,9 @@ function hrPerson(ctx: Ctx, url: URL, id: string | undefined, key: string, fn: (
 }
 
 export const handlers = [
+  ...mfReportsHandlers,
   ...mfHandlers,
+  ...mfAuditHandlers,
   ...mfAdminSmallHandlers,
   http.post(`${BASE}/auth/login`, async ({ request }) => {
     await lag();
