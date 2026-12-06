@@ -46,6 +46,36 @@ export const addDay = (d: string, n: number): string => new Date(Date.parse(`${d
 /** Business date + wall-clock HH:mm in Dhaka (UTC+6, no DST) to an ISO instant. */
 export const dhakaIso = (date: string, hhmm: string): string => new Date(`${date}T${hhmm}:00+06:00`).toISOString();
 
+/** Wall-clock HH:mm in Dhaka (UTC+6, no DST) of an instant. */
+export const dhakaHm = (now: Date = new Date()): string => new Date(now.getTime() + 6 * 3600_000).toISOString().slice(11, 16);
+
+/** True when `hhmm` on business date `date` (Dhaka) is later than `now`. */
+export const isFutureDhaka = (date: string, hhmm: string, now: Date = new Date()): boolean => Date.parse(dhakaIso(date, hhmm)) > now.getTime();
+
+const PUNCH_FALLBACK: Record<PunchType, string> = { work_in: '09:00', break_start: '13:00', break_end: '14:00', work_out: '17:00' };
+
+/** Start and end of a shift written "09:00–17:00" (the person's `shiftTime`), or null when it is not in that shape. */
+export function shiftBounds(shiftTime: string | undefined): { start: string; end: string } | null {
+  const m = /^(\d{2}:\d{2})\D+(\d{2}:\d{2})$/.exec(shiftTime?.trim() ?? '');
+  return m ? { start: m[1]!, end: m[2]! } : null;
+}
+
+/**
+ * The time a missed punch is suggested at: the shift's start (work in) or end (work out), else a usual time, and on today's
+ * date never later than now, so the suggestion is never in the future (also just after Dhaka midnight).
+ */
+export function defaultPunchTime(type: PunchType, date: string, today: string, now: Date = new Date(), shiftTime?: string): string {
+  const b = shiftBounds(shiftTime);
+  const usual = type === 'work_in' && b ? b.start : type === 'work_out' && b ? b.end : PUNCH_FALLBACK[type];
+  return date === today && usual > dhakaHm(now) ? dhakaHm(now) : usual;
+}
+
+/** Marking today absent while the person has not finished the shift needs a warning (they may still clock in). */
+export const absentNeedsWarning = (date: string, today: string, d: RawDay | undefined): boolean => date === today && !(d?.events ?? []).some((e) => e.type === 'work_out');
+
+/** A day that is already absent by itself (no office override): "mark absent" would change nothing. */
+export const isAbsentAlready = (d: RawDay | undefined): boolean => statusOf(d) === 'absent';
+
 export function statusOf(d: Pick<RawDay, 'status'> | undefined): ViewStatus {
   return (STATUSES as readonly string[]).includes(d?.status ?? '') ? (d!.status as ViewStatus) : 'not_started';
 }

@@ -70,11 +70,11 @@
   },
   "edit": {
     "title": "Correct attendance",
-    "what": "What do you want to do?",
+    "what": "What do you want to fix?",
     "punch": "Add a missed punch",
     "status": "Set the day's status",
-    "newStatus": "New status",
-    "type": "Punch",
+    "newStatus": "Choose the day status",
+    "type": "Which punch",
     "time": "Time (Dhaka)",
     "reason": "Reason (at least 5 characters)",
     "save": "Save",
@@ -94,13 +94,40 @@
       "time": "Enter a time like 09:30",
       "future": "That time has not come yet",
       "reason": "Write at least 5 characters",
-      "same": "The day already has this status"
+      "same": "The day already has this status",
+      "pickStatus": "Choose a status"
     },
     "failed": "Could not save",
     "saving": "Saving…",
     "statusSaved": "Day set to {{status}}",
     "punchSaved": "{{type}} added at {{time}}",
-    "current_status": "Status now"
+    "current_status": "Status now",
+    "wholeDay": "Whole-day status",
+    "wholeDayHint": "Absent, leave, half day and so on",
+    "addPunch": "Add a punch",
+    "addPunchHint": "A missed work in, work out or break time",
+    "timeHelp": "Dhaka time. On today a time later than now is not allowed.",
+    "quickReasons": "Quick reasons",
+    "reasons": {
+      "noNotice": "Absent without notice",
+      "sick": "Illness",
+      "phoneBroken": "Phone broken",
+      "approvedLeave": "Approved leave",
+      "phoneOff": "Phone was off",
+      "noNetwork": "No network",
+      "forgot": "Forgot to punch",
+      "appProblem": "App problem"
+    },
+    "hint": {
+      "present": "Came to work on time",
+      "late": "Started work late",
+      "absent": "Did not work the whole day",
+      "half_day": "Worked half the day",
+      "leave": "On approved leave",
+      "off": "Weekly day off",
+      "holiday": "Public or office holiday"
+    },
+    "todayWarning": "If the person has not started work yet, or the shift is running, the day will count as absent."
   },
   "legend": "P present · L late · A absent · H half day · Lv leave · O weekly off · Ho holiday · · nothing recorded. Tap a day to correct it.",
   "view": {
@@ -252,5 +279,19 @@
   },
   "errors": {
     "load": "Could not load attendance"
+  },
+  "markAbsent": "Mark absent",
+  "markAbsentFor": "Mark {{name}} absent",
+  "bulk": {
+    "action": "Mark absent",
+    "title": "Mark the selected people absent",
+    "who": "{{n}} people will be marked absent",
+    "skipped": "{{n}} already absent, left out.",
+    "save": "Mark {{n}} absent",
+    "retry": "Try the {{n}} failed again",
+    "close": "Close",
+    "summary": "{{ok}} marked absent, {{failed}} failed",
+    "failedList": "Failed: {{names}}",
+    "allDone": "{{n}} marked absent"
   }
 }

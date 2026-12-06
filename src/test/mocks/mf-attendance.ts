@@ -12,6 +12,11 @@ const at = (date: string, hhmm: string) => new Date(`${date}T${hhmm}:00+06:00`).
 const dhakaMin = (iso: string) => Math.floor(((Date.parse(iso) + 6 * 3600_000) % 86400_000) / 60_000);
 const hm = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
 const problem = (status: number, code: string, title: string) => HttpResponse.json({ code, status, title }, { status });
+/** Test hook: a reason holding "[fail]" is refused for everyone, "[fail:u-fs-2]" only for that person (a 503, so the page's failure path can be tried). */
+const forcedFailure = (reason: string | undefined, userId: string) => {
+  const m = /\[fail(?::([\w-]+))?\]/.exec(reason ?? '');
+  return m && (!m[1] || m[1] === userId) ? problem(503, 'UNAVAILABLE', 'Service unavailable') : null;
+};
 
 interface Ev { id: string; userId: string; type: string; at: string; flags: string[]; photoMediaId?: string; geo?: { lat: number; lng: number; accuracyM: number; mock: boolean; at: string }; reason?: string }
 interface Over { status: string; reason: string; by: string; at: string }
@@ -127,7 +132,10 @@ export function mfAttendanceHandlers(users: MockUser[], branches: MockBranch[]) 
       const b = (await request.json()) as { userId: string; date: string; type?: string; at?: string; reason?: string };
       const u = staff.find((x) => x.id === b.userId);
       if (!u) return problem(404, 'NOT_FOUND', 'Not found');
+      const forced = forcedFailure(b.reason, u.id);
+      if (forced) return forced;
       if ((b.reason ?? '').trim().length < 5) return HttpResponse.json({ code: 'VALIDATION_FAILED', status: 422, title: 'Invalid', fields: [{ path: 'reason', message: 'at least 5 characters' }] }, { status: 422 });
+      if (b.at && Date.parse(b.at) > Date.now()) return HttpResponse.json({ code: 'VALIDATION_FAILED', status: 422, title: 'A punch cannot be in the future', fields: [{ path: 'at', message: 'in the future' }] }, { status: 422 });
       const e: Ev = { id: `ev-corr-${++seq}`, userId: u.id, type: b.type ?? 'work_in', at: b.at ?? at(b.date, '09:00'), flags: ['corrected'], reason: b.reason };
       const key = `${u.id}:${b.date}`;
       extra.set(key, [...(extra.get(key) ?? []), e]);
@@ -137,6 +145,8 @@ export function mfAttendanceHandlers(users: MockUser[], branches: MockBranch[]) 
       const b = (await request.json()) as { status: string; reason: string };
       const u = staff.find((x) => x.id === params.userId);
       if (!u) return problem(404, 'NOT_FOUND', 'Not found');
+      const forced = forcedFailure(b.reason, u.id);
+      if (forced) return forced;
       if ((b.reason ?? '').trim().length < 5) return HttpResponse.json({ code: 'VALIDATION_FAILED', status: 422, title: 'Invalid', fields: [{ path: 'reason', message: 'at least 5 characters' }] }, { status: 422 });
       overrides.set(`${u.id}:${params.date}`, { status: b.status, reason: b.reason.trim(), by: 'u-sa', at: new Date().toISOString() });
       return HttpResponse.json(dayOf(u, staff.indexOf(u), String(params.date)));

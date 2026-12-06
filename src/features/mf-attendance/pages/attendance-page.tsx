@@ -19,7 +19,8 @@ import { useDays, useDaysRange, useFieldStaff } from '../api/hooks';
 import { FILTERS, hours, indexDays, ISO_DATE, ISO_MONTH, monthDates, monthOf, monthTotals, shiftMonth, statusOf, toCsv, type Person, type RawDay, type StatusFilter } from '../model/attendance';
 import { DayDrawer } from '../components/day-drawer';
 import { DayView } from '../components/day-view';
-import { EditDialog } from '../components/edit-dialog';
+import { BulkAbsentDialog } from '../components/bulk-absent-dialog';
+import { EditDialog, type FixMode } from '../components/edit-dialog';
 import { MonthView } from '../components/month-view';
 
 const VIEWS = ['day', 'month'] as const;
@@ -52,7 +53,11 @@ function Inner() {
     const id = setTimeout(() => { if (qText !== url.get('q')) url.set({ q: qText || null }); }, 250);
     return () => clearTimeout(id);
   }, [qText, url]);
-  const [edit, setEdit] = useState<{ id: string; date: string } | null>(null);
+  const [edit, setEdit] = useState<{ id: string; date: string; mode?: FixMode; status?: 'absent' } | null>(null);
+  const [selection, setSelection] = useState<Set<string>>(new Set());
+  const [bulk, setBulk] = useState(false);
+  // a selection belongs to one day and one list
+  useEffect(() => { setSelection(new Set()); }, [date, view, branch]);
 
   const staff = useFieldStaff();
   const branchName = useMemo(() => new Map((branches ?? []).map((b) => [b.id, pickText(b.name, locale) || b.code])), [branches, locale]);
@@ -156,7 +161,8 @@ function Inner() {
 
         <TabsContent value="day">
           <DayView date={date} today={today} people={people} byUser={dayMap} loading={dayQ.isLoading || staff.isLoading} error={dayQ.error ?? staff.error} onRetry={() => { void dayQ.refetch(); staff.refetch(); }}
-            query={qText} filter={filter} onFilter={(f) => url.set({ status: f === 'all' ? null : f })} canEdit={canEdit} openId={view === 'day' ? drawerId : ''} onOpen={openDay} onEdit={(id) => setEdit({ id, date })} onClearFilters={clearFilters} filtersActive={filtersActive} />
+            query={qText} filter={filter} onFilter={(f) => url.set({ status: f === 'all' ? null : f })} canEdit={canEdit} openId={view === 'day' ? drawerId : ''} onOpen={openDay} onEdit={(id) => setEdit({ id, date })} onAbsent={(id) => setEdit({ id, date, mode: 'status', status: 'absent' })}
+            selection={selection} onSelection={setSelection} onBulkAbsent={() => setBulk(true)} onClearFilters={clearFilters} filtersActive={filtersActive} />
         </TabsContent>
         <TabsContent value="month">
           <MonthView month={month} today={today} people={people} byUser={monthIdx} loading={monthQ.isLoading || staff.isLoading} error={monthQ.error ?? staff.error} onRetry={() => { void monthQ.refetch(); staff.refetch(); }}
@@ -165,8 +171,9 @@ function Inner() {
       </Tabs>
 
       <DayDrawer person={drawerPerson} date={drawerDate} day={drawerPerson ? dayOf(drawerPerson.id, drawerDate) : undefined} today={today} canEdit={canEdit} canRoute={canRoute}
-        onEdit={() => drawerPerson && setEdit({ id: drawerPerson.id, date: drawerDate })} onClose={closeDrawer} />
-      {editPerson && edit ? <EditDialog key={`${edit.id}-${edit.date}`} person={editPerson} date={edit.date} day={dayOf(edit.id, edit.date)} onClose={() => setEdit(null)} /> : null}
+        onEdit={() => drawerPerson && setEdit({ id: drawerPerson.id, date: drawerDate })} onAbsent={() => drawerPerson && setEdit({ id: drawerPerson.id, date: drawerDate, mode: 'status', status: 'absent' })} onClose={closeDrawer} />
+      {editPerson && edit ? <EditDialog key={`${edit.id}-${edit.date}-${edit.mode ?? ''}`} person={editPerson} date={edit.date} day={dayOf(edit.id, edit.date)} mode={edit.mode} status={edit.status} onClose={() => setEdit(null)} /> : null}
+      {bulk && selection.size ? <BulkAbsentDialog people={people.filter((p) => selection.has(p.id))} byUser={dayMap} date={date} today={today} onClose={() => setBulk(false)} onDone={() => setSelection(new Set())} /> : null}
     </>
   );
 }

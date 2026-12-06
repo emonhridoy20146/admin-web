@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { enableMf, login } from '../fixtures';
 import bn from '../../src/features/mf-attendance/i18n/bn.json' with { type: 'json' };
@@ -36,7 +37,7 @@ test('day: the shared day picker moves the date; no raw i18n keys on screen', as
   await expect(page.getByTestId('kpi-present')).toBeVisible();
 });
 
-test('day: a person opens in the drawer with punches, photo and map; correct from there', async ({ page }) => {
+test('day: a person opens in the drawer with punches, photo and map; add a missed punch from there', async ({ page }) => {
   await page.goto('/mf/attendance/?drawer=u-fs-1');
   const drawer = page.getByTestId('att-drawer');
   await expect(drawer).toBeVisible();
@@ -46,29 +47,130 @@ test('day: a person opens in the drawer with punches, photo and map; correct fro
   await shot(page, 'drawer');
   await page.getByRole('button', { name: bn.correct, exact: true }).click();
   const dlg = page.getByRole('dialog', { name: bn.edit.title });
+  // the person already has punches, so the dialog opens on "add a punch"
+  await expect(dlg.getByTestId('att-mode-punch')).toHaveAttribute('aria-pressed', 'true');
+  await expect(dlg.getByTestId('att-edit-current')).toBeVisible();
   await dlg.getByRole('button', { name: bn.edit.save }).click();
   await expect(dlg.getByText(bn.edit.errors.reason)).toBeVisible();
-  // 00:00 is never in the future on today's Dhaka date; the default 09:00 is rejected before 09:00 Dhaka (the page's own rule)
+  // 00:00 is never in the future on today's Dhaka date, whatever the time of the run
   await dlg.getByLabel(bn.edit.time).fill('00:00');
-  await dlg.getByLabel(bn.edit.reason).fill('ফোন বন্ধ ছিল');
+  await dlg.getByTestId('att-reason-phoneOff').click();
+  await expect(dlg.getByLabel(bn.edit.reason)).toHaveValue(bn.edit.reasons.phoneOff);
   await shot(page, 'edit');
   await dlg.getByRole('button', { name: bn.edit.save }).click();
   await expect(dlg).toBeHidden();
   await expect(page.getByText(/যোগ হয়েছে/)).toBeVisible();
 });
 
-test('day: set a past day status with a reason; the row shows the manager badge', async ({ page }) => {
-  const yesterday = new Date(Date.now() + 6 * 3600_000 - 86400_000).toISOString().slice(0, 10);
-  await page.goto(`/mf/attendance/?date=${yesterday}`);
-  const row = page.locator('tbody tr', { hasText: 'FS-002' });
+const rowOf = (page: Page, code: string) => page.locator('tbody tr', { hasText: code });
+const dhakaHm = () => new Date(Date.now() + 6 * 3600_000).toISOString().slice(11, 16);
+
+test('day: "Mark absent" on a row opens the dialog on Absent; a reason is required; the row shows Absent and the manager badge', async ({ page }) => {
+  // FS-003 has not started work today (mock), so the today warning shows
+  const row = rowOf(page, 'FS-003');
+  await expect(row.getByTestId('att-status')).toContainText(bn.s.not_started);
+  await row.getByTestId('att-absent').click();
+  const dlg = page.getByRole('dialog', { name: bn.edit.title });
+  await expect(dlg.getByTestId('att-opt-absent')).toHaveAttribute('aria-pressed', 'true');
+  await expect(dlg.getByTestId('att-absent-warning')).toContainText(bn.edit.todayWarning);
+  await expect(dlg.getByTestId('att-edit-current')).toBeVisible();
+  await shot(page, 'absent-dialog');
+  await dlg.getByTestId('att-edit-save').click();
+  await expect(dlg.getByText(bn.edit.errors.reason)).toBeVisible();
+  await expect(dlg).toBeVisible();
+  await dlg.getByTestId('att-reason-noNotice').click();
+  await dlg.getByTestId('att-edit-save').click();
+  await expect(dlg).toBeHidden();
+  await expect(rowOf(page, 'FS-003').getByTestId('att-status')).toContainText(bn.s.absent);
+  await expect(rowOf(page, 'FS-003').getByTestId('att-overridden')).toBeVisible();
+  // already absent: no second "Mark absent" button on that row
+  await expect(rowOf(page, 'FS-003').getByTestId('att-absent')).toHaveCount(0);
+});
+
+test('day: the drawer header has "Mark absent" too and opens the same dialog', async ({ page }) => {
+  await page.goto('/mf/attendance/?drawer=u-fs-3');
+  await page.getByTestId('att-drawer-absent').click();
+  const dlg = page.getByRole('dialog', { name: bn.edit.title });
+  await expect(dlg.getByTestId('att-opt-absent')).toHaveAttribute('aria-pressed', 'true');
+  await dlg.getByRole('button', { name: bn.edit.cancel }).click();
+  await expect(dlg).toBeHidden();
+});
+
+test('day: add a punch from the same dialog; the suggested time is never in the future; a later time is refused inline', async ({ page }) => {
+  const row = rowOf(page, 'FS-003');
   await row.getByTestId('att-correct').click();
   const dlg = page.getByRole('dialog', { name: bn.edit.title });
-  await dlg.getByRole('button', { name: bn.edit.status }).click();
-  await dlg.getByLabel(bn.edit.newStatus).selectOption('leave');
+  await dlg.getByTestId('att-mode-punch').click();
+  await dlg.getByTestId('att-type-work_in').click();
+  const time = dlg.getByLabel(bn.edit.time);
+  expect(await time.inputValue() <= dhakaHm() || dhakaHm() < '00:05').toBe(true);
+  if (dhakaHm() < '23:59') {
+    await time.fill('23:59');
+    await expect(dlg.getByText(bn.edit.errors.future)).toBeVisible();
+    await dlg.getByTestId('att-edit-save').click();
+    await expect(dlg).toBeVisible();
+  }
+  await time.fill('00:00');
+  await expect(dlg.getByText(bn.edit.errors.future)).toHaveCount(0);
+  await dlg.getByTestId('att-reason-forgot').click();
+  await dlg.getByTestId('att-edit-save').click();
+  await expect(dlg).toBeHidden();
+  await expect(page.getByText(/যোগ হয়েছে/)).toBeVisible();
+  await expect(rowOf(page, 'FS-003').getByTestId('att-status')).toContainText(bn.s.present);
+});
+
+test('day: a failed save stays in the dialog with a banner, and works after the reason is changed', async ({ page }) => {
+  await rowOf(page, 'FS-003').getByTestId('att-absent').click();
+  const dlg = page.getByRole('dialog', { name: bn.edit.title });
+  await dlg.getByLabel(bn.edit.reason).fill('[fail] ফোন নষ্ট');
+  await dlg.getByTestId('att-edit-save').click();
+  await expect(dlg.getByRole('alert')).toBeVisible();
+  await expect(dlg).toBeVisible();
+  await expect(dlg.getByTestId('att-opt-absent')).toHaveAttribute('aria-pressed', 'true');
+  await dlg.getByLabel(bn.edit.reason).fill('ফোন নষ্ট ছিল');
+  await dlg.getByTestId('att-edit-save').click();
+  await expect(dlg).toBeHidden();
+  await expect(rowOf(page, 'FS-003').getByTestId('att-overridden')).toBeVisible();
+});
+
+test('day: set a past day status with a reason from the whole-day path; the row shows the manager badge', async ({ page }) => {
+  const yesterday = new Date(Date.now() + 6 * 3600_000 - 86400_000).toISOString().slice(0, 10);
+  await page.goto(`/mf/attendance/?date=${yesterday}`);
+  await rowOf(page, 'FS-002').getByTestId('att-correct').click();
+  const dlg = page.getByRole('dialog', { name: bn.edit.title });
+  await dlg.getByTestId('att-mode-status').click();
+  await dlg.getByTestId('att-opt-leave').click();
   await dlg.getByLabel(bn.edit.reason).fill('অনুমোদিত ছুটি');
   await dlg.getByRole('button', { name: bn.edit.save }).click();
   await expect(dlg).toBeHidden();
-  await expect(page.locator('tbody tr', { hasText: 'FS-002' }).getByTestId('att-overridden')).toBeVisible();
+  await expect(rowOf(page, 'FS-002').getByTestId('att-overridden')).toBeVisible();
+});
+
+test('day: select several people and mark them absent with one reason; a partial failure is summarised and can be retried', async ({ page }) => {
+  for (const code of ['FS-001', 'FS-002', 'FS-003']) await rowOf(page, code).getByRole('checkbox').click();
+  await page.getByTestId('att-bulk-absent').click();
+  const dlg = page.getByRole('dialog', { name: bn.bulk.title });
+  await expect(dlg.getByTestId('att-bulk-people').getByRole('listitem')).toHaveCount(3);
+  await dlg.getByTestId('att-bulk-save').click();
+  await expect(dlg.getByText(bn.edit.errors.reason)).toBeVisible();
+  await dlg.getByLabel(bn.edit.reason).fill('[fail:u-fs-2] ফোন নষ্ট');
+  await dlg.getByTestId('att-bulk-save').click();
+  await expect(dlg.getByTestId('att-bulk-summary')).toContainText('২ জন অনুপস্থিত হয়েছে, ১ জন ব্যর্থ');
+  await shot(page, 'bulk-partial');
+  await dlg.getByLabel(bn.edit.reason).fill('ফোন নষ্ট ছিল');
+  await dlg.getByTestId('att-bulk-save').click();
+  await expect(dlg).toBeHidden();
+  for (const code of ['FS-001', 'FS-002', 'FS-003']) await expect(rowOf(page, code).getByTestId('att-overridden')).toBeVisible();
+});
+
+test('the fix dialog has no serious axe violations (desktop)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await rowOf(page, 'FS-003').getByTestId('att-absent').click();
+  await expect(page.getByRole('dialog', { name: bn.edit.title })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);
 });
 
 test('month: heat map with legend and totals, CSV download, a cell opens the day', async ({ page }) => {
