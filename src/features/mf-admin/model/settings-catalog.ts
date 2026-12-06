@@ -74,6 +74,7 @@ export const SETTINGS: SettingDef[] = [
   mk('mf.customers.staffVisibility', { kind: 'enum', options: ['branch', 'assigned'] }, 'branch', true),
   mk('mf.customers.nidMask', { kind: 'bool' }, true),
   mk('mf.customers.nidRequired', { kind: 'bool' }, true),
+  mk('mf.customers.samityRequired', { kind: 'bool' }, false),
   mk('mf.customers.photoEnabled', { kind: 'bool' }, false),
   mk('mf.customers.staffPinApproval', { kind: 'enum', options: ['when_missing', 'always'] }, 'when_missing', true),
   mk('mf.customers.pinMaxAccuracyM', { kind: 'int', min: 5, max: 500, unit: 'm' }, 30),

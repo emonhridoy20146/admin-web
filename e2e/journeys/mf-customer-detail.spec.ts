@@ -27,6 +27,36 @@ test('member header, overview with masked guarantor phone and full NID, no sidew
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test('samity: shown in the header and on the overview, changed in a dialog with an optional reason, written to the changes tab', async ({ page }) => {
+  await open(page, 'c-1'); // first member of GLC in the mock, in samity GLC-01
+  await expect(page.getByTestId('mf-samity-head')).toContainText('GLC-01 · গলাচিপা বাজার সমিতি');
+  await expect(page.getByTestId('mf-samity')).toContainText('GLC-01 · গলাচিপা বাজার সমিতি');
+  await page.getByTestId('mf-samity-change').click();
+  const dlg = page.getByRole('dialog');
+  const sel = dlg.getByTestId('samity-select');
+  await expect(sel.locator('option')).toHaveText([bn.samity.none, /GLC-01/, /GLC-02/]); // only the member's own branch, active ones
+  await expect(dlg.getByRole('button', { name: bn.d.save })).toBeDisabled(); // nothing changed yet
+  await shot(page, 'samity-dialog', false);
+  await sel.selectOption({ label: 'GLC-02 · চরকাজল মহিলা সমিতি' });
+  await dlg.getByLabel(bn.samity.reason).fill('সভা বদল');
+  await dlg.getByRole('button', { name: bn.d.save }).click();
+  await expect(dlg).toBeHidden();
+  await expect(page.getByTestId('mf-samity-head')).toContainText('GLC-02 · চরকাজল মহিলা সমিতি');
+  await expect(page.getByTestId('mf-samity')).toContainText('GLC-02');
+  // the change history names the samities (never an id)
+  await tabTo(page, bn.tabs.history);
+  const first = page.getByTestId('mf-history').getByRole('listitem').first();
+  await expect(first).toContainText(bn.d.field.samityId);
+  await expect(first).toContainText('GLC-01 · গলাচিপা বাজার সমিতি');
+  await expect(first).toContainText('GLC-02 · চরকাজল মহিলা সমিতি');
+  // out of every samity
+  await tabTo(page, bn.tabs.overview);
+  await page.getByTestId('mf-samity-change').click();
+  await page.getByRole('dialog').getByTestId('samity-select').selectOption({ label: bn.samity.none });
+  await page.getByRole('dialog').getByRole('button', { name: bn.d.save }).click();
+  await expect(page.getByTestId('mf-samity-head')).toContainText(bn.samity.notGiven);
+});
+
 test('phones: add a number, then remove it', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: bn.d.phoneAdd }).click();

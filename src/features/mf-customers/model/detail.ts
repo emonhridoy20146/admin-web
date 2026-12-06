@@ -41,7 +41,7 @@ export const COLLECTION_TONE: Record<string, 'success' | 'warning' | 'danger' | 
 export const PIN_TONE = { pending: 'warning', approved: 'success', rejected: 'danger', superseded: 'neutral' } as const;
 
 const ID_LIKE = /^([0-9a-f]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|(c|u|b|l)-[a-z0-9-]+)$/i;
-export interface Lookups { branch: (id: string) => string | null; user: (id: string) => string | null }
+export interface Lookups { branch: (id: string) => string | null; user: (id: string) => string | null; samity?: (id: string) => string | null }
 
 /** One value of a changed field, as a person reads it (names for ids, coordinates for pins; never JSON or a raw id). */
 export function readableValue(field: string, v: unknown, lk: Lookups, empty: string): string {
@@ -55,6 +55,7 @@ export function readableValue(field: string, v: unknown, lk: Lookups, empty: str
   const s = String(v);
   if (field === 'branchId') return lk.branch(s) ?? empty;
   if (field === 'assigneeId') return lk.user(s) ?? empty;
+  if (field === 'samityId') return lk.samity?.(s) ?? empty;
   if (field === 'phone') return maskPhone(s);
   if (field === 'nid') return `•••• ${s.slice(-4)}`;
   if (/^\d{4}-\d{2}-\d{2}T/.test(s)) return formatDateTime(s);

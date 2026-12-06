@@ -28,6 +28,13 @@ describe('member detail helpers', () => {
     expect(readableValue('location', null, lk, '-')).toBe('-');
     expect(readableValue('x', '507f1f77bcf86cd799439011', lk, '-')).toBe('-');
   });
+  it('shows a samity change as "code · name", and an unknown or removed samity as empty', () => {
+    const withSamity = { ...lk, samity: (id: string) => (id === 'sm-1' ? 'GLC-01 · Bazar' : null) };
+    expect(readableValue('samityId', 'sm-1', withSamity, '-')).toBe('GLC-01 · Bazar');
+    expect(readableValue('samityId', 'sm-9', withSamity, '-')).toBe('-');
+    expect(readableValue('samityId', null, withSamity, '-')).toBe('-');
+    expect(readableValue('samityId', 'sm-1', lk, '-')).toBe('-');
+  });
   it('writes safe CSV with plain taka', () => {
     expect(takaPlain(1234567)).toBe('12345.67');
     expect(takaPlain(-50)).toBe('-0.50');

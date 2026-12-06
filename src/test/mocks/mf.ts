@@ -5,6 +5,7 @@
 import { http, HttpResponse, delay } from 'msw';
 import { extraLoans, mfListsHandlers } from './mf-lists';
 import { mfAttendanceHandlers } from './mf-attendance';
+import { memberSamityHandlers, recordSamityChange, samityCodeHas, samityFields, samityHistoryOf, samityMatches, samityProblem, setMemberSamity } from './mf-samity-members';
 import catalogJson from '../../../contract/mf-permission-catalog.json';
 
 const BASE = '/api/v1/mf';
@@ -69,7 +70,7 @@ export const MOCK_FAIL_NAME = 'Server Fail';
 const CREATED = new Map<string, Record<string, unknown>>();
 const FAILED = new Set<string>();
 const listItem = (c: Cust) => ({
-  id: c.id, code: c.code, memberNo: c.memberNo, branch: c.branch, name: c.name, fatherName: c.fatherName, phone: c.phone, nidLast4: c.nidLast4,
+  ...samityFields(c.id), id: c.id, code: c.code, memberNo: c.memberNo, branch: c.branch, name: c.name, fatherName: c.fatherName, phone: c.phone, nidLast4: c.nidLast4,
   location: c.hasPin ? { status: 'ok', point: c.point } : { status: 'missing' }, status: c.status, payState: c.payState,
   totals: { activeLoans: c.payState === 'paidOff' ? 0 : 1, outstandingPoisha: c.outstanding, arrearsPoisha: c.arrears, daysOverdue: c.daysOverdue, maturedUnpaid: c.payState === 'bad', nextDueDate: addDays(today, c.payState === 'dueToday' ? 0 : 3), dueTodayPoisha: c.payState === 'dueToday' ? c.arrears : 0 },
   promiseCycle: { state: c.payState === 'missedMany' ? 'open' : 'none' }, activity: { visitedToday: false, paidThisMonthPoisha: Math.round(c.loanTotal * 0.05) },
@@ -147,6 +148,7 @@ const pinProposals: Record<string, unknown>[] = [
 const historyOf = (c: Cust) => {
   const day = (n: number) => new Date(Date.now() - n * 86400_000).toISOString();
   return [
+    ...samityHistoryOf(c.id),
     { id: `h-${c.id}-4`, at: day(1), actor: { id: 'u-bm1' }, action: 'field.assigneeId', before: STAFF[0]!.id, after: c.assignee.id },
     { id: `h-${c.id}-3`, at: day(6), actor: { id: 'u-am' }, action: 'field.location', before: null, after: { lat: c.point.lat, lng: c.point.lng } },
     { id: `h-${c.id}-2`, at: day(14), actor: { id: 'u-bm1' }, action: 'field.fatherName', before: 'আবদুল মিয়া', after: c.fatherName },
@@ -208,7 +210,7 @@ const dayTrack = (id: string) => {
   return { userId: u.userId, date: today, track: pts, stops, segments, events, gaps: [gap], summary: { distanceKm: 11.4, movingMin: 214, stoppedMin: 78, stopsCount: 4, customerStops: 3, gapsMin: 24, mockPoints: 0 } };
 };
 
-const PERMS = ['mf.place.view', 'mf.place.create', 'mf.place.manage', 'mf.user.view', 'mf.user.manage', 'mf.rbac.view', 'mf.rbac.manage', 'mf.branch.view', 'mf.branch.manage', 'mf.settings.manage', 'mf.flag.manage', 'mf.device.manage', 'mf.customer.view', 'mf.customer.create', 'mf.customer.edit', 'mf.customer.nid.view', 'mf.customer.phone.manage', 'mf.customer.export', 'mf.loan.view', 'mf.loan.manage', 'mf.loan.adjust', 'mf.pin.approve', 'mf.collection.view', 'mf.collection.void', 'mf.collection.resolve', 'mf.visit.view', 'mf.note.view', 'mf.promise.view', 'mf.attendance.view', 'mf.attendance.manage', 'mf.location.view', 'mf.location.history.view', 'mf.report.view', 'mf.report.export', 'mf.inbox.view', 'mf.notice.broadcast', 'mf.audit.view', 'mf.cash.view'];
+const PERMS = ['mf.place.view', 'mf.place.create', 'mf.place.manage', 'mf.user.view', 'mf.user.manage', 'mf.rbac.view', 'mf.rbac.manage', 'mf.branch.view', 'mf.branch.manage', 'mf.samity.view', 'mf.samity.manage', 'mf.settings.manage', 'mf.flag.manage', 'mf.device.manage', 'mf.customer.view', 'mf.customer.create', 'mf.customer.edit', 'mf.customer.nid.view', 'mf.customer.phone.manage', 'mf.customer.export', 'mf.loan.view', 'mf.loan.manage', 'mf.loan.adjust', 'mf.pin.approve', 'mf.collection.view', 'mf.collection.void', 'mf.collection.resolve', 'mf.visit.view', 'mf.note.view', 'mf.promise.view', 'mf.attendance.view', 'mf.attendance.manage', 'mf.location.view', 'mf.location.history.view', 'mf.report.view', 'mf.report.export', 'mf.inbox.view', 'mf.notice.broadcast', 'mf.audit.view', 'mf.cash.view'];
 const FLAGS = Object.fromEntries(['customers', 'collections', 'visits', 'promises', 'attendance', 'location', 'notifications', 'reports', 'inbox', 'cash'].map((k) => [`mf.module.${k}`, true]));
 const ME = { id: 'u-sa', name: { bn: 'মালিক', en: 'Owner' }, role: 'mf_super_admin', branches: BRANCHES.map(ref), homeBranchId: 'b1', permissions: PERMS, flags: FLAGS, attendanceRequired: false, mustChangePassword: false, locale: 'bn', digits: 'bn', linkedFos: true };
 const authResponse = () => ({ accessToken: 'mock-mf-token', expiresIn: 900, user: ME });
@@ -310,7 +312,7 @@ const SHIFT0 = { start: '09:00', end: '17:00', weeklyOff: ['fri'], lateGraceMin:
 // key, type, default, enum, branch-overridable (mirrors field-api microfinance/catalog.ts)
 const SETTINGS: { key: string; type: SType; default: unknown; enum?: string[]; branch?: boolean }[] = ([
   ['mf.org.nameBn', 'string', 'আশার আলো সার্বিক গ্রাম উন্নয়ন সমবায় সমিতি লিঃ'], ['mf.org.nameEn', 'string', 'Ashar Alo Sarbik Gram Unnayan Samabay Samity Ltd.'], ['mf.org.registrationNo', 'string', ''], ['mf.org.hotline', 'string', ''],
-  ['mf.customers.staffVisibility', 'enum', 'branch', ['branch', 'assigned'], true], ['mf.customers.nidMask', 'bool', true], ['mf.customers.nidRequired', 'bool', true], ['mf.customers.photoEnabled', 'bool', false],
+  ['mf.customers.staffVisibility', 'enum', 'branch', ['branch', 'assigned'], true], ['mf.customers.nidMask', 'bool', true], ['mf.customers.nidRequired', 'bool', true], ['mf.customers.samityRequired', 'bool', false], ['mf.customers.photoEnabled', 'bool', false],
   ['mf.customers.staffPinApproval', 'enum', 'when_missing', ['when_missing', 'always'], true], ['mf.customers.pinMaxAccuracyM', 'int', 30],
   ['mf.loans.maxActivePerCustomer', 'int', 1], ['mf.loans.skipHolidays', 'bool', false], ['mf.loans.numberFormat', 'string', '{BRANCH}-{YY}-{SEQ5}'], ['mf.loans.instalmentPlanEnabled', 'bool', true], ['mf.loans.maturedGraceDays', 'int', 0],
   ['mf.collections.verification', 'bool', false], ['mf.collections.methods', 'list', ['cash', 'bkash', 'nagad', 'rocket', 'bank_transfer']], ['mf.collections.receiptPrefix', 'string', 'AA'], ['mf.collections.overpayMode', 'enum', 'accept_flag', ['accept_flag', 'warn_block']],
@@ -343,6 +345,7 @@ function settingProblem(key: string, branchId: string | null, v: unknown): Respo
 
 export const mfHandlers = [
   ...mfListsHandlers,
+  ...memberSamityHandlers,
   ...mfAttendanceHandlers(USERS, BRANCHES),
   ...noticeHandlers,
   http.get(`${BASE}/rbac/permissions`, () => HttpResponse.json({ items: CATALOG.map((p) => ({ ...p, description: { bn: p.description, en: p.description } })) })),
@@ -443,7 +446,8 @@ export const mfHandlers = [
     if (q.get('noLocation') === 'true') rows = rows.filter((c) => !c.hasPin);
     if (q.get('status')) rows = rows.filter((c) => c.status === q.get('status'));
     if (q.get('assigneeId')) rows = rows.filter((c) => c.assignee.id === q.get('assigneeId'));
-    if (q.get('q')) { const s = q.get('q')!.toLowerCase(); rows = rows.filter((c) => `${c.name.bn} ${c.name.en} ${c.code} ${c.phone} ${c.fatherName}`.toLowerCase().includes(s)); }
+    rows = rows.filter((c) => samityMatches(c.id, q.get('samityId')));
+    if (q.get('q')) { const s = q.get('q')!.toLowerCase(); rows = rows.filter((c) => `${c.name.bn} ${c.name.en} ${c.code} ${c.phone} ${c.fatherName}`.toLowerCase().includes(s) || samityCodeHas(c.id, s)); }
     const sort = q.get('sort');
     if (sort === '-daysOverdue') rows.sort((a, b) => b.daysOverdue - a.daysOverdue);
     else if (sort === '-outstandingPoisha') rows.sort((a, b) => b.outstanding - a.outstanding);
@@ -466,7 +470,7 @@ export const mfHandlers = [
   http.post(`${BASE}/customers`, async ({ request }) => {
     await delay(500);
     const key = request.headers.get('idempotency-key') ?? '';
-    const b = (await request.json()) as { branchId: string; name: { bn: string; en?: string }; fatherName?: string; motherName?: string; phone: string; nid?: string; guarantor?: { name?: string; phone?: string; address?: string; relation?: string }; loan: { openingReceivablePoisha: number; takenOn: string; maturityDate: string; bookLoanNo?: string; plan?: { instalmentAmountPoisha: number; frequency: string; firstDueDate?: string } } };
+    const b = (await request.json()) as { branchId: string; samityId?: string | null; name: { bn: string; en?: string }; fatherName?: string; motherName?: string; phone: string; nid?: string; guarantor?: { name?: string; phone?: string; address?: string; relation?: string }; loan: { openingReceivablePoisha: number; takenOn: string; maturityDate: string; bookLoanNo?: string; plan?: { instalmentAmountPoisha: number; frequency: string; firstDueDate?: string } } };
     (globalThis as { __mfLastCreate?: unknown }).__mfLastCreate = b; // lets e2e check what the form sent (the service worker hides the body from Playwright)
     if (CREATED.has(key)) return HttpResponse.json(CREATED.get(key), { status: 200 }); // replay: the same member, never a second one
     if (b.name.en === MOCK_FAIL_NAME && !FAILED.has(key)) {
@@ -474,11 +478,14 @@ export const mfHandlers = [
       return HttpResponse.json({ code: 'INTERNAL', status: 500, title: 'Server error', requestId: 'req-mock-5xx-0001' }, { status: 500 });
     }
     if (b.nid === MOCK_TAKEN_NID) return problem(409, 'NID_DUPLICATE', 'NID already in use');
+    const sp = samityProblem(b.branchId, b.samityId, settingValues['mf.customers.samityRequired'] === true);
+    if (sp) return sp;
     const br = BRANCHES.find((x) => x.id === b.branchId);
     if (!br) return problem(422, 'VALIDATION_FAILED', 'Unknown branch');
     const n = CUSTOMERS.length + 1;
     const c: Cust = { ...CUSTOMERS[0]!, id: `c-${n}`, code: `${br.code}-${String(100000 + n).slice(1)}`, memberNo: `M-${2000 + n}`, branch: ref(br), name: { bn: b.name.bn, en: b.name.en ?? '' }, fatherName: b.fatherName ?? '', motherName: b.motherName ?? '', phone: b.phone, nidLast4: (b.nid ?? '0000').slice(-4), hasPin: false, status: 'active', payState: 'onTrack', outstanding: b.loan.openingReceivablePoisha, arrears: 0, daysOverdue: 0, loanTotal: b.loan.openingReceivablePoisha, createdAt: new Date().toISOString() };
     CUSTOMERS.unshift(c);
+    setMemberSamity(c.id, b.samityId ?? null);
     const out = { ...customerDetail(c), loans: [{ ...loanOf(c), loanNo: `LN-${c.code}`, openingReceivablePoisha: b.loan.openingReceivablePoisha, takenOn: b.loan.takenOn, maturityDate: b.loan.maturityDate, ...(b.loan.bookLoanNo ? { bookLoanNo: b.loan.bookLoanNo } : {}), plan: b.loan.plan }], warnings: [] };
     CREATED.set(key, out);
     return HttpResponse.json(out, { status: 201 });
@@ -519,7 +526,13 @@ export const mfHandlers = [
   http.patch(`${BASE}/customers/:id`, async ({ params, request }) => {
     const c = CUSTOMERS.find((x) => x.id === params.id);
     if (!c) return problem(404, 'NOT_FOUND', 'Customer not found');
-    const b = (await request.json()) as { name?: { bn: string; en?: string }; fatherName?: string; motherName?: string };
+    const b = (await request.json()) as { name?: { bn: string; en?: string }; fatherName?: string; motherName?: string; samityId?: string | null };
+    if (b.samityId !== undefined) {
+      const sp = samityProblem(c.branch.id, b.samityId, settingValues['mf.customers.samityRequired'] === true);
+      if (sp) return sp;
+      recordSamityChange(c.id, samityFields(c.id).samityId, b.samityId);
+      setMemberSamity(c.id, b.samityId);
+    }
     if (b.name) c.name = { bn: b.name.bn, en: b.name.en ?? c.name.en };
     if (b.fatherName) c.fatherName = b.fatherName;
     if (b.motherName) c.motherName = b.motherName;

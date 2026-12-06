@@ -773,6 +773,10 @@
           "label": "National ID required",
           "help": "On: a member cannot be added without a National ID number."
         },
+        "samityRequired": {
+          "label": "Samity required",
+          "help": "On: when the branch has at least one active samity, a member cannot be added without one, and a member's samity cannot be cleared."
+        },
         "photoEnabled": {
           "label": "Member photo",
           "help": "On: staff can take a photo of a member in the app."

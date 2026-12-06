@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildSchedule, clearDraft, digitsOnly, loadDraft, maskNid, saveDraft, stepErrors, stepOf, takaToPoisha, validateNewCustomer, type NewCustomerForm } from '../model/new-customer';
+import { buildSchedule, clearDraft, digitsOnly, loadDraft, maskNid, saveDraft, stepErrors, stepOf, takaToPoisha, toBody, validateNewCustomer, type NewCustomerForm } from '../model/new-customer';
 
 const TODAY = '2026-12-04'; // always passed in: the tests never read the clock (Dhaka midnight)
 const ok: NewCustomerForm = {
-  branchId: 'b1', nameBn: 'রহিমা', nameEn: '', fatherName: 'করিম', motherName: 'জোবেদা', phone: '01700000011', line: 'চরকাজল', nid: '1990123456789',
+  branchId: 'b1', samityId: '', nameBn: 'রহিমা', nameEn: '', fatherName: 'করিম', motherName: 'জোবেদা', phone: '01700000011', line: 'চরকাজল', nid: '1990123456789',
   gName: 'সেলিম', gPhone: '01700000012', gRelation: 'ভাই', gAddress: 'চরকাজল', receivableTaka: '15,000', takenOn: '2026-08-01', maturityDate: '2027-07-31', bookLoanNo: '', planOn: false, instalmentTaka: '', frequency: 'weekly',
 };
 const bare: NewCustomerForm = { ...ok, nameEn: '', fatherName: '', motherName: '', line: '', nid: '', gName: '', gPhone: '', gRelation: '', gAddress: '' };
@@ -80,5 +80,32 @@ describe('draft', () => {
     expect(loadDraft()?.form.phone).toBe(ok.phone);
     clearDraft();
     expect(loadDraft()).toBeNull();
+  });
+});
+
+describe('samity of a new member (contract 1.77.0)', () => {
+  it('is optional by default, also when the branch has samities', () => {
+    expect(validateNewCustomer({ ...ok, samityId: '' }, TODAY)).toEqual({});
+    expect(validateNewCustomer({ ...ok, samityId: '' }, TODAY, { samityRequired: false })).toEqual({});
+  });
+  it('is required on the member step when the setting is on (and the branch has an active samity)', () => {
+    const e = validateNewCustomer({ ...ok, samityId: '' }, TODAY, { samityRequired: true });
+    expect(e.samityId).toBe('samityRequired');
+    expect(Object.keys(stepErrors(e, 'member'))).toEqual(['samityId']);
+    expect(Object.keys(stepErrors(e, 'loan'))).toEqual([]);
+    expect(stepOf('samityId')).toBe('member');
+    expect(validateNewCustomer({ ...ok, samityId: 'sm-1' }, TODAY, { samityRequired: true })).toEqual({});
+    expect(validateNewCustomer({ ...ok, samityId: '  ' }, TODAY, { samityRequired: true }).samityId).toBe('samityRequired');
+  });
+  it('is sent in the body only when chosen', () => {
+    expect(toBody({ ...ok, samityId: 'sm-1' }) as unknown as Record<string, unknown>).toMatchObject({ branchId: 'b1', samityId: 'sm-1' });
+    expect('samityId' in (toBody({ ...ok, samityId: '' }) as unknown as object)).toBe(false);
+  });
+  it('is kept in the draft', () => {
+    const store = new Map<string, string>();
+    (globalThis as { sessionStorage?: unknown }).sessionStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
+    saveDraft({ ...ok, samityId: 'sm-2' }, 'member');
+    expect(loadDraft()?.form.samityId).toBe('sm-2');
+    clearDraft();
   });
 });

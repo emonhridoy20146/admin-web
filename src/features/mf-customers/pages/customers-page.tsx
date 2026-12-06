@@ -21,6 +21,8 @@ import { MoneyText } from '@/shared/ui/money';
 import { StatStrip } from '@/shared/ui/stat-strip';
 import { DropdownContent, DropdownItem, DropdownMenu, DropdownTrigger, FilterChip } from '@/shared/ui/primitives';
 import { useCustomerMutations, type CustomerFilters, type MfCustomerListItem } from '../api/hooks';
+import { SamityFilter } from '../components/samity-filter';
+import { samityLabel, samityOf, useBranchSamities } from '../api/samity';
 import { fetchAllCustomers, useCustomerCounts, useCustomerPageQuery, useFieldStaff } from '../api/list-hooks';
 import { PayFilter, PayStateBadge } from '../components/pay-state';
 import { MF_PAY_STATES, PS_CLASS, isMfPay } from '../model/pay';
@@ -51,6 +53,8 @@ function Inner() {
   const qParam = url.get('q');
   const branchId = url.get('br');
   const assigneeId = url.get('assignee');
+  const samityParam = url.get('samity');
+  const samityIds = useMemo(() => samityParam.split(',').filter(Boolean), [samityParam]);
   const status = oneOf(url.get('status'), STATUSES, 'active');
   const pay = listOf(url.getList('pay'), MF_PAY_STATES);
   const flags = listOf(url.getList('f'), FLAGS);
@@ -65,19 +69,20 @@ function Inner() {
     return () => clearTimeout(id);
   }, [q, qParam, url]);
 
-  const base: CustomerFilters = useMemo(() => ({ q: qParam || undefined, branchId: branchId || undefined, assigneeId: assigneeId || undefined, status: status === 'all' ? undefined : status }), [qParam, branchId, assigneeId, status]);
+  const base: CustomerFilters = useMemo(() => ({ q: qParam || undefined, branchId: branchId || undefined, assigneeId: assigneeId || undefined, samityId: samityIds.length ? samityIds.join(',') : undefined, status: status === 'all' ? undefined : status }), [qParam, branchId, assigneeId, samityIds, status]);
   const filters: CustomerFilters = { ...base, payState: pay, ...Object.fromEntries(flags.map((f) => [f, true])), sort: sort || undefined };
   const res = useCustomerPageQuery({ ...filters, offset: (page - 1) * size, limit: size });
   const counts = useCustomerCounts(base);
+  const samityOptions = useBranchSamities(branchId);
   const staff = useFieldStaff(true);
   const m = useCustomerMutations();
 
   const rows = res.data?.items;
   const total = res.data?.total;
-  const filtered = !!(qParam || branchId || assigneeId || pay.length || flags.length || status !== 'active');
+  const filtered = !!(qParam || branchId || assigneeId || samityIds.length || pay.length || flags.length || status !== 'active');
   const set = (patch: Record<string, string | string[] | null>) => url.set({ page: null, ...patch });
   const toggle = <T extends string>(key: string, list: T[], v: T) => set({ [key]: list.includes(v) ? list.filter((x) => x !== v) : [...list, v] });
-  const clearAll = () => { setQ(''); url.set({ q: null, br: null, assignee: null, pay: null, f: null, status: null, page: null }); };
+  const clearAll = () => { setQ(''); url.set({ q: null, br: null, samity: null, assignee: null, pay: null, f: null, status: null, page: null }); };
 
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [assignFor, setAssignFor] = useState<string[] | null>(null);
@@ -96,8 +101,8 @@ function Inner() {
     try {
       const all = await fetchAllCustomers(filters);
       const csv = toCsv(
-        [t('cols.code'), t('cols.name'), t('cols.father'), t('cols.branch'), t('cols.assignee'), t('cols.state'), t('cols.outstanding'), t('cols.arrears'), t('cols.overdue'), t('cols.nextDue'), t('cols.pin'), t('cols.phone')],
-        all.map((c) => [c.code, pickText(c.name), c.fatherName, c.branch.code, assigneeOf(c) ? pickText(assigneeOf(c)!.name) : '', t(`pay.${c.payState}`, { defaultValue: c.payState }), c.totals.outstandingPoisha / 100, c.totals.arrearsPoisha / 100, c.totals.daysOverdue, c.totals.nextDueDate ?? '', c.location?.status === 'ok' ? t('list.yes') : t('list.no'), maskPhone(c.phone)]),
+        [t('cols.code'), t('cols.name'), t('cols.father'), t('cols.branch'), t('samity.col'), t('cols.assignee'), t('cols.state'), t('cols.outstanding'), t('cols.arrears'), t('cols.overdue'), t('cols.nextDue'), t('cols.pin'), t('cols.phone')],
+        all.map((c) => [c.code, pickText(c.name), c.fatherName, c.branch.code, samityLabel(samityOf(c)), assigneeOf(c) ? pickText(assigneeOf(c)!.name) : '', t(`pay.${c.payState}`, { defaultValue: c.payState }), c.totals.outstandingPoisha / 100, c.totals.arrearsPoisha / 100, c.totals.daysOverdue, c.totals.nextDueDate ?? '', c.location?.status === 'ok' ? t('list.yes') : t('list.no'), maskPhone(c.phone)]),
       );
       downloadCsv(`members-${new Date().toISOString().slice(0, 10)}.csv`, csv);
       toast.success(t('list.exported', { n: formatNumber(all.length) }));
@@ -133,6 +138,10 @@ function Inner() {
     },
     { id: 'nextDue', header: t('cols.nextDue'), priority: 3, sortKey: 'maturityDate', mobile: 'meta', cell: (c) => (c.totals.nextDueDate ? formatDate(c.totals.nextDueDate, { withYear: false }) : <span className="text-fg-tertiary">—</span>) },
     { id: 'branch', header: t('cols.branch'), priority: 3, mobile: 'meta', cell: (c) => c.branch.code },
+    {
+      id: 'samity', header: t('samity.col'), priority: 3, mobile: 'badges',
+      cell: (c) => { const sm = samityOf(c); return sm ? <span className="inline-flex max-w-[200px] items-center truncate rounded-xs max-sm:ms-1.5 bg-surface-hover px-1.5 py-0.5 text-xs text-fg-secondary" data-testid="samity-chip" title={samityLabel(sm)}><span className="truncate">{samityLabel(sm)}</span></span> : <span className="text-fg-tertiary">—</span>; },
+    },
     { id: 'assignee', header: t('cols.assignee'), priority: 4, cell: (c) => (assigneeOf(c) ? pickText(assigneeOf(c)!.name) : <span className="text-fg-tertiary">{t('list.unassigned')}</span>) },
     {
       id: 'pin', header: t('cols.pin'), priority: 4,
@@ -185,10 +194,11 @@ function Inner() {
       <div className="mb-3 rounded-lg border border-line bg-surface shadow-e1">
         <div className="flex flex-col gap-2.5 p-3 lg:flex-row lg:flex-wrap lg:items-center">
           <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="lg:w-80" />
-          <Select value={branchId} onChange={(e) => set({ br: e.target.value || null })} aria-label={t('branch')}>
+          <Select value={branchId} onChange={(e) => set({ br: e.target.value || null, samity: null })} aria-label={t('branch')}>
             <option value="">{t('allBranches')}</option>
             {(me?.branches ?? []).map((b) => <option key={b.id} value={b.id}>{b.code} · {pickText(b.name)}</option>)}
           </Select>
+          {samityOptions.isSuccess || samityIds.length ? <SamityFilter options={samityOptions.data ?? []} selected={samityIds} onChange={(next) => set({ samity: next.length ? next : null })} /> : null}
           <Select value={assigneeId} onChange={(e) => set({ assignee: e.target.value || null })} aria-label={t('assignee')}>
             <option value="">{t('list.allStaff')}</option>
             {(staff.data?.items ?? []).map((u) => <option key={u.id} value={u.id}>{pickText(u.name)}</option>)}
