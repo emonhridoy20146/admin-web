@@ -20,4 +20,12 @@ describe('viaApiProxy', () => {
     vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', 'https://howlader-apps-api.vercel.app/api/v1');
     expect(viaApiProxy(own)).toBe(own);
   });
+
+  it('rewrites storage URLs that point at the wrong origin in static-export mode', () => {
+    vi.stubEnv('NEXT_PUBLIC_API_MOCK', '');
+    vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', 'https://real-api.example.com/api/v1');
+    const wrong = 'https://admin-panel.vercel.app/api/v1/storage/o?t=abc.def';
+    expect(viaApiProxy(wrong)).toBe('https://real-api.example.com/api/v1/storage/o?t=abc.def');
+    expect(viaApiProxy('https://acc.r2.cloudflarestorage.com/fos-media/a.jpg?sig=1')).toBe('https://acc.r2.cloudflarestorage.com/fos-media/a.jpg?sig=1');
+  });
 });

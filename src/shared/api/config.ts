@@ -12,13 +12,27 @@ export const isMockApi = () => process.env.NEXT_PUBLIC_API_MOCK === '1';
 export function viaApiProxy(url: string): string;
 export function viaApiProxy(url: string | undefined): string | undefined;
 export function viaApiProxy(url: string | undefined): string | undefined {
-  if (!url || !apiBaseUrl().startsWith('/')) return url;
+  if (!url) return url;
+  const base = apiBaseUrl();
+  if (base.startsWith('/')) {
+    try {
+      const u = new URL(url);
+      return u.pathname.startsWith('/api/v1/storage/') ? `${u.pathname}${u.search}` : url;
+    } catch {
+      return url;
+    }
+  }
+  // Static export: the server builds presigned storage URLs using the browser's Origin header,
+  // which points at the admin-web host — a static site that has no /api/v1/storage/ route.
+  // Rewrite them to the actual API origin so the browser fetches the file from the server.
   try {
     const u = new URL(url);
-    return u.pathname.startsWith('/api/v1/storage/') ? `${u.pathname}${u.search}` : url;
-  } catch {
-    return url; // already relative
-  }
+    if (u.pathname.startsWith('/api/v1/storage/')) {
+      const apiOrigin = new URL(base).origin;
+      if (u.origin !== apiOrigin) return `${apiOrigin}${u.pathname}${u.search}`;
+    }
+  } catch {}
+  return url;
 }
 
 /**
