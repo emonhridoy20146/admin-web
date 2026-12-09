@@ -45,7 +45,7 @@ export function coWorkState(v: Pick<Visit, 'coWork' | 'flags'>): 'joint' | 'sing
   return v.coWork ? 'joint' : 'single';
 }
 
-/** The visit point, the customer pin it was measured to and the distance (FR-VIS-007, contract 1.79.0). */
+/** The visit point, the customer pin it was measured to and the distance (FR-VIS-007, contract 1.81.0). */
 export interface VisitPlace {
   point: LatLng | null;
   pin: LatLng | null;
