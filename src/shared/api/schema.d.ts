@@ -7449,7 +7449,10 @@ export interface components {
             accuracyM: number;
             /** @default false */
             mock: boolean;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When the phone took the fix. On a visit (1.79.0, FR-VIS-007) the server checks duty hours at this time (else checkInAt) and returns it
+             */
             fixAt?: string;
         };
         /**
@@ -7457,6 +7460,11 @@ export interface components {
          * @enum {string}
          */
         GeoUnavailableReason: "permission_denied" | "location_off" | "timeout" | "no_fix";
+        /**
+         * @description Why a visit has no point: GeoUnavailableReason plus `off_duty` (1.79.0, FR-VIS-007): taken outside duty hours, so not stored. The app sends it when it took no fix off duty; the server sets it when it drops a point. Clients show an unknown value as no_fix
+         * @enum {string}
+         */
+        VisitGeoUnavailableReason: "permission_denied" | "location_off" | "timeout" | "no_fix" | "off_duty";
         TileProvider: {
             /** @example provider-a */
             id?: string;
@@ -8729,20 +8737,30 @@ export interface components {
             outcome: components["schemas"]["VisitOutcome"];
             /** @description null when no GPS fix could be taken (1.2.0); send geoUnavailableReason */
             geo: components["schemas"]["GeoFix"] | null;
-            geoUnavailableReason?: components["schemas"]["GeoUnavailableReason"];
+            /** @description Required in practice when geo is null. On responses (1.79.0) present only when geo is null */
+            geoUnavailableReason?: components["schemas"]["VisitGeoUnavailableReason"];
             photoMediaIds?: string[];
             /** @enum {string} */
             source?: "manual" | "suggested";
             /** @description Set when the visit was made together with co-work partners (1.9.0). The server works out who took part. */
             coWorkSessionId?: string;
         };
+        LatLngPoint: {
+            lat: number;
+            lng: number;
+        };
+        /** @description A recorded visit. On responses (1.79.0) `geo` carries `fixAt` when the phone sent it, and `geoUnavailableReason` is given only when geo is null */
         Visit: components["schemas"]["VisitCreate"] & {
             id?: string;
             userId?: string;
             /** @description Display name of userId, so any staff of the branch can say who visited (1.31.0, FR-ACT-002) */
             userName?: string;
             checkOutAt?: string | null;
+            /** @description Metres from the customer pin to the visit point, worked out when the visit was received; null when either is missing */
             distanceToPinM?: number | null;
+            /** @description Added in 1.79.0 (FR-VIS-007). The customer pin distanceToPinM was measured to (visits received before 1.79.0: the current pin); null when the customer has no pin. Draw it with the visit point */
+            customerPin?: components["schemas"]["LatLngPoint"] | null;
+            /** @description e.g. far_from_pin, mock_location, no_location, not_in_scope_at_record_time, cowork_invalid; `off_duty` (1.79.0): the point was taken outside duty hours and dropped (geo null, geoUnavailableReason off_duty) */
             flags?: string[];
             /** @description null for a single visit (1.9.0) */
             coWork?: components["schemas"]["VisitCoWork"] | null;

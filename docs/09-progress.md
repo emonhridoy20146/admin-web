@@ -20,6 +20,7 @@ Phases match `field-api/docs/09-progress.md`. admin-web can start each phase aga
 | Customers list/detail/map, tags, data freshness, pin approvals | ☑ (map lives at `/map` and approvals at `/pin-approvals`, because `/customers/<x>/` is rewritten to the detail page) |
 | Collections, Conflicts resolution, Cash & deposits | ☑ (refund proof photo upload done) |
 | Promises, Visits (photo lightbox), Notes tab | ☑ |
+| Visit place: map of the visit point and the customer pin with the distance, link to the route of the day (FR-VIS-007, contract 1.79.0) | ☑ |
 | Co-work: sessions, joint visits, single/joint stats and credit (FR-CW-004/005) | ☑ |
 | Staff list/detail, Attendance (day grid, month matrix, corrections) | ☑ (leave approvals, holidays and shifts done 2026-11-17 on contract 1.12.0; staff page is gated by `module.reports` + `report.view` because it reads `/reports/staff-performance`) |
 | Assignments & areas (map draw, bulk), Handovers | ◐ handovers done (area scope; individual-customer scope and staff-initiated requests later); areas and area assignments done at `/areas`; bulk customer assign from the list (2026-11-16); assign or un-assign one customer from its detail (2026-11-17, contract 1.11.0); drawing an area on the map later |

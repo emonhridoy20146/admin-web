@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — where a visit was recorded (field-api contract 1.79.0, FR-VIS-007)
+- API types regenerated from field-api 1.79.0 (was 1.77.0; 1.78.0 adds nothing the panel uses): `Visit.customerPin`, `geo.fixAt`, `geoUnavailableReason` on responses and the new reason `off_duty`.
+- `/visits` drawer: a small map with the visit point (coloured by the location verdict) and the customer pin (hollow) joined by a dashed line, the distance as text ("পিন থেকে দূরত্ব X মি"), a legend, and "বড় ম্যাপে দেখুন": the staff member's route of that day (`/routes/?user&date`, with `location.history.view`), else the customer map at the point with the customer open (`customer.view`). A visit without a point shows the pin and says so; the accuracy row says "ডিউটির বাইরে (লোকেশন রাখা হয়নি)" for a point the server dropped off duty.
+- Model `visitPlace` / `bigMapHref` (unit tests), `VisitMap` component test (bn/en, links by permission), e2e `field.spec.ts` (drawer map, caption, link to the route). Mock visits carry `customerPin`.
 ### Fixed — audit page crash, blank PDF pages, "+88" in Bangla digits (Microfinance)
 - `/mf/admin/audit` no longer fails on rows the server sends half-empty (no record kind, no actor, `before`/`after` that are not objects, an unknown action): the model and the api layer tolerate missing fields; test with such rows (`mf-audit.spec.ts`).
 - Report print/PDF: the named page (`mf-report`) now sits on `<body>`, so the skip link / announcer / toast boxes around the sheet no longer force a blank first and last page; the two stacked zooms are one.
