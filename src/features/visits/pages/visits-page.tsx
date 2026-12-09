@@ -23,6 +23,7 @@ import { DateRangeFilter, useDateRange } from '@/shared/ui/date-range-filter';
 import { StaffSelect } from '@/shared/ui/staff-select';
 import { PhotoLightbox } from '../components/photo-lightbox';
 import { VisitOutcomeBadge } from '../components/outcome-badge';
+import { VisitMap } from '../components/visit-map';
 const GEO: Record<GeoState, { icon: LucideIcon; cls: string }> = {
   ok: { icon: MapPinCheck, cls: 'text-success' },
   far: { icon: MapPin, cls: 'text-warning' },
@@ -237,6 +238,7 @@ export function VisitsPage() {
                 { label: t('day'), value: formatDate(open.checkInAt) },
               ]}
             />
+            <VisitMap visit={open} />
             <section>
               <h3 className="mb-2 text-sm font-semibold text-fg-secondary">{t('col.photos')}</h3>
               {open.photoMediaIds?.length ? (

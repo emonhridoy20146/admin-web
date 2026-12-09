@@ -23,6 +23,8 @@ export interface paths {
          *     Since 1.51.0 (ADR-069) every role is device-bound on `client: app` except the roles in setting
          *     `devices.multiDeviceRoles` (default `["super_admin"]`), so area managers, branch managers and viewers can get
          *     this 403 too. `client: web` logins are never device-bound. `devices.bindRoles` is deprecated and no longer read.
+         *     1.79.0 (FR-AUTH-011): the right password of a deactivated account answers 401 `ACCOUNT_DISABLED`; a phone the
+         *     office removed (POST /devices/{id}/unbind) gets 403 `DEVICE_NOT_APPROVED` until a manager approves it again.
          */
         post: operations["login"];
         delete?: never;
@@ -40,7 +42,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description App sends refreshToken in body; admin-web relies on the fos_rt HttpOnly cookie. */
+        /**
+         * @description App sends refreshToken in body; admin-web relies on the fos_rt HttpOnly cookie.
+         *     1.79.0 (FR-AUTH-011): 401 `ACCOUNT_DISABLED` when the user was deactivated, `DEVICE_REVOKED` when this phone was
+         *     removed from the account (audited `auth.access_denied`); sign out, keep unsynced data. Otherwise a plain 401.
+         */
         post: operations["refresh"];
         delete?: never;
         options?: never;
@@ -2814,6 +2820,8 @@ export interface paths {
          *     to today; a future month has no days) and their month summary with the late counters, so the staff app shows
          *     "2 small lates, 1 more makes an absent day" and the half days. A user exempt from attendance (FR-ATT-014) gets
          *     no days and `summary` null. Bad `month` → 400.
+         *     1.80.0 (FR-ATT-019): `today` and `upcoming` (the dates after today with the kind of day they will be; an exempt user
+         *     gets none). Past dates and today stay in `days`.
          */
         get: operations["myAttendanceMonth"];
         put?: never;
@@ -7449,7 +7457,10 @@ export interface components {
             accuracyM: number;
             /** @default false */
             mock: boolean;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When the phone took the fix. On a visit (1.81.0, FR-VIS-007) the server checks duty hours at this time (else checkInAt) and returns it
+             */
             fixAt?: string;
         };
         /**
@@ -7457,6 +7468,11 @@ export interface components {
          * @enum {string}
          */
         GeoUnavailableReason: "permission_denied" | "location_off" | "timeout" | "no_fix";
+        /**
+         * @description Why a visit has no point: GeoUnavailableReason plus `off_duty` (1.81.0, FR-VIS-007): taken outside duty hours, so not stored. The app sends it when it took no fix off duty; the server sets it when it drops a point. Clients show an unknown value as no_fix
+         * @enum {string}
+         */
+        VisitGeoUnavailableReason: "permission_denied" | "location_off" | "timeout" | "no_fix" | "off_duty";
         TileProvider: {
             /** @example provider-a */
             id?: string;
@@ -8497,7 +8513,9 @@ export interface components {
              * @description `code` is one of PLAN_SETTLED, AMOUNT_EXCEEDS_OUTSTANDING, PLAN_NOT_FOUND, CUSTOMER_INACTIVE, PERIOD_LOCKED,
              *     ERP_VALIDATION, GAVE_UP and, since 1.13.0, PLAN_CLOSED (invoice returned/cancelled in the ERP),
              *     DUPLICATE_SAME_DAY (the ERP already has a payment on that invoice that day), METHOD_NOT_AVAILABLE
-             *     (no ERP payment method of that kind at the branch), COLLECTOR_NOT_LINKED (staff user has no ERP employee).
+             *     (no ERP payment method of that kind at the branch), COLLECTOR_NOT_LINKED (staff user has no ERP employee) and,
+             *     since 1.79.0, RECORDED_WHILE_DISABLED (recorded while the collector's account was deactivated or the phone
+             *     removed; set when it arrives, held for a manager, not sent to the ERP until resolved).
              *     Show `message` (bn/en); unknown codes are possible.
              */
             conflict?: {
@@ -8729,20 +8747,30 @@ export interface components {
             outcome: components["schemas"]["VisitOutcome"];
             /** @description null when no GPS fix could be taken (1.2.0); send geoUnavailableReason */
             geo: components["schemas"]["GeoFix"] | null;
-            geoUnavailableReason?: components["schemas"]["GeoUnavailableReason"];
+            /** @description Required in practice when geo is null. On responses (1.81.0) present only when geo is null */
+            geoUnavailableReason?: components["schemas"]["VisitGeoUnavailableReason"];
             photoMediaIds?: string[];
             /** @enum {string} */
             source?: "manual" | "suggested";
             /** @description Set when the visit was made together with co-work partners (1.9.0). The server works out who took part. */
             coWorkSessionId?: string;
         };
+        LatLngPoint: {
+            lat: number;
+            lng: number;
+        };
+        /** @description A recorded visit. On responses (1.81.0) `geo` carries `fixAt` when the phone sent it, and `geoUnavailableReason` is given only when geo is null */
         Visit: components["schemas"]["VisitCreate"] & {
             id?: string;
             userId?: string;
             /** @description Display name of userId, so any staff of the branch can say who visited (1.31.0, FR-ACT-002) */
             userName?: string;
             checkOutAt?: string | null;
+            /** @description Metres from the customer pin to the visit point, worked out when the visit was received; null when either is missing */
             distanceToPinM?: number | null;
+            /** @description Added in 1.81.0 (FR-VIS-007). The customer pin distanceToPinM was measured to (visits received before 1.81.0: the current pin); null when the customer has no pin. Draw it with the visit point */
+            customerPin?: components["schemas"]["LatLngPoint"] | null;
+            /** @description e.g. far_from_pin, mock_location, no_location, not_in_scope_at_record_time, cowork_invalid; `off_duty` (1.81.0): the point was taken outside duty hours and dropped (geo null, geoUnavailableReason off_duty) */
             flags?: string[];
             /** @description null for a single visit (1.9.0) */
             coWork?: components["schemas"]["VisitCoWork"] | null;
@@ -17850,7 +17878,19 @@ export interface operations {
                 content: {
                     "application/json": {
                         month: string;
+                        /**
+                         * Format: date
+                         * @description Added in 1.80.0 (FR-ATT-019). The server's Asia/Dhaka business date: `days` end here, `upcoming` starts the day after.
+                         */
+                        today: string;
                         days: components["schemas"]["AttendanceDay"][];
+                        /** @description Added in 1.80.0 (FR-ATT-019). The dates of the month after `today`, oldest first, with the kind of day each will be from the shift's weekly off days, holidays and approved leave (as for an attendance day). Empty for a past month and for a user exempt from attendance. */
+                        upcoming: {
+                            /** Format: date */
+                            businessDate: string;
+                            /** @enum {string} */
+                            kind: "working" | "weekly_off" | "holiday" | "leave";
+                        }[];
                         summary: components["schemas"]["AttendanceSummaryRow"] | null;
                         /** @description The late rules in force (settings), so the app can say how many more small lates make an absent day */
                         rules: {
@@ -18612,6 +18652,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncPushResponse"];
+                };
+            };
+            /** @description UNAUTHENTICATED / TOKEN_EXPIRED (refresh and retry), or since 1.79.0 ACCOUNT_DISABLED / DEVICE_REVOKED (do not refresh; sign out and keep the outbox). Nothing in the batch is applied. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };

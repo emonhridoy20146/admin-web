@@ -214,6 +214,21 @@ test('visits: filter by outcome, open a visit with photos and view one', async (
   await expect(page.getByRole('img', { name: /ভিজিটের ছবি/ })).toBeVisible();
 });
 
+test('visits: the drawer shows where the visit was recorded, the customer pin and the distance (FR-VIS-007)', async ({ page }) => {
+  await login(page);
+  await nav(page, visitsBn.title, S.field);
+  await pickRange(page, commonBn.range['7d']);
+  // a visit near its customer's pin
+  const row = page.locator('tbody tr', { has: page.locator('svg.lucide-map-pin-check') }).first();
+  await row.getByRole('button').first().click();
+  const d = page.getByRole('dialog');
+  await expect(d.getByRole('heading', { name: visitsBn.map.title })).toBeVisible();
+  await expect(d.getByRole('application', { name: new RegExp(visitsBn.map.label.split('{{name}}')[1]!.trim()) })).toBeVisible();
+  await expect(d.getByTestId('visit-map-caption')).toContainText(visitsBn.map.distance.split('{{n}}')[0]!.trim());
+  await d.getByRole('link', { name: visitsBn.map.open }).click();
+  await expect(page).toHaveURL(/\/routes\/\?user=[^&]+&date=\d{4}-\d{2}-\d{2}/);
+});
+
 test('attendance: day list, correct an entry with a reason, month matrix', async ({ page }) => {
   await login(page, 'manager');
   await nav(page, attendanceBn.title, S.staff);

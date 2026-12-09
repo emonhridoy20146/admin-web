@@ -715,6 +715,7 @@ for (let d = 0; d < 30; d++) {
           geoUnavailableReason: noGeo ? p2(['permission_denied', 'location_off', 'timeout', 'no_fix'] as const) : undefined,
           photoMediaIds: r2() < 0.35 ? Array.from({ length: i2(1, 3) }, () => oid('6768')) : [], source: r2() < 0.3 ? 'suggested' : 'manual',
           distanceToPinM: noGeo || c.item.location?.status !== 'ok' ? null : dist, flags: [...(mock ? ['mock_location'] : []), ...(far ? ['far_from_pin'] : [])],
+          customerPin: c.item.location?.status === 'ok' && c.item.location.lat != null && c.item.location.lng != null ? { lat: c.item.location.lat, lng: c.item.location.lng } : null,
           customer: { id: c.item.id, name: c.item.name, code: c.item.code }, user: { id: s.id, name: s.name?.en },
         },
       });

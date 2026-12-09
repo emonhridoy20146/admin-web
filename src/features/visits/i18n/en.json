@@ -43,7 +43,8 @@
     "permission_denied": "Permission denied",
     "location_off": "Location was off",
     "timeout": "Timed out",
-    "no_fix": "No GPS signal"
+    "no_fix": "No GPS signal",
+    "off_duty": "Off duty (location not kept)"
   },
   "metres": "{{n}} m",
   "ongoing": "Ongoing",
@@ -98,5 +99,18 @@
   "validation": {
     "customer": "Select a customer",
     "outcome": "Choose an outcome"
+  },
+  "map": {
+    "title": "Where it was recorded",
+    "label": "Map of the visit point and the pin of {{name}}",
+    "pin": "Pin of {{name}}",
+    "point": "{{name}} was here",
+    "distance": "{{n}} m from the pin",
+    "noPoint": "No visit location; customer pin only",
+    "noPin": "The customer has no pin, so the distance is unknown",
+    "open": "Open in the big map",
+    "legend": "Map legend",
+    "legendPoint": "Visit point",
+    "legendPin": "Customer pin"
   }
 }
