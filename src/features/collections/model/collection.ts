@@ -25,6 +25,22 @@ export function presetFor(from: string, to: string, today: string): RangePreset 
   );
 }
 
+/**
+ * Money that does not count: voided (by the office or withdrawn by the collector), or a conflict resolved by voiding
+ * or refunding. Owner report 2026-12-12 (a voided payment must never look counted): these rows show their amount
+ * struck through with "not counted", and no client-side sum may include them.
+ */
+export const NOT_COUNTED = ['voided', 'resolved_voided', 'resolved_refund'] as const;
+export function isNotCounted(status?: string | null): boolean {
+  return !!status && (NOT_COUNTED as readonly string[]).includes(status);
+}
+
+/** Recorded in the field and not yet in the ERP (shown with the "pending" look, summed apart from ERP money). */
+export const PENDING_IN_FIELD = ['received', 'posting', 'posting_failed', 'conflict'] as const;
+export function isPendingInField(status?: string | null): boolean {
+  return !!status && (PENDING_IN_FIELD as readonly string[]).includes(status);
+}
+
 /** FR-COL-009: only collections not yet in the ERP can be voided here; posted money is reversed in the ERP. */
 export const VOIDABLE = ['received', 'posting', 'posting_failed'] as const;
 export function canVoid(status?: string): boolean {

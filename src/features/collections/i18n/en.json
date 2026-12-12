@@ -13,7 +13,8 @@
   "allStatus": "All statuses",
   "flagged": "Flagged only",
   "totals": "Totals by method",
-  "total": "Total",
+  "total": "Recorded in the field (in the ERP + not yet in the ERP)",
+  "notCounted": "Not counted",
   "excludesVoided": "Excludes voided and refunded",
   "col": {
     "receipt": "Receipt",
