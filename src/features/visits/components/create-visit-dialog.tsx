@@ -4,27 +4,30 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Dialog } from '@/shared/ui/overlay';
 import { Button } from '@/shared/ui/button';
-import { Field, Select, Textarea } from '@/shared/ui/form';
+import { Field, Select } from '@/shared/ui/form';
+import { ErrorBanner } from '@/shared/ui/feedback';
 import { CustomerPicker } from '@/shared/ui/customer-picker';
 import { useCreateVisit, type VisitOutcome } from '../api/visits';
 import { OUTCOMES } from '../model/visit';
 
 export function CreateVisitDialog({ open, onOpenChange, initialCustomer }: { open: boolean; onOpenChange: (o: boolean) => void; initialCustomer?: { id: string; name: string } }) {
   const { t } = useTranslation('visits');
+  const { t: tc } = useTranslation();
 
   const create = useCreateVisit();
   const [customerId, setCustomerId] = useState(initialCustomer?.id ?? '');
   const [customerName, setCustomerName] = useState(initialCustomer?.name ?? '');
   const [outcome, setOutcome] = useState<VisitOutcome | ''>('');
-  const [note, setNote] = useState('');
+  const [clientId, setClientId] = useState(() => crypto.randomUUID());
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const reset = () => {
     setCustomerId(initialCustomer?.id ?? '');
     setCustomerName(initialCustomer?.name ?? '');
     setOutcome('');
-    setNote('');
     setErrors({});
+    setClientId(crypto.randomUUID());
+    create.reset();
   };
 
   const validate = () => {
@@ -37,11 +40,11 @@ export function CreateVisitDialog({ open, onOpenChange, initialCustomer }: { ope
 
   const submit = async () => {
     if (!validate()) return;
-    await create.mutateAsync({
-      customerId,
-      outcome: outcome as VisitOutcome,
-      note: note.trim() || undefined,
-    });
+    try {
+      await create.mutateAsync({ clientId, customerId, outcome: outcome as VisitOutcome });
+    } catch {
+      return; // the dialog stays open with the error and its requestId
+    }
     toast.success(t('created'));
     reset();
     onOpenChange(false);
@@ -59,7 +62,7 @@ export function CreateVisitDialog({ open, onOpenChange, initialCustomer }: { ope
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={() => { reset(); onOpenChange(false); }}>
-            {t('actions.cancel', { ns: 'translation' })}
+            {tc('actions.cancel')}
           </Button>
           <Button variant="primary" loading={create.isPending} onClick={submit}>
             {t('create')}
@@ -68,6 +71,7 @@ export function CreateVisitDialog({ open, onOpenChange, initialCustomer }: { ope
       }
     >
       <div className="space-y-4 px-5 pb-2">
+        {create.error ? <ErrorBanner error={create.error} /> : null}
         <Field label={t('field.customer')} help={t('field.customerHelp')} error={errors.customer} required>
           {(id) => (
             <CustomerPicker
@@ -94,10 +98,6 @@ export function CreateVisitDialog({ open, onOpenChange, initialCustomer }: { ope
               ))}
             </Select>
           )}
-        </Field>
-
-        <Field label={t('field.note')}>
-          {(id) => <Textarea id={id} value={note} onChange={(e) => setNote(e.target.value)} rows={2} />}
         </Field>
       </div>
     </Dialog>

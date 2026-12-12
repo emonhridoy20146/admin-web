@@ -1,13 +1,15 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { formatMoney } from '@/shared/lib/format';
 import { Dialog } from '@/shared/ui/overlay';
 import { Button } from '@/shared/ui/button';
+import { ErrorBanner } from '@/shared/ui/feedback';
 import { Field, Input, Select, Textarea } from '@/shared/ui/form';
 import { CustomerPicker } from '@/shared/ui/customer-picker';
 import { useCreateCollection } from '../api/collections';
+import { attemptFor, type CollectAttempt } from '../model/collect-attempt';
 import type { components } from '@/shared/api/schema';
 
 const METHODS: components['schemas']['PaymentMethod'][] = ['cash', 'bkash', 'nagad', 'rocket', 'bank_transfer', 'other_mobile'];
@@ -27,7 +29,8 @@ export function CollectDialog({ open, onOpenChange, initialCustomer }: { open: b
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  // one Idempotency-Key per payment: kept for a retry of the same payment, new for the next one
+  const attempt = useRef<CollectAttempt | null>(null);
 
   const reset = () => {
     setCustomerId(initialCustomer?.id ?? '');
@@ -39,6 +42,8 @@ export function CollectDialog({ open, onOpenChange, initialCustomer }: { open: b
     setPlan('');
     setNote('');
     setErrors({});
+    attempt.current = null;
+    create.reset();
   };
 
   const validate = () => {
@@ -53,18 +58,21 @@ export function CollectDialog({ open, onOpenChange, initialCustomer }: { open: b
 
   const submit = async () => {
     if (!validate()) return;
-    await create.mutateAsync({
-      key: idempotencyKey,
-      body: {
-        customerId,
-        amountPoisha: Math.round(Number(amount) * 100),
-        method,
-        receiptNo: receipt.trim(),
-        transactionRef: txnRef.trim() || undefined,
-        erpPlanId: plan.trim() || undefined,
-        note: note.trim() || undefined,
-      },
-    });
+    const body = {
+      customerId,
+      amountPoisha: Math.round(Number(amount) * 100),
+      method,
+      receiptNo: receipt.trim(),
+      transactionRef: txnRef.trim() || undefined,
+      erpPlanId: plan.trim() || undefined,
+      note: note.trim() || undefined,
+    };
+    const a = (attempt.current = attemptFor(attempt.current, body));
+    try {
+      await create.mutateAsync({ key: a.key, clientId: a.clientId, recordedAt: a.recordedAt, body });
+    } catch {
+      return; // the dialog stays open with the error and its requestId; nothing was recorded as far as the panel knows
+    }
     toast.success(t('collected'));
     reset();
     onOpenChange(false);
@@ -97,6 +105,7 @@ export function CollectDialog({ open, onOpenChange, initialCustomer }: { open: b
       }
     >
       <div className="space-y-4 px-5 pb-2">
+        {create.error ? <ErrorBanner error={create.error} /> : null}
         <Field label={t('collectField.customer')} help={t('collectField.customerHelp')} error={errors.customer} required>
           {(id) => (
             <CustomerPicker
