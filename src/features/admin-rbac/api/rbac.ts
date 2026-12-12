@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchAllUsers } from '@/shared/api/all-users';
 import { api, unwrap } from '@/shared/api/client';
 import { emit, EV } from '@/shared/feature/events';
 import type { components, operations } from '@/shared/api/schema';
@@ -34,7 +35,7 @@ export function useBranchOverrides(branchId: string | undefined) {
 export function useRoleHolders(branchId: string | undefined, role: Role | undefined) {
   return useQuery({
     queryKey: ['admin-rbac', 'holders', branchId, role],
-    queryFn: () => unwrap(api.GET('/users', { params: { query: { branchId, role, active: true, limit: 100 } } })),
+    queryFn: async () => ({ items: await fetchAllUsers({ branchId, role, active: true }) }),
     enabled: !!branchId && !!role,
   });
 }
