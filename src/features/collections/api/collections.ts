@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from '@/shared/api/client';
+import { autoRefresh, type AutoRefreshOptions } from '@/shared/api/auto-refresh';
 import { useBranchId } from '@/shared/lib/ui-store';
 import { emit, EV, useInvalidateOn } from '@/shared/feature/events';
 
@@ -12,7 +13,8 @@ export type Collection = components['schemas']['Collection'];
 export type CollectionQuery = NonNullable<operations['listCollections']['parameters']['query']>;
 export type ResolveBody = operations['resolveCollection']['requestBody']['content']['application/json'];
 
-export function useCollections(params: Omit<CollectionQuery, 'branchId'>) {
+/** `refresh` (FR-W-088): reloads every minute while nothing is open on the page. Reading only; money actions stay as they are. */
+export function useCollections(params: Omit<CollectionQuery, 'branchId'>, refresh: AutoRefreshOptions = { live: false }) {
   const branchId = useBranchId();
   const query = { ...params, branchId };
   useInvalidateOn(ERP_EVENTS, ERP_KEYS);
@@ -20,6 +22,7 @@ export function useCollections(params: Omit<CollectionQuery, 'branchId'>) {
     queryKey: ['collections', 'list', query],
     queryFn: () => unwrap(api.GET('/collections', { params: { query } })),
     placeholderData: keepPreviousData,
+    ...autoRefresh(refresh),
   });
 }
 
