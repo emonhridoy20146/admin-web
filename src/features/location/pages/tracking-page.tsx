@@ -15,7 +15,6 @@ import { DataTable, type Column } from '@/shared/ui/data-table';
 import { EmptyState } from '@/shared/ui/feedback';
 import { Badge, StatusBadge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { Select } from '@/shared/ui/form';
 import { FilterChip } from '@/shared/ui/primitives';
 import { Drawer } from '@/shared/ui/overlay';
 import { useStaff, useTrackingStatus, type TrackingRow } from '../api/location';
@@ -44,9 +43,9 @@ export function TrackingPage() {
   const url = useUrlState();
   const today = todayDhaka();
   const show = listOf(url.getList('state'), TRACKING_STATES);
-  const branch = url.get('branch');
-  const branchOk = !branch || (branches.data ?? []).some((b) => b.id === branch);
-  const q = useTrackingStatus(branchOk ? branch : null);
+  // The branch is the header's branch switcher (`?branch=`, FR-W-003). This page had its own select writing the same
+  // parameter: picking a branch here switched the whole panel, and "all branches" snapped back (study 2026-12-12).
+  const q = useTrackingStatus();
 
   const all = useMemo(() => q.data ?? [], [q.data]);
   const n = useMemo(() => countTracking(all), [all]);
@@ -169,12 +168,6 @@ export function TrackingPage() {
             </FilterChip>
           ))}
         </div>
-        {(branches.data?.length ?? 0) > 1 ? (
-          <Select aria-label={t('tracking.branch')} value={branchOk ? branch : ''} onChange={(e) => url.set({ branch: e.target.value || null })} className="h-9 lg:w-56">
-            <option value="">{t('tracking.allBranches')}</option>
-            {(branches.data ?? []).map((b) => <option key={b.id} value={b.id}>{pickText(b.name, locale)}</option>)}
-          </Select>
-        ) : null}
       </div>
 
       <p className="mb-3 text-sm text-fg-secondary" data-testid="tracking-summary">
