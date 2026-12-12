@@ -22,3 +22,17 @@ describe('collection model', () => {
     expect(r[0]!.share).toBeCloseTo(0.75);
   });
 });
+
+import { isNotCounted, isPendingInField } from '../model/collection';
+
+/** Owner report 2026-12-12: a voided payment must never look counted. */
+describe('which collections count', () => {
+  it('voided and refunded money is not counted', () => {
+    for (const s of ['voided', 'resolved_voided', 'resolved_refund']) expect(isNotCounted(s)).toBe(true);
+    for (const s of ['received', 'posting', 'posted', 'conflict', 'posting_failed', 'resolved_posted', undefined, null]) expect(isNotCounted(s)).toBe(false);
+  });
+  it('pending in the field is only what still waits for the ERP', () => {
+    for (const s of ['received', 'posting', 'posting_failed', 'conflict']) expect(isPendingInField(s)).toBe(true);
+    for (const s of ['posted', 'resolved_posted', 'voided', 'resolved_voided', 'resolved_refund', undefined]) expect(isPendingInField(s)).toBe(false);
+  });
+});

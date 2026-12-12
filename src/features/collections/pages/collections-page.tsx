@@ -35,7 +35,7 @@ import {
   METHOD_COLOR,
   METHOD_ORDER,
   orderedTotals,
-} from '../model/collection';
+  isNotCounted, isPendingInField } from '../model/collection';
 
 const STATUSES = [
   'posted',
@@ -103,11 +103,14 @@ export function CollectionsPage() {
       priority: 1,
       mobile: 'amount',
       cell: (c) => (
-        <MoneyText
-          poisha={c.amountPoisha ?? 0}
-          pending={['received', 'posting', 'posting_failed', 'conflict'].includes(c.status!)}
-          className="font-medium"
-        />
+        isNotCounted(c.status) ? (
+          <span className="inline-flex flex-col items-end" data-testid="not-counted">
+            <MoneyText poisha={c.amountPoisha ?? 0} className="font-medium text-fg-tertiary line-through" />
+            <span className="text-xs text-fg-tertiary">{t('notCounted')}</span>
+          </span>
+        ) : (
+          <MoneyText poisha={c.amountPoisha ?? 0} pending={isPendingInField(c.status)} className="font-medium" />
+        )
       ),
     },
     {
@@ -240,7 +243,9 @@ export function CollectionsPage() {
             {q.isLoading ? (
               <Skeleton className="mt-1 h-8 w-40" />
             ) : (
-              <MoneyText poisha={sum} className="text-3xl font-semibold tracking-tight" />
+              <span data-testid="collections-total" data-poisha={sum}>
+                <MoneyText poisha={sum} className="text-3xl font-semibold tracking-tight" />
+              </span>
             )}
           </div>
           <div className="text-sm text-fg-tertiary">

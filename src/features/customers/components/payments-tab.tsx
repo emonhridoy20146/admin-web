@@ -1,4 +1,5 @@
 'use client';
+import { isPendingInField } from '@/features/collections';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { Receipt } from 'lucide-react';
@@ -16,7 +17,8 @@ import type { CustomerDetail } from '../api/customers';
 export function PaymentsTab({ c }: { c: CustomerDetail }) {
   const { t } = useTranslation('customers');
   const { t: tc } = useTranslation();
-  const pending = c.pendingCollections ?? [];
+  // only money still waiting for the ERP: a voided or refunded collection is never listed as pending (owner report 2026-12-12)
+  const pending = (c.pendingCollections ?? []).filter((p) => isPendingInField(p.status));
   return (
     <div className="space-y-4">
       <Card className="overflow-hidden border-st-pending/30">

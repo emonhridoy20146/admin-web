@@ -39,3 +39,35 @@ test('a voided collection says who and how; an edited one says what it was; the 
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
 });
+
+/**
+ * Owner report 2026-12-12: a voided payment must never look counted. In the list its amount is struck through with
+ * "not counted"; voiding a collection takes its amount out of the total at once.
+ */
+test('a voided collection is struck through and leaves the total', async ({ page }) => {
+  await login(page, 'manager');
+  await page.goto('/collections/?status=voided&from=2020-01-01&to=2099-12-31');
+  const first = page.locator('tbody tr').first();
+  await expect(first.getByTestId('not-counted')).toContainText(colBn.notCounted);
+  await expect(first.getByTestId('not-counted').locator('.line-through')).toBeVisible();
+  // only voided rows are in view: nothing counts
+  await expect(page.getByTestId('collections-total')).toHaveAttribute('data-poisha', '0');
+
+  // void one that is still waiting for the ERP: the total drops by exactly its amount
+  await page.goto('/collections/?status=received&from=2020-01-01&to=2099-12-31');
+  const total = page.getByTestId('collections-total');
+  await expect(page.locator('tbody tr').first()).toBeVisible();
+  const before = Number(await total.getAttribute('data-poisha'));
+  expect(before).toBeGreaterThan(0);
+  const listed = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/collections') && r.request().method() === 'GET');
+  await page.reload();
+  const row = (await (await listed).json()).items[0] as { id: string; amountPoisha: number };
+  await page.locator(`tbody tr[data-row-key="${row.id}"]`).click();
+  await page.getByRole('dialog').getByRole('button', { name: colBn.void }).click();
+  // the reason dialog closes; the drawer stays open on the now voided collection
+  const reason = page.getByRole('dialog').last();
+  await reason.locator('textarea').fill('ভুল গ্রাহকের নামে রেকর্ড হয়েছিল');
+  await reason.getByRole('button', { name: new RegExp(`৳.* ${colBn.voidConfirm.replace('{{amount}}', '').trim()}$`) }).click();
+  await expect(page.getByTestId('voided-block')).toBeVisible();
+  await expect.poll(async () => Number(await total.getAttribute('data-poisha'))).toBe(before - row.amountPoisha);
+});
