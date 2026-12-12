@@ -8,8 +8,14 @@ import { login, nav, S, submenu } from '../fixtures';
 // from the 5th the previous months' photos can be deleted in one go after typing DELETE <YYYY-MM>; an admin deletes the
 // attendance photos of a staff member's day and a log stays where each photo was.
 
-const serious = async (page: import('@playwright/test').Page) =>
-  (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`);
+// axe reads colours as they are at that instant: wait until the dialog's pop-in and the button's opacity transition
+// have ended, or a half-faded text is reported as low contrast (seen once in CI on 2026-12-12, `color-contrast` on
+// the confirm dialog's hint). The check itself is unchanged.
+const serious = async (page: import('@playwright/test').Page) => {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  return r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`);
+};
 
 test('photo storage: alert from the 5th, typed confirmation, deletes every previous month with progress', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-22T10:00:00+06:00'));
