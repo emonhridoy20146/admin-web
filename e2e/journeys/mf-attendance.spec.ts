@@ -134,7 +134,10 @@ test('day: a failed save stays in the dialog with a banner, and works after the 
 });
 
 test('day: set a past day status with a reason from the whole-day path; the row shows the manager badge', async ({ page }) => {
-  const yesterday = new Date(Date.now() + 6 * 3600_000 - 86400_000).toISOString().slice(0, 10);
+  // Pinned to a Wednesday (CLAUDE.md §6): the mock makes every Friday an off day, so "yesterday" from the real clock
+  // made this test fail on every Dhaka Saturday (2026-12-12). Yesterday is then Tuesday 8 December, a working day.
+  await page.clock.setFixedTime(new Date('2026-12-09T12:00:00+06:00'));
+  const yesterday = '2026-12-08';
   await page.goto(`/mf/attendance/?date=${yesterday}`);
   await rowOf(page, 'FS-002').getByTestId('att-correct').click();
   const dlg = page.getByRole('dialog', { name: bn.edit.title });
