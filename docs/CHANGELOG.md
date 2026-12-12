@@ -18,6 +18,8 @@
 - Mock API: `src/test/mocks/mf-inbox.ts` (answers only on the inbox page). Tests: `e2e/journeys/mf-inbox.spec.ts`, `inbox-model.test.ts`; the page is in the accessibility check.
 
 
+### Fixed — Tracking status no longer switches the whole panel's branch (study 2026-12-12)
+- `/tracking` had its own branch select that wrote the header's `?branch=`: choosing a branch there changed the branch of every page (and was remembered), and "All my branches" snapped back. The select is removed; the header's branch switcher scopes the page like everywhere else. Test in `tracking-status.spec.ts`.
 ### Changed — API types regenerated from field-api 1.77.0 (Microfinance)
 - `contract/openapi.yaml` and `src/shared/api/schema.d.ts` are the server's current contract (1.77.0, was 1.72.0): samities, optional member fields, dashboard numbers, promise lifecycle, notices, collections and rbac additions.
 - The member edit dialog no longer insists on father's name, mother's name, address and guarantor (the server made them optional); only the Bangla name is required. The member's promise tab and timeline accept a promise row without a date or attempt number.
