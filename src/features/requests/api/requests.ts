@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchAllUsers } from '@/shared/api/all-users';
 import { api, unwrap } from '@/shared/api/client';
 import { useBranchId } from '@/shared/lib/ui-store';
 import { useCan, useSession } from '@/shared/auth/session';
@@ -75,7 +76,7 @@ export function useRequestBadge(): number | undefined {
 export function useRequestPeople(enabled: boolean) {
   return useQuery({
     queryKey: ['requests', 'people'],
-    queryFn: async () => ((await unwrap(api.GET('/users', { params: { query: { active: true, limit: 100 } } }))).items ?? []).filter((u) => u.role !== 'viewer'),
+    queryFn: async () => (await fetchAllUsers({ active: true })).filter((u) => u.role !== 'viewer'),
     staleTime: 5 * 60_000,
     enabled,
   });

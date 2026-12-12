@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchAllUsers } from '@/shared/api/all-users';
 import { api, unwrap } from '@/shared/api/client';
 import { useBranchId } from '@/shared/lib/ui-store';
 import { useCan, useSession } from '@/shared/auth/session';
@@ -59,7 +60,7 @@ export function useTaskBadge(): number | undefined {
 export function useStaffOf(branchId: string | undefined) {
   return useQuery({
     queryKey: ['tasks', 'staff', branchId ?? 'all'],
-    queryFn: async () => (await unwrap(api.GET('/users', { params: { query: { branchId, role: 'field_staff', active: true, limit: 100 } } }))).items ?? [],
+    queryFn: () => fetchAllUsers({ branchId, role: 'field_staff', active: true }),
     staleTime: 5 * 60_000,
   });
 }
