@@ -25,7 +25,7 @@ import { PrintMasthead } from './print-masthead';
 import { useBranchSync } from './branch-switcher';
 import { countLabel, foldChange, isFolded, isForeign, lastTabHref, useBadgeSum, useRememberFilters } from './nav-state';
 import { useBranchFlags, useErpFreshnessWatch, useMe } from '../api/queries';
-import { hardNavigate, loginUrl } from '@/shared/lib/hard-nav';
+import { hardNavigate, hereForNext, loginUrl } from '@/shared/lib/hard-nav';
 
 // Ashar Alo (`business`) is the other business: it closes the sidebar, below Howlader's groups and Administration.
 const GROUPS: NavGroup[] = ['top', 'field', 'people', 'insights', 'admin', 'business'];
@@ -60,9 +60,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         .catch(() => false)
         .then((mfOnly) => (mfOnly ? true : refreshSession()))
         .then((ok) => {
-          if (!ok) hardNavigate(loginUrl({ next: pathname }));
+          if (!ok) hardNavigate(loginUrl({ next: hereForNext() }));
         });
-    else if (status === 'anonymous') hardNavigate(loginUrl({ next: pathname }));
+    else if (status === 'anonymous') hardNavigate(loginUrl({ next: hereForNext() }));
   }, [status, pathname]);
 
   // A Howlader admin with a linked MF account gets the MF session silently when the master flag is on (FR-MF-021).
@@ -72,11 +72,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [status, mfModule, mustChange]);
 
   useEffect(() => {
-    if (status === 'authenticated' && mustChange) router.replace(`/change-password/?next=${encodeURIComponent(pathname)}`);
+    if (status === 'authenticated' && mustChange) router.replace(`/change-password/?next=${encodeURIComponent(hereForNext())}`);
   }, [status, mustChange, router, pathname]);
 
   useEffect(() => {
-    const off = onForcedLogout((reason) => hardNavigate(loginUrl({ reason })));
+    const off = onForcedLogout((reason) => hardNavigate(loginUrl({ reason, next: hereForNext() })));
     const stop = scheduleProactiveRefresh();
     return () => {
       off();
