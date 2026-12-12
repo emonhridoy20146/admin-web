@@ -55,11 +55,12 @@ export function useCustomerForConflict(id: string | undefined) {
 export function useCreateCollection() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ key, body }: { key: string; body: { customerId: string; amountPoisha: number; method: components['schemas']['PaymentMethod']; receiptNo: string; erpPlanId?: string; transactionRef?: string; note?: string } }) =>
+    // key, clientId and recordedAt come from the dialog's attempt (model/collect-attempt): the same on a retry, new for another payment
+    mutationFn: ({ key, clientId, recordedAt, body }: { key: string; clientId: string; recordedAt: string; body: { customerId: string; amountPoisha: number; method: components['schemas']['PaymentMethod']; receiptNo: string; erpPlanId?: string; transactionRef?: string; note?: string } }) =>
       unwrap(
         api.POST('/collections', {
           params: { header: { 'Idempotency-Key': key } },
-          body: { ...body, clientId: crypto.randomUUID(), recordedAt: new Date().toISOString(), geo: null, geoUnavailableReason: 'permission_denied' },
+          body: { ...body, clientId, recordedAt, geo: null, geoUnavailableReason: 'permission_denied' },
         }),
       ),
     onSuccess: () => {

@@ -1361,6 +1361,23 @@ export const handlers = [
     db.addAudit({ actor: actor(ctx.user), action: 'promise.cancel', entity: 'promise', entityId: p.row.id, branchId: p.branchId, before: { status: 'open' }, after: { status: 'cancelled' }, reason: b.reason });
     return HttpResponse.json({});
   })),
+  // POST /visits (office): idempotent by clientId; a customer without a pin cannot be visited from the office in the mock (error path)
+  http.post(`${BASE}/visits`, authed(async ({ request, ctx }) => {
+    const deny = need(ctx, 'visit.record');
+    if (deny) return deny;
+    const b = (await request.json()) as S['VisitCreate'];
+    const again = db.visits.find((x) => x.row.clientId === b.clientId);
+    if (again) return HttpResponse.json(again.row);
+    const cust = db.customerById(b.customerId);
+    if (!cust || !custBranchOk(ctx, cust)) return problem(404, 'NOT_FOUND', 'Customer not found');
+    const row: S['VisitListItem'] = {
+      id: db.oid('6765'), clientId: b.clientId, customerId: b.customerId, userId: ctx.user.id, checkInAt: b.checkInAt, checkOutAt: b.checkInAt, outcome: b.outcome, geo: null,
+      geoUnavailableReason: b.geoUnavailableReason, photoMediaIds: [], source: 'manual', distanceToPinM: null, flags: [], customerPin: null,
+      customer: { id: cust.item.id, name: cust.item.name, code: cust.item.code }, user: { id: ctx.user.id, name: ctx.user.name?.en },
+    };
+    db.visits.push({ branchId: cust.branchId, row });
+    return HttpResponse.json(row, { status: 201 });
+  })),
   http.get(`${BASE}/visits`, authed(({ ctx, url }) => {
     const deny = need(ctx, 'visit.view');
     if (deny) return deny;
@@ -1975,6 +1992,28 @@ export const handlers = [
     if (!c) return problem(404, 'NOT_FOUND', 'Collection not found');
     const pos = db.cashPositions.find((p) => p.userId === c.collector?.id);
     return HttpResponse.json({ ...c, cashOnHand: pos });
+  })),
+  // POST /collections (office): Idempotency-Key replays the stored answer; a receipt number is used once
+  http.post(`${BASE}/collections`, authed(async ({ request, ctx }) => {
+    const deny = need(ctx, 'collection.record');
+    if (deny) return deny;
+    const key = request.headers.get('Idempotency-Key');
+    if (!key) return problem(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key header required');
+    if (idem.has(key)) return HttpResponse.json(idem.get(key), { headers: { 'Idempotent-Replayed': 'true' } });
+    const b = (await request.json()) as S['CollectionCreate'];
+    const again = db.collections.find((x) => x.clientId === b.clientId);
+    if (again) return HttpResponse.json(again);
+    const cust = db.customerById(b.customerId);
+    if (!cust || !custBranchOk(ctx, cust)) return problem(404, 'NOT_FOUND', 'Customer not found');
+    if (db.collections.some((x) => x.receiptNo === b.receiptNo)) return problem(409, 'BUSINESS_RULE', 'This receipt number is already used');
+    const c: S['Collection'] = {
+      id: db.oid('6750'), clientId: b.clientId, customer: { id: cust.item.id, name: cust.item.name, code: cust.item.code }, erpPlanId: b.erpPlanId,
+      collector: { id: ctx.user.id, name: ctx.user.name?.en }, amountPoisha: b.amountPoisha, method: b.method, transactionRef: b.transactionRef ?? null,
+      receiptNo: b.receiptNo, erpReceiptNo: null, recordedAt: b.recordedAt, receivedAt: new Date().toISOString(), status: 'received', conflict: null, resolution: null, flags: ['no_location'], distanceToPinM: null,
+    };
+    db.collections.push(c);
+    idem.set(key, c);
+    return HttpResponse.json(c, { status: 201 });
   })),
   http.post(`${BASE}/collections/:id/resolve`, authed(async ({ request, params, ctx }) => {
     const deny = need(ctx, 'collection.resolve');

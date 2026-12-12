@@ -47,6 +47,9 @@ Status (2026-11-17): ◐ brought forward on owner request: leave approvals (`/at
 - ☑ Contract **1.65.0** pinned (field-api `main` e13662e, PR #66; FR-CUS-025, ADR-081). Permission catalog 77 keys (`customer.address.request`, `.approve`, `.manage`).
 - ☑ ERP and second address labelled on the customer header, Contact card (page and drawer) and list rows / cards, with who · branch, when and Pending approval; Add / Edit / Remove / Request change / History by permission; approvals page `/address-requests` with nav badge; inbox `customer.address_request` with context text (FR-W-085, ADR-W41). Unit, component and e2e (390 / 1440 px, axe) green.
 
+## Status notes (2026-12-12: record dialogs)
+- ☑ Collect dialog: one Idempotency-Key per payment (was one per dialog lifetime); Collect / New visit dialogs show server errors; Cancel labels; note box removed from New visit (not in the contract). Unit and e2e green.
+
 ## Status notes (2026-12-02, contract 1.60.0: admin overrides an attendance day)
 - ☑ Contract **1.60.0** pinned (field-api branch `feat/attendance-override-1.60.0` 92845b4, PR #60; FR-ATT-017, ADR-079). Permission catalog 74 keys (`attendance.override`).
 - ☑ Inbox context: broken promise shows customer, promised by (name · branch), promised amount and date, break count; contract 1.63.0 (FR-W-083).
