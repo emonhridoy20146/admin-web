@@ -9,6 +9,10 @@
 - `/mf/admin/audit` no longer fails on rows the server sends half-empty (no record kind, no actor, `before`/`after` that are not objects, an unknown action): the model and the api layer tolerate missing fields; test with such rows (`mf-audit.spec.ts`).
 - Report print/PDF: the named page (`mf-report`) now sits on `<body>`, so the skip link / announcer / toast boxes around the sheet no longer force a blank first and last page; the two stacked zooms are one.
 - New member wizard (member phone, guarantor phone, review step): the `+88` prefix follows the digit setting (English digits → `+88`).
+### Fixed — where the panel goes after signing in (security, study 2026-12-12)
+- `/login/?next=…` and `/change-password/?next=…` followed any address, so a crafted link could send a freshly signed-in admin to another site (open redirect). Only a path of this panel is followed now (`safeNext` in `shared/lib/hard-nav.ts`); anything else opens the overview.
+- A session that expires, an idle sign-out, a forced sign-out and the forced password change now come back to the same page **with its filters and open drawer** (`hereForNext`); before, the query string was dropped and idle / forced sign-outs landed on the overview.
+- Tests: `hard-nav.test.ts`, e2e `login-redirect.spec.ts`.
 ### Changed — Microfinance inbox is readable at a glance (FR-MF-208)
 - `/mf/inbox`: a summary strip (open, urgent, warning, info; each opens that filter), status tabs, severity chips and type chips with counts, and a branch filter for users with several branches. All filters live in the link (`status`, `severity`, `type`, `branchId`).
 - Each item is a card: severity badge (colour, icon and word), a Bangla/English sentence for what happened (known types; an unknown type shows the server's title if readable, else a polite line, never a raw key), relative time with the exact time on hover, the branch, and buttons: a link to the page that fixes it (Microfinance pages only), snooze one day and resolve. Resolve asks first.
