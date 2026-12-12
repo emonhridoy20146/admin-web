@@ -17,6 +17,8 @@ import type { Tone } from '@/shared/ui/status';
 import { Segmented } from '@/shared/ui/primitives';
 import { Input } from '@/shared/ui/form';
 import { Button } from '@/shared/ui/button';
+import { autoRefreshState } from '@/shared/api/auto-refresh';
+import { UpdatedAt } from '@/shared/ui/updated-at';
 import { useDays, useLateRules, useStaff, useSummary, type AttendanceDay } from '../api/attendance';
 import { DAY_FILTERS, countDay, index, isHalfDay, lastDay, lateKind, lateRulesOf, matchesFilter, missingSelfie, monthDays, monthOf, offDayWorked, shiftMonth, sortDay, type Status } from '../model/attendance';
 import { MonthMatrix } from '../components/month-matrix';
@@ -51,15 +53,20 @@ export function AttendancePage() {
   const date = ISO_DATE.test(url.get('date')) && url.get('date') <= today ? url.get('date') : today;
   const month = ISO_MONTH.test(url.get('month')) && url.get('month') <= monthOf(today) ? url.get('month') : monthOf(today);
   const staff = useStaff();
-  const dayQ = useDays(view === 'day' ? date : `${month}-01`, view === 'day' ? date : lastDay(month));
-  const summaryQ = useSummary(month);
+  const [target, setTarget] = useState<{ userId: string; name: string; date: string } | null>(null);
+  const [overrideTarget, setOverrideTarget] = useState<OverrideTarget | null>(null);
+  // FR-W-088: today (or the current month) reloads every minute; it waits while the day drawer or a dialog is open
+  const refresh = {
+    live: view === 'day' ? date === today : month === monthOf(today),
+    paused: !!target || !!overrideTarget || (view === 'day' && !!(url.get('drawer') || url.get('userId'))),
+  };
+  const dayQ = useDays(view === 'day' ? date : `${month}-01`, view === 'day' ? date : lastDay(month), refresh);
+  const summaryQ = useSummary(month, view === 'month' ? refresh : { live: false });
   const rulesQ = useLateRules();
   const rules = useMemo(() => lateRulesOf(rulesQ.data), [rulesQ.data]);
   // FR-W-076: day list filter (every late day, big lates, half duty days); the dashboard's half-day count links here
   const filterRaw = oneOf(url.get('filter'), ['', ...DAY_FILTERS], '');
   const filter = view === 'day' && filterRaw ? filterRaw : null;
-  const [target, setTarget] = useState<{ userId: string; name: string; date: string } | null>(null);
-  const [overrideTarget, setOverrideTarget] = useState<OverrideTarget | null>(null);
 
   const people = useMemo(() => (staff.data ?? []).map((u) => ({ id: u.id!, name: pickText(u.name, locale), code: u.employeeCode ?? '' })), [staff.data, locale]);
   const byUser = useMemo(() => index(dayQ.data), [dayQ.data]);
@@ -175,6 +182,7 @@ export function AttendancePage() {
     <>
       <PageHeader title={t('title')} actions={<PrintButton name={`${t('title')} - ${view === 'day' ? date : month}`} />}>
         <span>{t('subtitle')}</span>
+        <UpdatedAt at={dayQ.dataUpdatedAt} fetching={dayQ.isFetching} state={autoRefreshState(refresh)} onRefresh={() => (void dayQ.refetch(), view === 'month' && void summaryQ.refetch())} />
       </PageHeader>
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

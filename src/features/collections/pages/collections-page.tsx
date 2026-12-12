@@ -27,6 +27,8 @@ import { MoneyText } from '@/shared/ui/money';
 import { Button } from '@/shared/ui/button';
 import { Drawer } from '@/shared/ui/overlay';
 import { ReasonDialog } from '@/shared/ui/reason-dialog';
+import { autoRefreshState } from '@/shared/api/auto-refresh';
+import { UpdatedAt } from '@/shared/ui/updated-at';
 import { useCollection, useCollections, useVoid, type Collection } from '../api/collections';
 import { CollectDialog } from '../components/collect-dialog';
 import { DateRangeFilter, rangeLabel, useDateRange } from '@/shared/ui/date-range-filter';
@@ -64,6 +66,10 @@ export function CollectionsPage() {
   const collectorId = url.get('collectorId');
   const cursor = url.get('cursor');
   const [limit, setLimit] = useState(25);
+  const drawer = url.get('drawer');
+  const drawerId = drawer.startsWith('collection:') ? drawer.slice(11) : null;
+  // FR-W-088: the list reloads every minute; it waits while a collection is open or one is being recorded
+  const refresh = { paused: !!drawerId || collectOpen };
   const q = useCollections({
     from,
     to,
@@ -73,10 +79,8 @@ export function CollectionsPage() {
     collectorId: collectorId || undefined,
     cursor: cursor || undefined,
     limit,
-  });
+  }, refresh);
   const pager = useCursorPager(cursor, (c) => url.set({ cursor: c }));
-  const drawer = url.get('drawer');
-  const drawerId = drawer.startsWith('collection:') ? drawer.slice(11) : null;
   const totals = useMemo(() => orderedTotals(q.data?.totals), [q.data?.totals]);
   const sum = totals.reduce((a, b) => a + b.poisha, 0);
   const reset = () => pager.reset();
@@ -186,6 +190,7 @@ export function CollectionsPage() {
         }
       >
         <span>{t('subtitle')}</span>
+        <UpdatedAt at={q.dataUpdatedAt} fetching={q.isFetching} state={autoRefreshState(refresh)} onRefresh={() => void q.refetch()} />
       </PageHeader>
 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">

@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from '@/shared/api/client';
+import { autoRefresh, type AutoRefreshOptions } from '@/shared/api/auto-refresh';
 import { viaApiProxy } from '@/shared/api/config';
 import { useBranchId } from '@/shared/lib/ui-store';
 import type { components, operations } from '@/shared/api/schema';
@@ -10,23 +11,26 @@ export type User = components['schemas']['User'];
 export type AttendanceEvent = components['schemas']['AttendanceEvent'];
 export type CorrectionBody = operations['attendanceCorrection']['requestBody']['content']['application/json'];
 
-export function useDays(from: string, to: string) {
+/** `refresh` (FR-W-088): the list reloads every minute while today is in view and nothing is open on the page. */
+export function useDays(from: string, to: string, refresh: AutoRefreshOptions = { live: false }) {
   const branchId = useBranchId();
   return useQuery({
     queryKey: ['attendance', 'days', branchId, from, to],
     queryFn: () => unwrap(api.GET('/attendance/days', { params: { query: { branchId, from, to } } })),
     placeholderData: keepPreviousData,
-    staleTime: 60_000,
+    staleTime: 30_000,
+    ...autoRefresh(refresh),
   });
 }
 
-export function useSummary(month: string) {
+export function useSummary(month: string, refresh: AutoRefreshOptions = { live: false }) {
   const branchId = useBranchId();
   return useQuery({
     queryKey: ['attendance', 'summary', branchId, month],
     queryFn: async () => (await unwrap(api.GET('/attendance/summary', { params: { query: { branchId, month } } }))).items ?? [],
     placeholderData: keepPreviousData,
-    staleTime: 60_000,
+    staleTime: 30_000,
+    ...autoRefresh(refresh),
   });
 }
 

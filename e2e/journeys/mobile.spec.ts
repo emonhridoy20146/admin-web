@@ -184,3 +184,19 @@ test('390 px: no sideways scroll on the dashboard, customers and possible custom
     expect(r.y + r.height).toBeLessThanOrEqual(844);
   }
 });
+
+/** FR-W-088 at 390 px: the "updated" line and its refresh button fit, and the button is a 44 px target. */
+test('at 390 px the updated line fits on Visits, Collections, Attendance and Customers (FR-W-088)', async ({ page }) => {
+  await login(page, 'manager');
+  for (const path of ['/visits/', '/collections/', '/attendance/', '/customers/']) {
+    await page.goto(path);
+    const line = page.getByTestId('updated-at');
+    await expect(line).toBeVisible();
+    await expect(line).toContainText(commonBn.updated.on);
+    const box = (await line.getByRole('button', { name: commonBn.updated.now }).boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
+});

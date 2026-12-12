@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from '@/shared/api/client';
+import { autoRefresh, SLOW_LIST_REFRESH_MS, type AutoRefreshOptions } from '@/shared/api/auto-refresh';
 import { listOrItems } from '@/shared/api/list';
 import { useBranchId } from '@/shared/lib/ui-store';
 import { emit, EV, useInvalidateOn, type ErpSyncedEvent } from '@/shared/feature/events';
@@ -26,8 +27,9 @@ export interface CustomerPageView {
 /**
  * FR-W-060: page `page` (1-based) of `size` rows in one request: `offset=(page-1)*size`, `limit` up to 1000
  * (contract 1.46.0), with the exact `total` for the numbered pager.
+ * `refresh` (FR-W-088): reloads every two minutes while nothing is open; the page turns it off for the large page sizes.
  */
-export function useCustomerPage(params: Omit<CustomerQuery, 'branchId' | 'cursor' | 'limit' | 'offset'>, page: number, size: CustomerPageSize) {
+export function useCustomerPage(params: Omit<CustomerQuery, 'branchId' | 'cursor' | 'limit' | 'offset'>, page: number, size: CustomerPageSize, refresh: AutoRefreshOptions = { live: false }) {
   const branchId = useBranchId();
   useInvalidateOn([EV.customerTagged, EV.collectionResolved, EV.assignmentChanged, EV.erpSynced], [['customers']]);
   const query: CustomerQuery = { ...params, branchId, includeTotal: true, limit: size, offset: (Math.max(1, page) - 1) * size };
@@ -39,6 +41,7 @@ export function useCustomerPage(params: Omit<CustomerQuery, 'branchId' | 'cursor
     },
     placeholderData: keepPreviousData,
     staleTime: 30_000,
+    ...autoRefresh({ ms: SLOW_LIST_REFRESH_MS, ...refresh }),
   });
 }
 
