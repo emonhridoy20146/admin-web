@@ -13,7 +13,8 @@
   "allStatus": "All statuses",
   "flagged": "Flagged only",
   "totals": "Totals by method",
-  "total": "Total",
+  "total": "Recorded in the field (in the ERP + not yet in the ERP)",
+  "notCounted": "Not counted",
   "excludesVoided": "Excludes voided and refunded",
   "col": {
     "receipt": "Receipt",
@@ -49,7 +50,9 @@
     "edited": "Edited by the collector",
     "editedLine": "Edited by {{name}} on {{date}}: was {{was}}, now {{now}}",
     "editedTimes_one": "Edited {{count}} time; the amount shown is the first original.",
-    "editedTimes_other": "Edited {{count}} times; \"was\" is the first original amount."
+    "editedTimes_other": "Edited {{count}} times; \"was\" is the first original amount.",
+    "erpReversed": "Removed in the ERP",
+    "erpReversedBody": "The office removed this payment in the ERP after it was posted. It is not counted in any total; the record stays here."
   },
   "void": "Void",
   "voidTitle": "Void {{amount}} from {{name}}?",
@@ -134,5 +137,11 @@
     "method": "Choose a method",
     "receipt": "Enter a receipt number"
   },
-  "editedBadge": "Edited"
+  "editedBadge": "Edited",
+  "notCountedReason": {
+    "withdrawn": "withdrawn by the collector",
+    "voided": "voided",
+    "refunded": "refunded",
+    "reversed_in_erp": "removed in the ERP"
+  }
 }

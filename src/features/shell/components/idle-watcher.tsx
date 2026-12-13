@@ -6,7 +6,7 @@ import { Dialog } from '@/shared/ui/overlay';
 import { Button } from '@/shared/ui/button';
 import { formatNumber } from '@/shared/lib/format';
 import { logout } from '@/features/auth';
-import { hardNavigate, loginUrl } from '@/shared/lib/hard-nav';
+import { hardNavigate, hereForNext, loginUrl } from '@/shared/lib/hard-nav';
 import { onOtherTabs, tellOtherTabs } from '@/shared/auth/tab-sync';
 
 const IDLE_MS = 30 * 60_000; // OD-W05
@@ -42,7 +42,7 @@ export function IdleWatcher() {
       } else {
         // a full page load drops the in-memory session; clearing it first would let the shell redirect on its own and
         // lose the reason
-        hardNavigate(loginUrl({ reason: 'signed_out' }));
+        hardNavigate(loginUrl({ reason: 'signed_out', next: hereForNext() }));
       }
     });
     const evs = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
@@ -51,7 +51,7 @@ export function IdleWatcher() {
       const idle = Date.now() - last.current;
       if (idle >= IDLE_MS) {
         clearInterval(timer);
-        void logout().then(() => hardNavigate(loginUrl({ reason: 'expired' })));
+        void logout().then(() => hardNavigate(loginUrl({ reason: 'expired', next: hereForNext() })));
       } else if (idle >= WARN_MS) {
         setWarn(true);
         setLeft(Math.ceil((IDLE_MS - idle) / 1000));

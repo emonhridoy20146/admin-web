@@ -39,7 +39,8 @@ test('activity in one tab keeps the other signed in; signing out in one tab sign
   await a.locator('header button[aria-haspopup="menu"]').last().click();
   await a.getByRole('menuitem', { name: commonBn.user.logout }).click();
   await expect(a).toHaveURL(/\/login\//, { timeout: 20_000 });
-  await expect(b).toHaveURL(/\/login\/\?reason=signed_out/, { timeout: 20_000 });
+  await expect(b).toHaveURL(/\/login\/\?.*reason=signed_out/, { timeout: 20_000 });
+  expect(new URL(b.url()).searchParams.get('next')).toBe('/customers/');
   await expect(b.getByText(commonBn.session.signedOut)).toBeVisible();
   await expect(b.getByLabel(authBn.username)).toBeVisible();
 });

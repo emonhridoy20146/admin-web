@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchAllUsers } from '@/shared/api/all-users';
 import { create } from 'zustand';
 import { api, unwrap } from '@/shared/api/client';
 import { useSession } from '@/shared/auth/session';
@@ -97,7 +98,7 @@ export function useHrStaff() {
   const branchId = useBranchId();
   return useQuery({
     queryKey: ['hr', 'staff', { branchId }],
-    queryFn: async () => (await unwrap(api.GET('/users', { params: { query: { branchId, role: 'field_staff', active: true, limit: 100 } } }))).items ?? [],
+    queryFn: () => fetchAllUsers({ branchId, role: 'field_staff', active: true }),
     staleTime: 5 * 60_000,
   });
 }
