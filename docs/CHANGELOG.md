@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — the panel's open tabs act as one sign-in (owner decision 2026-12-12, ADR-W44)
+- Before, each tab had its own 30-minute idle timer: a tab left in the background signed the user out of every tab (the server session is shared) while they were working in another one. Now activity in any tab of the panel keeps every tab signed in, and signing out in one tab (or the idle sign-out) sends the other tabs to the login page, which says "You signed out in another tab of this browser."
+- `shared/auth/tab-sync.ts`: a BroadcastChannel that carries only "activity" and "signed out" — no token, no name, nothing stored (CLAUDE.md §2.8). Browsers without it keep the per-tab timer.
+- Test: e2e `tabs-session.spec.ts` (two tabs: activity in one keeps the other from warning; with no activity the warning comes; signing out in one signs out the other with the reason).
 ### Fixed — a failed request is never shown as ৳0 or "all clear" (study 2026-12-12)
 - Overview: when the overview request failed, every KPI read ৳0 / 0 under the error banner, and the month chart stayed a skeleton for ever. KPIs now show "—" with "Could not load / আনা যায়নি", the month chart says the same, and the branches card shows its own error with the request id.
 - Cash on hand: there was no error banner at all; a failed positions or deposits request read as ৳0 / 0 deposits. Now a banner with the request id and "—" KPIs.
