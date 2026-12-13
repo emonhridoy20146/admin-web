@@ -1370,6 +1370,15 @@ export const handlers = [
     db.addAudit({ actor: actor(ctx.user), action: 'promise.created', entity: 'promise', entityId: id, branchId: c.branchId, after: { promisedDate: row.promisedDate, amountPoisha: row.promisedAmountPoisha, followUpOf: row.followUpOf } });
     return HttpResponse.json(row, { status: 201 });
   })),
+  // 1.84.0: one promise by id in the caller's read scope; the contract answers `Promise`, without the list's customer/owner refs
+  http.get(`${BASE}/promises/:id`, authed(({ ctx, params, url }) => {
+    const deny = need(ctx, 'promise.view');
+    if (deny) return deny;
+    const p = db.promises.find((x) => x.row.id === params.id);
+    if (!p || !scope(ctx, new URL(url.origin)).includes(p.branchId)) return problem(404, 'NOT_FOUND', 'Promise not found');
+    const { customer: _c, owner: _o, ...row } = p.row as S['PromiseListItem'];
+    return HttpResponse.json(row satisfies S['Promise']);
+  })),
   http.post(`${BASE}/promises/:id/cancel`, authed(async ({ request, params, ctx }) => {
     const deny = need(ctx, 'promise.create');
     if (deny) return deny;
@@ -1405,6 +1414,15 @@ export const handlers = [
     };
     db.visits.unshift({ branchId: cust.branchId, row }); // newest first, like the list
     return HttpResponse.json(row, { status: 201 });
+  })),
+  // 1.84.0: one visit by id in the caller's read scope; the contract answers `Visit`, without the list's customer/user refs
+  http.get(`${BASE}/visits/:id`, authed(({ ctx, params, url }) => {
+    const deny = need(ctx, 'visit.view');
+    if (deny) return deny;
+    const v = db.visits.find((x) => x.row.id === params.id);
+    if (!v || !scope(ctx, new URL(url.origin)).includes(v.branchId)) return problem(404, 'NOT_FOUND', 'Visit not found');
+    const { customer: _c, user: _u, businessDate: _d, checkInLocalTime: _t, ...row } = v.row as S['VisitListItem'];
+    return HttpResponse.json(row satisfies S['Visit']);
   })),
   http.get(`${BASE}/visits`, authed(({ ctx, url }) => {
     const deny = need(ctx, 'visit.view');

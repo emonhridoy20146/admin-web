@@ -57,6 +57,17 @@ export const customerPromisesQuery = (customerId: string) => ({
   staleTime: 30_000,
 });
 
+/** One promise by id (contract 1.84.0), for a link whose promise is not on the loaded page; 404 = unknown or out of scope. */
+export function usePromise(id: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ['promises', 'one', id],
+    queryFn: () => unwrap(api.GET('/promises/{id}', { params: { path: { id: id! } } })) as Promise<PromiseItem>,
+    enabled: !!id && enabled,
+    retry: false,
+    staleTime: 30_000,
+  });
+}
+
 export function useCustomerPromises(customerId: string | null | undefined) {
   return useQuery({ ...customerPromisesQuery(customerId ?? ''), enabled: !!customerId });
 }

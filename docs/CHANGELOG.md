@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — a link to a visit or promise opens it, wherever it is in the list (study 2026-12-13; contract 1.84.0)
+- `/visits/?drawer=…` and `/promises/?drawer=…` only opened an item that was on the loaded page: a link from the inbox, a customer page, a shared link or an older promise in a chain opened nothing. The page now asks for that one item (`GET /visits/{id}`, `GET /promises/{id}`, 1.84.0) when it is not in the list. A promise is then shown from its customer's promises (names and the chain). A visit fetched alone has no customer name in the contract (`Visit`), so its drawer is titled "Visit" until field-api returns the list shape (requested). An unknown id or one outside the caller's branches says so in a banner instead of silently opening nothing.
+- Mock API: `GET /visits/{id}`, `GET /promises/{id}` (contract shapes, without the list's display refs). Test: e2e `deep-link-drawers.spec.ts`.
 ### Fixed — the inbox shows every item, and a severity chip shows what it promises (study 2026-12-12; contract 1.84.0)
 - `/inbox` stopped at the first 100 items and filtered the severity in the browser, so with many items a chip could say "Low 30" over an empty list, and item 101 onward was unreachable. The severity is now the server's filter (`severity`, field-api 1.84.0), the list loads 50 at a time with "Load more (showing n)", and each severity heading shows the server's count, not only the loaded rows. Reloads every minute (not in a hidden tab).
 - Mock API: `severity` on GET /inbox. Test: e2e `inbox-pages.spec.ts`.

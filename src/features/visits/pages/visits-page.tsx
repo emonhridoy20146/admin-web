@@ -10,7 +10,7 @@ import { formatDate, formatDateTime, formatDuration, formatNumber, formatTime, p
 import { oneOf, useUrlState } from '@/shared/lib/url-state';
 import { PageHeader, DescList } from '@/shared/ui/page';
 import { DataTable, useCursorPager, type Column } from '@/shared/ui/data-table';
-import { EmptyState } from '@/shared/ui/feedback';
+import { EmptyState, ErrorBanner } from '@/shared/ui/feedback';
 import { Badge } from '@/shared/ui/badge';
 import { Select } from '@/shared/ui/form';
 import { Button } from '@/shared/ui/button';
@@ -18,7 +18,7 @@ import { Drawer } from '@/shared/ui/overlay';
 import { useCan } from '@/shared/auth/session';
 import { autoRefreshState } from '@/shared/api/auto-refresh';
 import { UpdatedAt } from '@/shared/ui/updated-at';
-import { useVisits, type Visit } from '../api/visits';
+import { useVisit, useVisits, type Visit } from '../api/visits';
 import { CreateVisitDialog } from '../components/create-visit-dialog';
 import { coWorkState, durationMin, geoState, KINDS, OUTCOMES, type GeoState } from '../model/visit';
 import { DateRangeFilter, useDateRange } from '@/shared/ui/date-range-filter';
@@ -62,7 +62,10 @@ export function VisitsPage() {
     cursor: cursor || undefined,
     limit,
   }, refresh);
-  const open = q.data?.items.find((v) => v.id === openId) ?? null;
+  const inList = q.data?.items.find((v) => v.id === openId) ?? null;
+  // a link to a visit that is not on this page (inbox, customer timeline, shared link) asks for that one visit
+  const one = useVisit(openId || null, !!openId && !inList && !q.isPending);
+  const open = inList ?? one.data ?? null;
   const [photo, setPhoto] = useState<number | null>(null);
   const canRecord = useCan('visit.record');
 
@@ -171,6 +174,7 @@ export function VisitsPage() {
         </div>
       </div>
 
+      {one.isError && <ErrorBanner error={one.error} message={t('openFailed')} className="mb-3" />}
       <DataTable
         tableId="visits"
         caption={t('title')}
@@ -187,7 +191,7 @@ export function VisitsPage() {
       <Drawer
         open={!!open}
         onOpenChange={(o) => !o && (setPhoto(null), url.set({ drawer: null }))}
-        title={open ? <span lang={locale}>{pickText(open.customer?.name, locale)}</span> : ''}
+        title={open ? (open.customer?.name ? <span lang={locale}>{pickText(open.customer.name, locale)}</span> : t('drawerTitle')) : ''}
         subtitle={open ? formatDateTime(open.checkInAt) : undefined}
         headerExtra={open ? <VisitOutcomeBadge outcome={open.outcome} /> : undefined}
         footer={
@@ -218,7 +222,7 @@ export function VisitsPage() {
             )}
             <DescList
               items={[
-                { label: coworkOn && open.coWork ? t('cowork.recordedBy') : t('col.user'), value: open.user?.name ?? '—' },
+                { label: coworkOn && open.coWork ? t('cowork.recordedBy') : t('col.user'), value: open.user?.name ?? open.userName ?? '—' },
                 ...(coworkOn && open.coWork
                   ? [
                       {

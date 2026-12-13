@@ -157,5 +157,6 @@
     "sourceField": "field",
     "sourceOffice": "office",
     "asOf": "ERP payments as of {{date}}"
-  }
+  },
+  "openFailed": "This promise can't be opened: it doesn't exist or is outside your branches."
 }
