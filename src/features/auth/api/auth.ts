@@ -1,5 +1,6 @@
 import { api, unwrap } from '@/shared/api/client';
 import { useSession } from '@/shared/auth/session';
+import { tellOtherTabs } from '@/shared/auth/tab-sync';
 
 export async function login(username: string, password: string) {
   const isPhone = /^\+?\d{10,14}$/.test(username.trim());
@@ -15,6 +16,8 @@ export async function logout() {
     await api.POST('/auth/logout', {});
   } finally {
     useSession.getState().clear();
+    // every other open tab of the panel leaves too
+    tellOtherTabs({ type: 'signed_out' });
   }
 }
 
