@@ -13,7 +13,8 @@ import { DataTable, type Column } from '@/shared/ui/data-table';
 import { EmptyState, ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { useErp, useHealth, useSyncHealth, type SyncState } from '../api/system';
+import { useErp, useHealth, useJobs, useSyncHealth, type SyncState } from '../api/system';
+import { JobsCard } from '../components/jobs-card';
 import { erpLevel, sortSync, syncCounts, syncLevel, type Level } from '../model/system';
 
 const TONE: Record<Level, 'success' | 'warning' | 'danger'> = { ok: 'success', warn: 'warning', bad: 'danger' };
@@ -43,7 +44,8 @@ export function SystemPage() {
   const health = useHealth();
   const erp = useErp();
   const sync = useSyncHealth();
-  const busy = health.isFetching || erp.isFetching || sync.isFetching;
+  const jobs = useJobs();
+  const busy = health.isFetching || erp.isFetching || sync.isFetching || jobs.isFetching;
 
   const rows = useMemo(() => sortSync(sync.data ?? []), [sync.data]);
   const n = useMemo(() => syncCounts(sync.data), [sync.data]);
@@ -67,7 +69,7 @@ export function SystemPage() {
       <PageHeader
         title={t('title')}
         actions={
-          <Button onClick={() => (void health.refetch(), void erp.refetch(), void sync.refetch())} aria-busy={busy}>
+          <Button onClick={() => (void health.refetch(), void erp.refetch(), void sync.refetch(), void jobs.refetch())} aria-busy={busy}>
             <RefreshCw className={cn('size-4', busy && 'animate-spin')} aria-hidden />
             {tc('actions.refresh')}
           </Button>
@@ -127,6 +129,8 @@ export function SystemPage() {
           ) : null}
         </Card>
       </div>
+
+      <JobsCard q={jobs} />
 
       <h2 className="mb-1 text-md font-semibold text-fg">{t('sync.title')}</h2>
       <p className="mb-3 text-sm text-fg-secondary" aria-live="polite">

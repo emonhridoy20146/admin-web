@@ -95,5 +95,30 @@
       "waiting": "{{n}} photos ({{size}}) from before {{month}}. You can delete them from the 5th of the month.",
       "none": "No photos of previous months to delete."
     }
+  },
+  "jobs": {
+    "title": "Scheduled work",
+    "list": "Scheduled jobs",
+    "allOk": "All scheduled jobs are running on time.",
+    "someProblem": "Some scheduled work needs a look (see below).",
+    "stale": "Scheduled jobs have stopped: nothing has run for over {{min}} minutes (last {{at}}). Reports, reminders and ERP sending wait until it runs again.",
+    "never": "never",
+    "lastTick": "Scheduler last ran {{at}}",
+    "lastRun": "Last finished {{at}}",
+    "startedAt": "Started {{at}}",
+    "neverRan": "Has not run yet",
+    "runs": "{{n}} runs",
+    "state": {
+      "ok": "On time",
+      "running": "Running now",
+      "late": "Late",
+      "failed": "Failed",
+      "never": "Never ran"
+    },
+    "outboxTitle": "Waiting to be sent",
+    "waiting": "{{n}} waiting",
+    "failed": "{{n}} failed",
+    "paused": "Paused",
+    "nextTry": "Next try {{at}}"
   }
 }

@@ -22,3 +22,11 @@ export function useSyncHealth() {
   const branchId = useBranchId();
   return useQuery({ queryKey: ['system', 'sync-health', { branchId }], queryFn: () => unwrap(api.GET('/system/sync-health', { params: { query: { branchId } } })), refetchInterval: REFRESH_MS });
 }
+
+/** 1.88.0 (FR-SYS-001): are the scheduled jobs and the queue to the ERP moving (settings.manage). */
+export type SystemJobs = components['schemas']['SystemJobs'];
+export type SystemJob = SystemJobs['jobs'][number];
+export type OutboxType = SystemJobs['outbox'][number];
+export function useJobs() {
+  return useQuery({ queryKey: ['system', 'jobs'], queryFn: () => unwrap(api.GET('/system/jobs')), refetchInterval: REFRESH_MS, refetchIntervalInBackground: false });
+}

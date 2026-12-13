@@ -1,6 +1,11 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — scheduled work on the System page, in plain words (field-api contracts 1.88.0 / 1.89.0, FR-SYS-001/002)
+- API types regenerated from field-api **1.91.0** (was 1.84.0).
+- System page (`/admin/system`, `settings.manage`) gains **Scheduled work**: one sentence first — "all scheduled jobs are running on time", "some scheduled work needs a look", or, when the scheduler has stopped, "nothing has run for over 20 minutes (last …); reports, reminders and ERP sending wait until it runs again". Then each job, what needs a look first: on time / running now / late / failed (with the error) / never ran, when it last finished and how many runs; and what waits to be sent to the ERP (waiting, failed, paused, next try). Reloads every minute (not in a hidden tab).
+- Inbox: the new `system.scheduler_stale` alert has a label and icon and opens this card (`/admin/system/#jobs`; the server links the API path `/system/jobs`).
+- Mock API: `GET /system/jobs`. Tests: `system.test.ts`, `inbox-href.test.ts`, e2e `system-jobs.spec.ts` (390 / 1440 px, axe).
 ### Fixed — two tabs refreshing the sign-in at once no longer sign the user out (field-api 1.86.0)
 - Each tab refreshed its access token on its own; when two did it at the same moment, the loser's refresh token had just been rotated and the server answered as if it were stolen, signing the user out. Now the tabs of a browser take turns (Web Locks API, `fos-admin-refresh`), and field-api's new `409 REFRESH_RACE` ("another refresh won") is waited out and retried once — never a sign-out. `REFRESH_REUSED` still signs out with its own reason. No new contract fields (the code is in field-api 1.86.0's description of `POST /auth/refresh`).
 - Test: `src/shared/auth/__tests__/refresh.test.ts`.

@@ -29,6 +29,8 @@ const ICON: Record<string, LucideIcon> = {
   'location.tracking_lost': SignalZero,
   // FR-W-085 (contract 1.65.0): a staff request to change or remove a customer's secondary address
   'customer.address_request': MapPinHouse,
+  // 1.89.0: scheduled jobs stopped running
+  'system.scheduler_stale': AlarmClock,
 };
 
 /**
@@ -38,7 +40,10 @@ const ICON: Record<string, LucideIcon> = {
  */
 export function inboxHref(link: string): string {
   const m = /^\/customers\/address-requests\/?(\?.*)?$/.exec(link);
-  return m ? `/address-requests/${m[1] ?? ''}` : link;
+  if (m) return `/address-requests/${m[1] ?? ''}`;
+  // 1.89.0: `system.scheduler_stale` links the API path /system/jobs; the panel shows it on the System page
+  if (/^\/system\/jobs\/?$/.test(link)) return '/admin/system/#jobs';
+  return link;
 }
 /**
  * 1.35.0 (ADR-049): deposits are final, so the server raises no "deposit to verify" reminder any more. One raised
