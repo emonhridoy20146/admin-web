@@ -18,7 +18,7 @@ import { oneOf, useUrlState } from '@/shared/lib/url-state';
 import { PageHeader, Section } from '@/shared/ui/page';
 import { DataTable, useCursorPager, type Column } from '@/shared/ui/data-table';
 import { KpiCard } from '@/shared/ui/kpi-card';
-import { EmptyState } from '@/shared/ui/feedback';
+import { EmptyState, ErrorBanner } from '@/shared/ui/feedback';
 import { Badge, StatusBadge } from '@/shared/ui/badge';
 import { Avatar, Segmented, Tooltip } from '@/shared/ui/primitives';
 import { MoneyText } from '@/shared/ui/money';
@@ -165,12 +165,16 @@ export function CashPage() {
         <span>{t('subtitle')}</span>
       </PageHeader>
 
+      {positions.error || recent.error ? (
+        <ErrorBanner error={positions.error ?? recent.error} onRetry={() => (void positions.refetch(), void recent.refetch())} className="mb-4" />
+      ) : null}
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           label={t('kpi.onHand')}
           icon={Banknote}
           href="/cash/#positions"
           loading={loading}
+          failed={!!positions.error && !positions.data}
           value={<MoneyText poisha={sum.onHandPoisha} />}
           sub={t('kpi.holders', { n: formatNumber(sum.holders) })}
         />
@@ -179,6 +183,7 @@ export function CashPage() {
           icon={CircleAlert}
           href="/cash/#positions"
           loading={loading}
+          failed={!!positions.error && !positions.data}
           tone={sum.exceeded ? 'attention' : 'default'}
           value={formatNumber(sum.exceeded)}
           sub={sum.warning ? t('kpi.nearLimit', { n: formatNumber(sum.warning) }) : undefined}
@@ -188,6 +193,7 @@ export function CashPage() {
           icon={Landmark}
           href="/cash/#deposits"
           loading={recent.isLoading}
+          failed={!!recent.error && !recent.data}
           value={formatNumber(today.count)}
           sub={
             today.count
@@ -200,6 +206,7 @@ export function CashPage() {
           icon={Hourglass}
           href="/cash/#positions"
           loading={loading}
+          failed={!!positions.error && !positions.data}
           tone={sum.oldest && sum.oldest < todayStart ? 'attention' : 'default'}
           value={sum.oldest ? formatRelative(sum.oldest) : t('kpi.none')}
           sub={sum.oldest ? t('kpi.oldestSub', { at: formatDateTime(sum.oldest) }) : undefined}

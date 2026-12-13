@@ -29,6 +29,8 @@ const ICON: Record<string, LucideIcon> = {
   'location.tracking_lost': SignalZero,
   // FR-W-085 (contract 1.65.0): a staff request to change or remove a customer's secondary address
   'customer.address_request': MapPinHouse,
+  // 1.89.0: scheduled jobs stopped running
+  'system.scheduler_stale': AlarmClock,
 };
 
 /**
@@ -38,7 +40,10 @@ const ICON: Record<string, LucideIcon> = {
  */
 export function inboxHref(link: string): string {
   const m = /^\/customers\/address-requests\/?(\?.*)?$/.exec(link);
-  return m ? `/address-requests/${m[1] ?? ''}` : link;
+  if (m) return `/address-requests/${m[1] ?? ''}`;
+  // 1.89.0: `system.scheduler_stale` links the API path /system/jobs; the panel shows it on the System page
+  if (/^\/system\/jobs\/?$/.test(link)) return '/admin/system/#jobs';
+  return link;
 }
 /**
  * 1.35.0 (ADR-049): deposits are final, so the server raises no "deposit to verify" reminder any more. One raised
@@ -58,7 +63,7 @@ export function InboxRow({ item, compact, onSnooze, onResolve }: { item: InboxIt
   const actionLabel = t(`action.${item.type}`, { defaultValue: t('action.default') });
   const typeLabel = retired ? t('retired.deposit') : t(`types.${item.type}`, { defaultValue: item.type });
   return (
-    <li className={cn('group relative flex items-start gap-3 py-3 ps-5 pe-3 sm:items-center sm:pe-4', !compact && 'hover:bg-surface-hover')}>
+    <li className={cn('group relative flex items-start gap-3 py-3 ps-5 pe-3 sm:items-center sm:pe-4', !compact && 'hover:bg-surface-hover max-sm:flex-wrap')}>
       <span className={cn('absolute inset-y-2 start-1.5 w-[3px] rounded-full', RAIL[item.severity ?? 'low'])} aria-hidden />
       <span className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-surface-subtle text-fg-secondary">
         <Icon className="size-4" aria-hidden />
@@ -75,18 +80,21 @@ export function InboxRow({ item, compact, onSnooze, onResolve }: { item: InboxIt
           <p className={cn('mt-0.5 text-base text-fg', compact ? 'truncate' : 'line-clamp-2')} lang={locale}>{pickText(item.summary, locale)}</p>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-1">
+      {/* below 640 px the actions get their own row under the text, with words and 44 px targets (study 2026-12-12: they were hidden) */}
+      <div className={cn('flex shrink-0 items-center gap-1', !compact && 'max-sm:basis-full max-sm:justify-end max-sm:ps-12')}>
         {!compact && onSnooze && (
           <Tooltip content={t('snooze')}>
-            <Button variant="ghost" size="icon-sm" onClick={onSnooze} aria-label={t('snooze')} className="max-sm:hidden">
-              <BellOff className="size-4" />
+            <Button variant="ghost" size="icon-sm" onClick={onSnooze} aria-label={t('snooze')} className="max-sm:h-11 max-sm:w-auto max-sm:gap-1.5 max-sm:px-3">
+              <BellOff className="size-4" aria-hidden />
+              <span className="text-sm sm:hidden">{t('snooze')}</span>
             </Button>
           </Tooltip>
         )}
         {!compact && onResolve && (
           <Tooltip content={t('markResolved')}>
-            <Button variant="ghost" size="icon-sm" onClick={onResolve} aria-label={t('markResolved')} className="max-sm:hidden">
-              <Check className="size-4" />
+            <Button variant="ghost" size="icon-sm" onClick={onResolve} aria-label={t('markResolved')} className="max-sm:h-11 max-sm:w-auto max-sm:gap-1.5 max-sm:px-3">
+              <Check className="size-4" aria-hidden />
+              <span className="text-sm sm:hidden">{t('markResolved')}</span>
             </Button>
           </Tooltip>
         )}

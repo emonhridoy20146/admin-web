@@ -79,7 +79,7 @@ export function ActivityPage() {
 
       {q.isLoading ? (
         <div className="space-y-2">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-16 w-full rounded-md" />)}</div>
-      ) : items.length === 0 ? (
+      ) : q.error && !q.data ? null : items.length === 0 ? (
         <EmptyState icon={Activity} title={t('empty')} body={t('emptyBody')} />
       ) : (
         <div className="space-y-5">

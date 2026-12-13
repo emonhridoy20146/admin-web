@@ -108,3 +108,37 @@ export function useLeaderboard(period: LeaderPeriod, date: string, metric: Leade
     enabled,
   });
 }
+
+// ---------- 1.91.0 (FR-REP-014): what waits for a person ----------
+export type StuckPage = components['schemas']['StuckItemsPage'];
+export type StuckItem = StuckPage['items'][number];
+export type StuckKind = components['schemas']['StuckKind'];
+
+/** Oldest first; `counts` cover every item of the filter (all kinds), not only this page. */
+export function useStuckItems(kind: StuckKind | undefined, cursor: string | undefined, limit: number) {
+  const branchId = useBranchId();
+  return useQuery({
+    queryKey: ['reports', 'stuck', { branchId, kind, cursor, limit }],
+    queryFn: () => unwrap(api.GET('/reports/stuck-items', { params: { query: { branchId, kind, cursor, limit } } })),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    refetchInterval: 120_000,
+    refetchIntervalInBackground: false,
+  });
+}
+
+// ---------- 1.90.0 (FR-REP-013): where the money of one day is now ----------
+export type MoneyDay = components['schemas']['MoneyDayReport'];
+export type MoneyBuckets = components['schemas']['MoneyBuckets'];
+export type MoneyDayBranch = MoneyDay['branches'][number];
+
+/** Field figures per branch and collector; the ERP's own figure comes apart (`erpReported`) and is never added. */
+export function useMoneyDay(date: string) {
+  const branchId = useBranchId();
+  return useQuery({
+    queryKey: ['reports', 'money-day', { branchId, date }],
+    queryFn: () => unwrap(api.GET('/reports/money-day', { params: { query: { branchId, date } } })),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}

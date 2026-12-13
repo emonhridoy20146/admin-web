@@ -31,7 +31,8 @@
     "tracking.lost": "ডিউটিতে লোকেশন আসছে না",
     "tracking.gps_off": "ডিউটিতে GPS বন্ধ",
     "location.tracking_lost": "ট্র্যাকিং বন্ধ",
-    "customer.address_request": "দ্বিতীয় ঠিকানা অনুমোদন"
+    "customer.address_request": "দ্বিতীয় ঠিকানা অনুমোদন",
+    "system.scheduler_stale": "নির্ধারিত কাজ বন্ধ"
   },
   "action": {
     "collection.conflict": "সমাধান",
@@ -47,7 +48,8 @@
     "tracking.gps_off": "কর্মীকে দেখুন",
     "location.tracking_lost": "কর্মীকে দেখুন",
     "default": "খুলুন",
-    "customer.address_request": "দেখুন"
+    "customer.address_request": "দেখুন",
+    "system.scheduler_stale": "সিস্টেমের অবস্থা খুলুন"
   },
   "raised": "উঠেছে",
   "ctx": {

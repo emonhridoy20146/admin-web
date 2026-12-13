@@ -9,21 +9,51 @@ export function onForcedLogout(l: Listener) {
   return () => logoutListeners.delete(l);
 }
 
-/** Single-flight silent refresh via the HttpOnly cookie (FR-W-002). Concurrent callers share one request. */
+/** One refresh request; the answer as given (the caller decides what a failure means). */
+async function postRefresh(): Promise<Response> {
+  return fetch(`${apiBaseUrl()}/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fos-admin', 'X-Client': 'web' },
+    body: '{}',
+  });
+}
+
+/** Wait before the one retry after `REFRESH_RACE` (exported for tests). */
+export const RACE_RETRY_MS = 400;
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Tabs of this browser refresh one at a time (Web Locks), so they do not rotate the shared refresh cookie against
+ * each other. Without the Locks API (old browsers) the refresh just runs.
+ */
+function oneTabAtATime<T>(fn: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
+  return locks ? (locks.request('fos-admin-refresh', fn) as Promise<T>) : fn();
+}
+
+/**
+ * Single-flight silent refresh via the HttpOnly cookie (FR-W-002). Concurrent callers in a tab share one request, and
+ * tabs take turns (see `oneTabAtATime`). field-api 1.86.0: a token rotated away less than 60 s ago still answers 200
+ * with the same successor; `409 REFRESH_RACE` means another refresh won — wait a moment and try once more, never sign
+ * out for it. Any other refusal signs out (`REFRESH_REUSED` with its own reason).
+ */
 export function refreshSession(): Promise<boolean> {
   if (inflight) return inflight;
-  inflight = (async () => {
+  inflight = oneTabAtATime(async () => {
     try {
-      const res = await fetch(`${apiBaseUrl()}/auth/refresh`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fos-admin', 'X-Client': 'web' },
-        body: '{}',
-      });
+      let res = await postRefresh();
+      let body = res.ok ? null : ((await res.json().catch(() => ({}))) as { code?: string });
+      if (!res.ok && res.status === 409 && body?.code === 'REFRESH_RACE') {
+        await wait(RACE_RETRY_MS);
+        res = await postRefresh();
+        body = res.ok ? null : ((await res.json().catch(() => ({}))) as { code?: string });
+      }
       if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { code?: string };
+        // a second race in a row is not a sign-out either: this tab tries again on its next request
+        if (res.status === 409 && body?.code === 'REFRESH_RACE') return false;
         useSession.getState().clear();
-        logoutListeners.forEach((l) => l(body.code === 'REFRESH_REUSED' ? 'reused' : 'expired'));
+        logoutListeners.forEach((l) => l(body?.code === 'REFRESH_REUSED' ? 'reused' : 'expired'));
         return false;
       }
       useSession.getState().setFromLogin((await res.json()) as LoginResponse);
@@ -33,7 +63,7 @@ export function refreshSession(): Promise<boolean> {
     } finally {
       setTimeout(() => (inflight = null), 0);
     }
-  })();
+  });
   return inflight;
 }
 

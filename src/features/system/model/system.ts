@@ -1,4 +1,5 @@
 import type { ErpStatus, SyncState } from '../api/system';
+import type { SystemJob, SystemJobs } from '../api/system';
 
 export type Level = 'ok' | 'warn' | 'bad';
 
@@ -36,4 +37,28 @@ export function syncCounts(rows: SyncState[] | undefined, now: Date = new Date()
     out.pending += r.pendingReported ?? 0;
   }
   return out;
+}
+
+// ---------- 1.88.0 (FR-SYS-001): scheduled jobs and the queue to the ERP, in plain words for the owner ----------
+
+/** Worst first: what needs a look comes to the top of the list. */
+const JOB_ORDER: Record<SystemJob['state'], number> = { failed: 0, late: 1, never: 2, running: 3, ok: 4 };
+export function sortJobs(jobs: SystemJob[] | undefined): SystemJob[] {
+  return [...(jobs ?? [])].sort((a, b) => JOB_ORDER[a.state] - JOB_ORDER[b.state] || a.name.localeCompare(b.name));
+}
+export function jobLevel(state: SystemJob['state']): Level {
+  return state === 'failed' ? 'bad' : state === 'late' || state === 'never' ? 'warn' : 'ok';
+}
+/** One verdict for the whole card: the scheduler stopped is the worst, then a failed job or failed sends. */
+export function jobsLevel(j: SystemJobs | undefined): Level {
+  if (!j) return 'warn';
+  if (j.scheduler.stale) return 'bad';
+  if (j.jobs.some((x) => x.state === 'failed') || j.outbox.some((o) => o.failed > 0)) return 'bad';
+  if (j.jobs.some((x) => x.state === 'late') || j.outbox.some((o) => o.paused)) return 'warn';
+  return 'ok';
+}
+/** "erp.customerRefresh" → "Erp customer refresh": readable without a list of every job name. */
+export function jobLabel(name: string): string {
+  const words = name.replace(/[._-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim().toLowerCase();
+  return words ? words[0]!.toUpperCase() + words.slice(1) : name;
 }
