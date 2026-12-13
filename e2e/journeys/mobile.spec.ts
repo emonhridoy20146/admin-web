@@ -209,6 +209,8 @@ test('at 390 px an inbox item can be snoozed or marked resolved, with words and 
   await expect(items).toHaveCount(before - 1);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
 /** FR-W-088 at 390 px: the "updated" line and its refresh button fit, and the button is a 44 px target. */
 test('at 390 px the updated line fits on Visits, Collections, Attendance and Customers (FR-W-088)', async ({ page }) => {
   await login(page, 'manager');
