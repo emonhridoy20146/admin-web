@@ -366,5 +366,90 @@
     "Friday",
     "Saturday"
   ],
-  "saveTitleBranch": "Save {{n}} setting changes for {{name}}?"
+  "saveTitleBranch": "Save {{n}} setting changes for {{name}}?",
+  "maps": {
+    "title": "Maps",
+    "subtitle": "Which map this panel and the staff app show, the keys of paid map services, and offline maps for the app. OpenStreetMap needs no key and is always the backup: if a chosen map cannot load, the map switches to it by itself.",
+    "unsaved": "Map settings changed",
+    "save": "Save map settings",
+    "saved": "Map settings saved",
+    "fixFirst": "Fix the marked fields first",
+    "confirmTitle": "Save map settings",
+    "change": {
+      "provider": "{{client}}: {{provider}}",
+      "keyNew": "New key for {{provider}} (the key itself is not shown or logged)",
+      "keyRemoved": "Key for {{provider}} removed",
+      "offline": "Offline maps changed"
+    },
+    "client": {
+      "admin": "Admin panel",
+      "app": "Staff app"
+    },
+    "clientHelp": {
+      "admin": "The map on every page of this panel: customers, live staff, routes, places, pins.",
+      "app": "The map in the staff app on the phones."
+    },
+    "providerLabel": "Map service",
+    "provider": {
+      "osm": "OpenStreetMap (free, no key)",
+      "barikoi": "Barikoi",
+      "google": "Google Map Tiles",
+      "maptiler": "MapTiler",
+      "custom": "Custom map address"
+    },
+    "url": "Map address",
+    "urlHelp": "An https address with {z}, {x} and {y} (or a style.json address). Write {key} where the key goes.",
+    "needsKey": "{{provider}} needs its key (below). Until it is saved, OpenStreetMap is shown.",
+    "hostsNote": "The website's security setting (TILE_ORIGIN) must allow this map's address, or the panel keeps showing OpenStreetMap:",
+    "advanced": "More options",
+    "attribution": "Credit line",
+    "minZoom": "Min zoom",
+    "maxZoom": "Max zoom",
+    "nowDrawing": "Shown now: {{provider}}.",
+    "nowUnknown": "What is shown now could not be read.",
+    "problem": {
+      "KEY_MISSING": "{{provider}} has no key yet, so the backup map is used.",
+      "PROVIDER_UNAVAILABLE": "{{provider}} could not be used right now, so the backup map is used."
+    },
+    "keysTitle": "Map service keys",
+    "keysHelp": "A saved key is never shown again, here or in the audit log. Restrict each key to your website and app in the provider's own dashboard.",
+    "keySaved": "Key saved",
+    "noKey": "No key",
+    "keyWillRemove": "Will be removed",
+    "newKey": "Key",
+    "replaceKey": "New key (replaces the saved one)",
+    "removeKey": "Remove key",
+    "keyFormat": {
+      "barikoi": "From your Barikoi account.",
+      "google": "Starts with AIza (Google Cloud, Map Tiles API).",
+      "maptiler": "16–64 letters and digits (MapTiler account).",
+      "custom": "The key of your own map service."
+    },
+    "testKey": "Test key",
+    "testFailed": "The test could not run. Try again.",
+    "test": {
+      "OK": "The key works",
+      "KEY_MISSING": "No key to test",
+      "KEY_REFUSED": "The service refused the key (it may still work if it is limited to this website)",
+      "SESSION_REFUSED": "Google refused to start a map session",
+      "PROVIDER_ERROR": "The map service answered with an error",
+      "UNREACHABLE": "The map service could not be reached"
+    },
+    "offlineTitle": "Offline maps in the staff app",
+    "offlineHelp": "Lets staff save map areas to use without internet. Only for services whose terms allow it (never OpenStreetMap's free maps or Google).",
+    "offlineArea": "Largest area (km²)",
+    "offlineZoom": "Most detail (zoom 10–18)",
+    "previewTitle": "Preview",
+    "previewHelp": "This panel's map as it is shown now. After saving, it shows the new choice (or the backup map with a note if the new one cannot load).",
+    "issue": {
+      "urlNeeded": "A custom map needs its address",
+      "urlHttps": "The address must start with https://",
+      "urlShape": "The address needs {z}, {x} and {y}, or must be a style.json address",
+      "zoomOrder": "Min zoom is above max zoom",
+      "keyShape": "This does not look like a key for this service",
+      "offlineRange": "Area 1–5000 km², zoom 10–18"
+    },
+    "linkDesc": "Which map the panel and the staff app show, map keys and offline maps.",
+    "open": "Open map settings"
+  }
 }

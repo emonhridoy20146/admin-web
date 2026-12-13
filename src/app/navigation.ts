@@ -47,7 +47,7 @@ export const sections: SectionDef[] = [
   { id: 'mf-admin', title: 'mf-session:sections.admin', icon: Settings2, group: 'business', order: 76, tabs: ['/mf/admin/branches', '/mf/samities', '/mf/admin/users', '/mf/admin/permissions', '/mf/admin/devices', '/mf/admin/settings', '/mf/admin/calendar', '/mf/admin/flags', '/mf/admin/audit', '/mf/admin/system'] },
   {
     id: 'admin', title: 'shell:sections.admin', icon: Settings2, group: 'admin', order: 60,
-    tabs: ['/admin/users', '/admin/devices', '/admin/permissions', '/admin/settings', '/attendance/calendar', '/admin/flags', '/admin/audit', '/admin/photos', '/admin/system', '/admin/hr'],
+    tabs: ['/admin/users', '/admin/devices', '/admin/permissions', '/admin/settings', '/admin/settings/maps', '/attendance/calendar', '/admin/flags', '/admin/audit', '/admin/photos', '/admin/system', '/admin/hr'],
     badgeFrom: ['/admin/devices', '/admin/photos'],
   },
 ];

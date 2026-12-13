@@ -1,5 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Check } from 'lucide-react';
@@ -18,7 +19,7 @@ import { useBranches } from '@/features/shell';
 import { useSaveSettings, useSettings } from '../api/settings';
 import { BranchLocations } from '../components/branch-locations';
 import { BreakWindows } from '../components/break-windows';
-import { DEPRECATED, diff, FIELDS, KNOWN, read, SECTIONS, toDraft, type BreakWindow, type Draft, type FieldDef } from '../model/schema';
+import { DEPRECATED, diff, ELSEWHERE, FIELDS, KNOWN, read, SECTIONS, toDraft, type BreakWindow, type Draft, type FieldDef } from '../model/schema';
 
 export function SettingsPage() {
   const { t } = useTranslation('admin-settings');
@@ -37,7 +38,7 @@ export function SettingsPage() {
   const { changes, errors, fieldChanges } = useMemo(() => diff(current, draft, { branchOnly: !!branchId }), [current, draft, branchId]);
   const nChanges = Object.keys(fieldChanges).length;
   const showBar = nChanges > 0 || Object.keys(errors).some((k) => k in draft);
-  const others = Object.keys(current).filter((k) => !KNOWN.has(k) && !DEPRECATED.has(k));
+  const others = Object.keys(current).filter((k) => !KNOWN.has(k) && !DEPRECATED.has(k) && !ELSEWHERE.has(k));
   const sections = SECTIONS.map((sec) => ({ ...sec, fields: sec.fields.filter((f) => !branchId || f.branch) })).filter((sec) => sec.fields.length > 0);
   const branchName = pickText(branches.data?.find((b) => b.id === branchId)?.name, locale) || branchId;
 
@@ -92,6 +93,15 @@ export function SettingsPage() {
                   </div>
                 </Card>
               ))}
+          {!branchId && (
+            <Card className="flex flex-wrap items-center justify-between gap-3 px-5 py-4" data-testid="settings-maps-link">
+              <div className="min-w-0">
+                <h2 className="text-md font-semibold text-fg">{t('maps.title')}</h2>
+                <p className="mt-0.5 text-sm text-fg-secondary">{t('maps.linkDesc')}</p>
+              </div>
+              <Link href="/admin/settings/maps/" className="inline-flex h-9 items-center rounded-sm border border-line px-3 text-sm font-medium text-primary hover:bg-surface-hover">{t('maps.open')}</Link>
+            </Card>
+          )}
           {!branchId && <BranchLocations canManage={canManage} />}
           {!branchId && others.length > 0 && (
             <Card id="set-other" className="scroll-mt-20 p-0">

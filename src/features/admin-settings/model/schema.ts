@@ -175,6 +175,12 @@ export const serverKey = (f: FieldDef) => f.src?.key ?? f.key;
  */
 export const DEPRECATED = new Set(['attendance.lateDaysPerAbsent', 'location.lostAfterMin']);
 
+/**
+ * Keys edited on their own page, never listed raw here (`map.keys` is sensitive: its value must never be shown):
+ * Settings → Maps (FR-SET-005, contract 1.95.0).
+ */
+export const ELSEWHERE = new Set(['map.providers', 'map.keys', 'map.offline']);
+
 /** Server keys this form edits; every other key the server sends (except deprecated ones) is listed read-only. */
 export const KNOWN = new Set(FIELDS.map(serverKey));
 
