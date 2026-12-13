@@ -124,8 +124,9 @@ export function TrendCard({ days, loading, error, onRetry, className }: { days: 
 }
 
 /** Running total of this month against last month, day by day. */
-export function MonthCard({ m, loading, className }: { m: MonthCompare | null; loading: boolean; className?: string }) {
+export function MonthCard({ m, loading, failed, className }: { m: MonthCompare | null; loading: boolean; failed?: boolean; className?: string }) {
   const { t } = useTranslation('dashboard');
+  const { t: tc } = useTranslation();
   const rows = m?.cumulative ?? [];
   return (
     <ChartCard
@@ -140,7 +141,9 @@ export function MonthCard({ m, loading, className }: { m: MonthCompare | null; l
         ) : null
       }
       chart={
-        loading || !m ? (
+        failed && !m ? (
+          <p className="grid h-[264px] place-items-center text-sm text-danger" data-testid="chart-failed">{tc('errors.notLoaded')}</p>
+        ) : loading || !m ? (
           <Skeleton className="h-[264px] w-full" />
         ) : (
           <LineCompare
@@ -443,7 +446,9 @@ export function BranchesCard({ className }: { className?: string }) {
       title={t('branches.title')}
       subtitle={t('branches.sub')}
       chart={
-        q.isLoading ? (
+        q.error && !q.data ? (
+          <ErrorBanner error={q.error} onRetry={() => q.refetch()} />
+        ) : q.isLoading ? (
           <Skeleton className="h-40 w-full" />
         ) : (
           <ul className="space-y-2">

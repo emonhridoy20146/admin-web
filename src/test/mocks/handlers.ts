@@ -185,6 +185,9 @@ const authed = (fn: Handler) => async ({ request, params }: { request: Request; 
   await lag();
   const c = auth(request);
   if (c instanceof Response) return c;
+  // e2e only: `window.__mockFail = ['/dashboard/overview']` makes those GET paths answer 500, to test error states
+  const failing = (globalThis as { __mockFail?: string[] }).__mockFail;
+  if (request.method === 'GET' && failing?.some((f) => new URL(request.url).pathname.endsWith(f))) return problem(500, 'INTERNAL', 'Mock failure for a test', undefined, undefined);
   const res = await fn({ request, params: params as Record<string, string>, ctx: c, url: new URL(request.url) });
   // Plain-string person names (e.g. assignee.name) follow Accept-Language, as field-api is expected to do.
   if (request.headers.get('Accept-Language') === 'bn' && res.headers.get('Content-Type')?.includes('application/json')) {
@@ -1977,7 +1980,7 @@ export const handlers = [
     const to = sp.get('to');
     if (from) all = all.filter((c) => c.recordedAt! >= new Date(`${from}T00:00:00+06:00`).toISOString());
     if (to) all = all.filter((c) => c.recordedAt! < new Date(new Date(`${to}T00:00:00+06:00`).getTime() + 86400000).toISOString());
-    for (const [k, f] of [['method', (c: S['Collection'], v: string) => c.method === v], ['status', (c: S['Collection'], v: string) => v.split(',').includes(c.status!)], ['collectorId', (c: S['Collection'], v: string) => c.collector?.id === v], ['customerId', (c: S['Collection'], v: string) => c.customer?.id === v], ['flag', (c: S['Collection'], v: string) => !!c.flags?.includes(v as never)]] as const) {
+    for (const [k, f] of [['method', (c: S['Collection'], v: string) => v.split(',').includes(c.method!)], ['nonCash', (c: S['Collection'], v: string) => v !== 'true' || c.method !== 'cash'], ['status', (c: S['Collection'], v: string) => v.split(',').includes(c.status!)], ['collectorId', (c: S['Collection'], v: string) => c.collector?.id === v], ['customerId', (c: S['Collection'], v: string) => c.customer?.id === v], ['flag', (c: S['Collection'], v: string) => !!c.flags?.includes(v as never)]] as const) {
       const v = sp.get(k);
       if (v) all = all.filter((c) => f(c, v));
     }
