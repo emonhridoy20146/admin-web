@@ -89,3 +89,16 @@ test('a posted payment removed in the ERP is struck through with its reason and 
   await reversed.click();
   await expect(page.getByTestId('erp-reversed-block')).toContainText(colBn.detail.erpReversed);
 });
+
+/** CLAUDE.md §6, coordinator 2026-12-13: the big total never stands unlabelled over ERP and field money. */
+test('the collections total says what it adds up, and one click shows only what is in the ERP', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto('/collections/?range=7d');
+  await expect(page.getByTestId('collections-total-label')).toContainText(colBn.totalLabel.field);
+  const split = page.getByTestId('collections-total-split');
+  await expect(split).toContainText(colBn.totalLabel.mixed);
+  await split.getByRole('button', { name: colBn.totalLabel.onlyInErp }).click();
+  await expect(page).toHaveURL(/status=posted/);
+  await expect(page.getByTestId('collections-total-label')).toContainText(colBn.totalLabel.inErp);
+  await expect(page.getByTestId('collections-total-split')).toHaveCount(0);
+});

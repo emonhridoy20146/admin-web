@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — the Collections total says what it adds up (CLAUDE.md §6; coordinator 2026-12-13)
+- The big number on `/collections` added money already in the ERP and money still on its way to it under a plain "Total". It now reads "Collected in the field (in the ERP and not yet)", with a line under it saying so and a button "Show only what is in the ERP" (`status=posted`); with a status filter the label says "In the ERP (posted)" or "Not in the ERP yet". field-api has been asked for `totalsByStage {posted, waiting, problem}`; when it lands the three numbers are shown apart. Test: `collection-changes.spec.ts`.
 ### Fixed — phone layouts from the page audit (390 px)
 - Inbox: the snooze / resolve buttons and the main action did not fit one row and the main action was cut off at the screen edge; the row now wraps so every button is whole and tappable.
 - Collection conflicts: the amount and badges sat beside the name and squeezed it to a few letters (and the explanation to one word per line, a 9,600 px page); on a phone they now sit under the text.
