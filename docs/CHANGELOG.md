@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — two tabs refreshing the sign-in at once no longer sign the user out (field-api 1.86.0)
+- Each tab refreshed its access token on its own; when two did it at the same moment, the loser's refresh token had just been rotated and the server answered as if it were stolen, signing the user out. Now the tabs of a browser take turns (Web Locks API, `fos-admin-refresh`), and field-api's new `409 REFRESH_RACE` ("another refresh won") is waited out and retried once — never a sign-out. `REFRESH_REUSED` still signs out with its own reason. No new contract fields (the code is in field-api 1.86.0's description of `POST /auth/refresh`).
+- Test: `src/shared/auth/__tests__/refresh.test.ts`.
 ### Added — Stuck items (field-api contract 1.91.0, master FR-REP-014)
 - API types regenerated from field-api **1.91.0** (was 1.84.0).
 - New page `/stuck` (Inbox section, `report.view`): everything that waits for a person, oldest first — payments the ERP refused or that could not be sent, cash not handed in, deposits holding money that no longer counts, handovers not applied, phones that stopped syncing, attendance photos that did not arrive, failed sending to the ERP (all-branch users). A chip per kind with its count (counts cover everything, not only the page), the kind in the link, how long it has waited, the amount, and a link to the page where it is fixed (only panel pages are linked). Reloads every two minutes; cursor pages of 50 / 100 / 200.
