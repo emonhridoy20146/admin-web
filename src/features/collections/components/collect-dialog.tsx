@@ -42,6 +42,7 @@ export function CollectDialog({ open, onOpenChange, initialCustomer }: { open: b
     setPlan('');
     setNote('');
     setErrors({});
+    setConfirming(false);
     attempt.current = null;
     create.reset();
   };
@@ -56,8 +57,14 @@ export function CollectDialog({ open, onOpenChange, initialCustomer }: { open: b
     return Object.keys(e).length === 0;
   };
 
+  // money action (CLAUDE.md §3): a second step names the amount, the customer, the method and the receipt before saving
+  const [confirming, setConfirming] = useState(false);
+  const review = () => {
+    if (validate()) setConfirming(true);
+  };
+
   const submit = async () => {
-    if (!validate()) return;
+    if (!validate()) return setConfirming(false);
     const body = {
       customerId,
       amountPoisha: Math.round(Number(amount) * 100),
@@ -95,17 +102,47 @@ export function CollectDialog({ open, onOpenChange, initialCustomer }: { open: b
       wide
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => { reset(); onOpenChange(false); }}>
-            {tc('actions.cancel')}
-          </Button>
-          <Button variant="primary" loading={create.isPending} onClick={submit}>
-            {confirmLabel}
-          </Button>
+          {confirming ? (
+            <Button variant="secondary" onClick={() => setConfirming(false)} disabled={create.isPending}>
+              {tc('actions.back')}
+            </Button>
+          ) : (
+            <Button variant="secondary" onClick={() => { reset(); onOpenChange(false); }}>
+              {tc('actions.cancel')}
+            </Button>
+          )}
+          {confirming ? (
+            <Button variant="primary" loading={create.isPending} onClick={submit} data-testid="collect-confirm">
+              {t('collectConfirm.confirm', { amount: formatMoney(Math.round(Number(amount) * 100)) })}
+            </Button>
+          ) : (
+            <Button variant="primary" onClick={review}>
+              {confirmLabel}
+            </Button>
+          )}
         </div>
       }
     >
       <div className="space-y-4 px-5 pb-2">
         {create.error ? <ErrorBanner error={create.error} /> : null}
+        {confirming ? (
+          <div className="space-y-3" data-testid="collect-review">
+            <p className="text-base text-fg">{t('collectConfirm.question', { amount: formatMoney(Math.round(Number(amount) * 100)), name: customerName })}</p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-md border border-line bg-surface-subtle px-4 py-3 text-sm">
+              <dt className="text-fg-tertiary">{t('collectField.customer')}</dt>
+              <dd className="font-medium text-fg">{customerName}</dd>
+              <dt className="text-fg-tertiary">{t('collectField.amount')}</dt>
+              <dd className="tabular font-semibold text-fg">{formatMoney(Math.round(Number(amount) * 100))}</dd>
+              <dt className="text-fg-tertiary">{t('collectField.method')}</dt>
+              <dd className="text-fg">{tc(`method.${method}`)}</dd>
+              <dt className="text-fg-tertiary">{t('collectField.receipt')}</dt>
+              <dd className="font-mono text-fg">{receipt.trim()}</dd>
+              {txnRef.trim() ? (<><dt className="text-fg-tertiary">{t('collectField.txnRef')}</dt><dd className="font-mono text-fg">{txnRef.trim()}</dd></>) : null}
+            </dl>
+            <p className="text-sm text-fg-tertiary">{t('collectConfirm.note')}</p>
+          </div>
+        ) : (
+        <>
         <Field label={t('collectField.customer')} help={t('collectField.customerHelp')} error={errors.customer} required>
           {(id) => (
             <CustomerPicker
@@ -175,6 +212,8 @@ export function CollectDialog({ open, onOpenChange, initialCustomer }: { open: b
         <Field label={t('collectField.note')}>
           {(id) => <Textarea id={id} value={note} onChange={(e) => setNote(e.target.value)} rows={2} />}
         </Field>
+        </>
+        )}
       </div>
     </Dialog>
   );

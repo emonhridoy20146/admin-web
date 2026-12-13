@@ -12,6 +12,15 @@ async function pickCustomer(page: Page) {
   await dialog(page).locator('ul button').first().click();
 }
 
+/** Money action: the first button opens a review that names the amount and the customer; the second records it. */
+async function confirmCollection(page: Page, amount: string) {
+  await dialog(page).getByRole('button', { name: new RegExp(`^${colBn.collect}`) }).click();
+  const review = dialog(page).getByTestId('collect-review');
+  await expect(review).toContainText(colBn.collectConfirm.question.split('{{')[0]!.trim() || '');
+  await expect(review).toContainText(amount);
+  await dialog(page).getByTestId('collect-confirm').click();
+}
+
 async function fillCollection(page: Page, amount: string, receipt: string) {
   await pickCustomer(page);
   await dialog(page).getByLabel(colBn.collectField.amount).fill(amount);
@@ -34,13 +43,13 @@ test('collections: two payments in a row are both recorded; a refused one says w
 
   await page.getByRole('button', { name: colBn.collect }).click();
   await fillCollection(page, '500', 'E2E-0001');
-  await dialog(page).getByRole('button', { name: new RegExp(`^${colBn.collect}`) }).click();
+  await confirmCollection(page, '৫০০');
   await expect(dialog(page)).toBeHidden();
   await expect(page.locator('tbody')).toContainText('E2E-0001');
 
   await page.getByRole('button', { name: colBn.collect }).click();
   await fillCollection(page, '700', 'E2E-0002');
-  await dialog(page).getByRole('button', { name: new RegExp(`^${colBn.collect}`) }).click();
+  await confirmCollection(page, '৭০০');
   await expect(dialog(page)).toBeHidden();
   await expect(page.locator('tbody')).toContainText('E2E-0002');
   await expect(page.locator('tbody')).toContainText('E2E-0001');
@@ -50,13 +59,15 @@ test('collections: two payments in a row are both recorded; a refused one says w
   // a receipt number already used: the dialog stays open and says so (an error is never a toast, and never silence)
   await page.getByRole('button', { name: colBn.collect }).click();
   await fillCollection(page, '300', 'E2E-0002');
-  await dialog(page).getByRole('button', { name: new RegExp(`^${colBn.collect}`) }).click();
+  await confirmCollection(page, '৩০০');
   await expect(dialog(page).getByRole('alert')).toBeVisible();
+  // back to the form: what was typed is still there
+  await dialog(page).getByRole('button', { name: commonBn.actions.back }).click();
   await expect(dialog(page).getByLabel(colBn.collectField.amount)).toHaveValue('300');
 
   // corrected: a different payment, so a new key; it is recorded and the error is gone
   await dialog(page).getByLabel(colBn.collectField.receipt).fill('E2E-0003');
-  await dialog(page).getByRole('button', { name: new RegExp(`^${colBn.collect}`) }).click();
+  await confirmCollection(page, '৩০০');
   await expect(dialog(page)).toBeHidden();
   await expect(page.locator('tbody')).toContainText('E2E-0003');
   expect(new Set(keys).size).toBe(4);

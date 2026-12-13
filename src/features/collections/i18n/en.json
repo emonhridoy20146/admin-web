@@ -134,5 +134,10 @@
     "method": "Choose a method",
     "receipt": "Enter a receipt number"
   },
-  "editedBadge": "Edited"
+  "editedBadge": "Edited",
+  "collectConfirm": {
+    "question": "Record {{amount}} from {{name}}?",
+    "confirm": "Record {{amount}}",
+    "note": "Check the amount and the receipt number: once saved, a collection can only be voided with a reason."
+  }
 }

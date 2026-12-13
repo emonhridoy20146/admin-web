@@ -1375,7 +1375,7 @@ export const handlers = [
       geoUnavailableReason: b.geoUnavailableReason, photoMediaIds: [], source: 'manual', distanceToPinM: null, flags: [], customerPin: null,
       customer: { id: cust.item.id, name: cust.item.name, code: cust.item.code }, user: { id: ctx.user.id, name: ctx.user.name?.en }, note: b.note?.trim() || null,
     };
-    db.visits.push({ branchId: cust.branchId, row });
+    db.visits.unshift({ branchId: cust.branchId, row }); // newest first, like the list
     return HttpResponse.json(row, { status: 201 });
   })),
   http.get(`${BASE}/visits`, authed(({ ctx, url }) => {
