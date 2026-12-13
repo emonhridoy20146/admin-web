@@ -104,3 +104,15 @@ describe('cash model', () => {
     });
   });
 });
+
+/** Contract 1.82.0: `counted: false` wins over the status (a posted payment removed in the ERP is not money). */
+describe('deposit lines that no longer count', () => {
+  it('a posted line with counted false is not posted money', () => {
+    expect(erpStage('posted', false)).toBe('voided');
+    expect(erpStage('posted', true)).toBe('posted');
+    const split = erpSplit([{ status: 'posted', amountPoisha: 500, counted: true }, { status: 'posted', amountPoisha: 300, counted: false }, { status: 'received', amountPoisha: 200 }]);
+    expect(split.posted).toEqual({ poisha: 500, count: 1 });
+    expect(split.voided).toEqual({ poisha: 300, count: 1 });
+    expect(split.onTheWay).toEqual({ poisha: 200, count: 1 });
+  });
+});

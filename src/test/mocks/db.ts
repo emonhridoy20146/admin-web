@@ -357,6 +357,14 @@ for (let d = 7; d >= 0; d--) {
     }
   }
 }
+// contract 1.82.0: one posted payment the office later removed in the ERP — status stays `posted`, it no longer counts
+{
+  // yesterday's latest posted payment, so a "posted, yesterday" list shows it first
+  const from = isoAt(now().startOf('day').minus({ days: 1 }));
+  const to = isoAt(now().startOf('day'));
+  const c = collections.filter((x) => x.status === 'posted' && x.recordedAt! >= from && x.recordedAt! < to).sort((a, b) => (a.recordedAt! < b.recordedAt! ? 1 : -1))[0];
+  if (c) Object.assign(c, { erpReversed: true, erpReversedAt: isoAt(now().minus({ hours: 6 })) });
+}
 // conflicts & failures (the interesting part for managers)
 // Codes and texts as field-api sends them for the real ERP's rules (contract 1.13.0, ADR-033).
 const CONFLICTS = [

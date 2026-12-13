@@ -17,6 +17,8 @@ import { FilterChip, Segmented, Tooltip } from '@/shared/ui/primitives';
 import { SearchInput, Select } from '@/shared/ui/form';
 import { MoneyText } from '@/shared/ui/money';
 import { PromiseMark, ReturnedMark, StatusBadge, StatusBadges } from '@/shared/ui/badge';
+import { autoRefreshState } from '@/shared/api/auto-refresh';
+import { UpdatedAt } from '@/shared/ui/updated-at';
 import { useBrokenPromiseCount } from '@/shared/api/promise-broken';
 import { opensCustomer } from '@/shared/ui/status';
 import { Button } from '@/shared/ui/button';
@@ -69,7 +71,14 @@ export function CustomersPage() {
     sort,
     q: qParam || undefined,
   };
-  const query = useCustomerPage(params, page, size);
+  const drawer = url.get('drawer');
+  const drawerId = drawer.startsWith('customer:') ? drawer.slice(9) : null;
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [assignOpen, setAssignOpen] = useState(false);
+  // FR-W-088: the 100-row page reloads every two minutes; it waits while a customer is open, rows are ticked or the
+  // search box is being typed in. The 500 and 1000 row pages are too heavy to reload on a timer: the button does it.
+  const refresh = { live: size === 100, paused: !!drawerId || assignOpen || picked.size > 0 || q !== qParam };
+  const query = useCustomerPage(params, page, size, refresh);
   const total = query.data?.total;
   const pageCount = total != null ? pageCountOf(total, size) : undefined;
   const goPage = (n: number) => {
@@ -77,12 +86,8 @@ export function CustomersPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const rows = useMemo(() => query.data?.items?.map((c) => toCustomerRow(c, locale)), [query.data, locale]);
-  const drawer = url.get('drawer');
-  const drawerId = drawer.startsWith('customer:') ? drawer.slice(9) : null;
   const gate = useGate();
   const canAssign = gate.can('assignment.manage') && gate.flag('module.assignments');
-  const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [assignOpen, setAssignOpen] = useState(false);
   const { t: ta } = useTranslation('assignments');
 
   const toggleFilter = (f: string) => {
@@ -260,6 +265,7 @@ export function CustomersPage() {
           </span>
         )}
         <span>{t('subtitle')}</span>
+        <UpdatedAt at={query.dataUpdatedAt} fetching={query.isFetching} state={autoRefreshState(refresh)} onRefresh={() => void query.refetch()} />
       </PageHeader>
 
       {/* One filter panel: find and order on the first line, narrow down on the second, the two legends last. */}

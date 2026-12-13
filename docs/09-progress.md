@@ -43,6 +43,10 @@ Broadcasts, leave approvals, day-sheet planner, print views, SMS logs.
 
 Status (2026-11-17): ◐ brought forward on owner request: leave approvals (`/attendance/leave`), holidays and shifts (`/attendance/calendar`, shift in the user form) and notices with read tracking (`/notices`) are done on contract 1.12.0 with journeys and axe. Left: day-sheet planner, SMS logs.
 
+## Status notes (2026-12-12: list pages refresh by themselves)
+- ☑ Attendance, Collections, Visits (60 s) and Customers (120 s, 100-row page) reload on a timer that stops in a hidden tab and waits while a drawer, dialog or form is open; "Updated … · refreshes by itself" line with a Refresh now button (FR-W-088, ADR-W43). Unit, e2e (fake clock) and 390 px check green. No contract change.
+- ☐ Conflicts list and its nav badge still reload on focus only (ADR-W43, follow-up).
+
 ## Status notes (2026-12-03, contract 1.65.0: secondary address)
 - ☑ Contract **1.65.0** pinned (field-api `main` e13662e, PR #66; FR-CUS-025, ADR-081). Permission catalog 77 keys (`customer.address.request`, `.approve`, `.manage`).
 - ☑ ERP and second address labelled on the customer header, Contact card (page and drawer) and list rows / cards, with who · branch, when and Pending approval; Add / Edit / Remove / Request change / History by permission; approvals page `/address-requests` with nav badge; inbox `customer.address_request` with context text (FR-W-085, ADR-W41). Unit, component and e2e (390 / 1440 px, axe) green.

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { safeNext } from '@/shared/lib/hard-nav';
 import { useTranslation } from 'react-i18next';
 import { Eye, EyeOff, Lock, ShieldCheck, Sparkles, Wallet, ListChecks, ScrollText, Languages } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
@@ -29,7 +30,7 @@ export function LoginPage() {
   const { t: tc } = useTranslation();
   const router = useRouter();
   const sp = useSearchParams();
-  const next = sp.get('next') || '/';
+  const next = safeNext(sp.get('next'));
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
