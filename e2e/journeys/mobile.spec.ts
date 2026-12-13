@@ -185,6 +185,32 @@ test('390 px: no sideways scroll on the dashboard, customers and possible custom
   }
 });
 
+/** Study 2026-12-12: snooze and resolve were hidden below 640 px, with no other way to do them on a phone. */
+test('at 390 px an inbox item can be snoozed or marked resolved, with words and 44 px targets', async ({ page }) => {
+  await login(page);
+  await page.goto('/inbox/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(inboxBn.title);
+  const items = page.locator('main li').filter({ has: page.getByRole('button', { name: inboxBn.markResolved }) });
+  await expect(items.first()).toBeVisible();
+  const before = await items.count();
+  const first = items.first();
+  for (const name of [inboxBn.snooze, inboxBn.markResolved]) {
+    const btn = first.getByRole('button', { name });
+    await expect(btn).toBeVisible();
+    await expect(btn).toContainText(name);
+    const box = (await btn.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  // resolving asks for a reason first
+  await first.getByRole('button', { name: inboxBn.markResolved }).click();
+  await page.getByRole('dialog').locator('textarea').fill('ফোনে কথা বলে মিটিয়ে নেওয়া হয়েছে');
+  await page.getByRole('dialog').getByRole('button', { name: inboxBn.resolveConfirm }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(items).toHaveCount(before - 1);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 /** FR-W-088 at 390 px: the "updated" line and its refresh button fit, and the button is a 44 px target. */
 test('at 390 px the updated line fits on Visits, Collections, Attendance and Customers (FR-W-088)', async ({ page }) => {
   await login(page, 'manager');

@@ -423,7 +423,7 @@ export function PagerBar({ pager }: { pager: Pager }) {
   const sizes = pager.pageSizes ?? [25, 50, 100];
   const numbered = pager.pageCount != null && !!pager.onPage;
   const count = Math.max(1, pager.pageCount ?? 1);
-  const range = pager.rowsOnPage != null ? rowRange(pager.page, pager.pageSize, pager.rowsOnPage) : null;
+  const range = pager.rowsOnPage != null && pager.page >= 1 ? rowRange(pager.page, pager.pageSize, pager.rowsOnPage) : null;
   const navBtn = 'h-9 min-w-9 px-2 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-w-11';
   return (
     <nav aria-label={t('table.pagination')} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-3 py-2 text-sm text-fg-secondary print:hidden" data-testid="pager">
@@ -449,7 +449,9 @@ export function PagerBar({ pager }: { pager: Pager }) {
                 : t('table.showingNoTotal', { first: formatNumber(range.first), last: formatNumber(range.last) })
               : numbered
                 ? t('table.pageOf', { n: formatNumber(pager.page), pages: formatNumber(count) })
-                : t('table.page', { n: formatNumber(pager.page) })}
+                : pager.page < 1
+                  ? t('table.pageLater')
+                  : t('table.page', { n: formatNumber(pager.page) })}
         </span>
       </div>
       <div className="flex items-center gap-1">
@@ -503,25 +505,40 @@ export function PagerBar({ pager }: { pager: Pager }) {
   );
 }
 
-/** Cursor pager state: cursor in URL, previous cursors kept in memory. */
+/**
+ * Cursor pager state: cursor in URL, previous cursors kept in memory.
+ *
+ * The memory belongs to the cursors this pager moved through. A cursor change it did not make — a filter or the
+ * header branch cleared it, a reload, a shared link — starts the memory over (study 2026-12-12: the pager kept saying
+ * "Page 3" after a branch switch, and Previous replayed the old branch's cursors). A page opened from a bare cursor
+ * (reload, link) does not know its number: `page` is 0 ("a later page") and Previous goes back to the first page.
+ */
 export function useCursorPager(cursor: string, setCursor: (c: string | null) => void) {
   const [stack, setStack] = useState<string[]>([]);
+  const [seen, setSeen] = useState(cursor);
+  const [mine, setMine] = useState<string | null>(null);
+  if (seen !== cursor) {
+    setSeen(cursor);
+    if (mine !== cursor) setStack([]);
+    setMine(null);
+  }
+  const orphan = !!cursor && stack.length === 0;
   return {
-    page: stack.length + 1,
+    page: orphan ? 0 : stack.length + 1,
     reset: () => setStack([]),
     next: (nextCursor: string | null | undefined) => {
       if (!nextCursor) return;
+      setMine(nextCursor);
       setStack((s) => [...s, cursor]);
       setCursor(nextCursor);
     },
     prev: () => {
-      setStack((s) => {
-        const copy = [...s];
-        const c = copy.pop();
-        setCursor(c || null);
-        return copy;
-      });
+      const copy = [...stack];
+      const c = orphan ? '' : (copy.pop() ?? '');
+      setMine(c);
+      setStack(copy);
+      setCursor(c || null);
     },
-    hasPrev: stack.length > 0,
+    hasPrev: stack.length > 0 || orphan,
   };
 }

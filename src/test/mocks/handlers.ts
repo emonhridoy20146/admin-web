@@ -185,6 +185,9 @@ const authed = (fn: Handler) => async ({ request, params }: { request: Request; 
   await lag();
   const c = auth(request);
   if (c instanceof Response) return c;
+  // e2e only: `window.__mockFail = ['/dashboard/overview']` makes those GET paths answer 500, to test error states
+  const failing = (globalThis as { __mockFail?: string[] }).__mockFail;
+  if (request.method === 'GET' && failing?.some((f) => new URL(request.url).pathname.endsWith(f))) return problem(500, 'INTERNAL', 'Mock failure for a test', undefined, undefined);
   const res = await fn({ request, params: params as Record<string, string>, ctx: c, url: new URL(request.url) });
   // Plain-string person names (e.g. assignee.name) follow Accept-Language, as field-api is expected to do.
   if (request.headers.get('Accept-Language') === 'bn' && res.headers.get('Content-Type')?.includes('application/json')) {
@@ -1977,7 +1980,7 @@ export const handlers = [
     const to = sp.get('to');
     if (from) all = all.filter((c) => c.recordedAt! >= new Date(`${from}T00:00:00+06:00`).toISOString());
     if (to) all = all.filter((c) => c.recordedAt! < new Date(new Date(`${to}T00:00:00+06:00`).getTime() + 86400000).toISOString());
-    for (const [k, f] of [['method', (c: S['Collection'], v: string) => c.method === v], ['status', (c: S['Collection'], v: string) => v.split(',').includes(c.status!)], ['collectorId', (c: S['Collection'], v: string) => c.collector?.id === v], ['customerId', (c: S['Collection'], v: string) => c.customer?.id === v], ['flag', (c: S['Collection'], v: string) => !!c.flags?.includes(v as never)]] as const) {
+    for (const [k, f] of [['method', (c: S['Collection'], v: string) => v.split(',').includes(c.method!)], ['nonCash', (c: S['Collection'], v: string) => v !== 'true' || c.method !== 'cash'], ['status', (c: S['Collection'], v: string) => v.split(',').includes(c.status!)], ['collectorId', (c: S['Collection'], v: string) => c.collector?.id === v], ['customerId', (c: S['Collection'], v: string) => c.customer?.id === v], ['flag', (c: S['Collection'], v: string) => !!c.flags?.includes(v as never)]] as const) {
       const v = sp.get(k);
       if (v) all = all.filter((c) => f(c, v));
     }
@@ -2406,6 +2409,77 @@ export const handlers = [
       overdue.push({ date: d, ...snap((n) => age === 0 || (n * 7 + age) % 23 !== 0), badSuggested: bad, tagged });
     }
     return HttpResponse.json({ from, to, granularity, collection: [...rows.values()], overdue });
+  })),
+  // 1.91.0 (FR-REP-014): everything that waits for a person, oldest first, with counts per kind (mock: four kinds)
+  http.get(`${BASE}/reports/stuck-items`, authed(({ ctx, url }) => {
+    const deny = need(ctx, 'report.view');
+    if (deny) return deny;
+    const sc = scope(ctx, url);
+    const now = Date.now();
+    type Item = S['StuckItemsPage']['items'][number];
+    const ageMin = (iso: string) => Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
+    const nm = (c: S['Collection']) => c.customer?.name ?? { bn: '', en: '' };
+    const items: Item[] = [];
+    for (const c of db.collections) {
+      const bid = db.collectionBranch(c) ?? null;
+      if (!bid || !sc.includes(bid)) continue;
+      if (c.status === 'conflict' || c.status === 'posting_failed') {
+        const kind = c.status === 'conflict' ? 'collection_conflict' : 'collection_failed';
+        items.push({ kind, entity: 'collection', entityId: c.id!, branchId: bid, userId: c.collector?.id ?? null, since: c.receivedAt ?? c.recordedAt!, ageMin: ageMin(c.receivedAt ?? c.recordedAt!), amountPoisha: c.amountPoisha ?? null, count: 1,
+          summary: { bn: `${nm(c).bn} — রসিদ ${c.receiptNo} ERP-তে ওঠেনি`, en: `${nm(c).en} — receipt ${c.receiptNo} is not in the ERP` }, link: kind === 'collection_conflict' ? `/collections/conflicts/?id=${c.id}` : `/collections/?drawer=collection:${c.id}` });
+      }
+    }
+    // counted cash older than 2 days that no deposit took, per collector
+    const cut = now - 2 * 86_400_000;
+    const late = db.collections.filter((c) => c.method === 'cash' && !c.depositId && countOf(c).counted && Date.parse(c.recordedAt!) < cut && sc.includes(db.collectionBranch(c) ?? ''));
+    for (const uid of new Set(late.map((c) => c.collector!.id!))) {
+      const mine = late.filter((c) => c.collector?.id === uid).sort((x, y) => (x.recordedAt! < y.recordedAt! ? -1 : 1));
+      const who = mine[0]!.collector!.name ?? '';
+      items.push({ kind: 'cash_not_deposited', entity: 'user', entityId: uid, branchId: db.collectionBranch(mine[0]!) ?? null, userId: uid, since: mine[0]!.recordedAt!, ageMin: ageMin(mine[0]!.recordedAt!), amountPoisha: mine.reduce((n, c) => n + c.amountPoisha!, 0), count: mine.length,
+        summary: { bn: `${who}-এর হাতে নগদ জমা হয়নি`, en: `${who} has not handed in cash` }, link: `/cash/?hand=${uid}` });
+    }
+    const kind = url.searchParams.get('kind');
+    const counts: Record<string, number> = {};
+    for (const i of items) counts[i.kind] = (counts[i.kind] ?? 0) + 1;
+    const all = items.filter((i) => !kind || i.kind === kind).sort((x, y) => (x.since < y.since ? -1 : 1));
+    const lim = Number(url.searchParams.get('limit') ?? 50);
+    const start = Number(url.searchParams.get('cursor') ?? 0);
+    const pageItems = all.slice(start, start + lim);
+    return HttpResponse.json({ items: pageItems, counts, nextCursor: start + lim < all.length ? String(start + lim) : null } satisfies S['StuckItemsPage']);
+  })),
+  // 1.90.0 (FR-REP-013): where the money of one day is now — field figures per branch and collector, ERP figures apart
+  http.get(`${BASE}/reports/money-day`, authed(({ ctx, url }) => {
+    const deny = need(ctx, 'report.view');
+    if (deny) return deny;
+    const sc = scope(ctx, url);
+    const date = url.searchParams.get('date') ?? '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return problem(400, 'VALIDATION_FAILED', 'date is required');
+    const day = (iso: string) => new Date(Date.parse(iso) + 6 * 3600_000).toISOString().slice(0, 10);
+    const mine = db.collections.filter((c) => day(c.recordedAt!) === date && sc.includes(db.collectionBranch(c) ?? ''));
+    const amt = (rows: S['Collection'][]) => ({ poisha: rows.reduce((a, c) => a + c.amountPoisha!, 0), count: rows.length });
+    const buckets = (rows: S['Collection'][]): S['MoneyBuckets'] => {
+      const counted = rows.filter((c) => countOf(c).counted);
+      return {
+        collected: { cashPoisha: amt(counted.filter((c) => c.method === 'cash')).poisha, nonCashPoisha: amt(counted.filter((c) => c.method !== 'cash')).poisha, count: counted.length },
+        notCounted: amt(rows.filter((c) => !countOf(c).counted)),
+        handedIn: amt(counted.filter((c) => !!c.depositId)),
+        notHandedIn: amt(counted.filter((c) => !c.depositId)),
+        erp: {
+          posted: amt(counted.filter((c) => c.status === 'posted' || c.status === 'resolved_posted')),
+          waiting: amt(counted.filter((c) => c.status === 'received' || c.status === 'posting')),
+          problem: amt(counted.filter((c) => c.status === 'conflict' || c.status === 'posting_failed')),
+        },
+      };
+    };
+    const branches = [...new Set(mine.map((c) => db.collectionBranch(c)!))].map((bid) => {
+      const rows = mine.filter((c) => db.collectionBranch(c) === bid);
+      const b = db.branches.find((x) => x.id === bid)!;
+      const bk = buckets(rows);
+      const people = [...new Set(rows.map((c) => c.collector!.id!))].map((uid) => ({ ...buckets(rows.filter((c) => c.collector?.id === uid)), collectorId: uid, name: rows.find((c) => c.collector?.id === uid)!.collector!.name ?? '' }));
+      const mismatchCount = bk.erp.waiting.count + bk.erp.problem.count;
+      return { ...bk, branch: { id: b.id!, code: b.code!, name: b.name! }, erpReported: { ...bk.erp.posted, erpFetchedAt: bk.erp.posted.count ? new Date(Date.now() - 4 * 60_000).toISOString() : null }, balanced: mismatchCount === 0, mismatchCount, collectors: people.sort((x, y) => y.collected.cashPoisha + y.collected.nonCashPoisha - (x.collected.cashPoisha + x.collected.nonCashPoisha)) };
+    });
+    return HttpResponse.json({ date, generatedAt: new Date().toISOString(), totals: buckets(mine), branches } satisfies S['MoneyDayReport']);
   })),
   http.get(`${BASE}/reports/reconciliation`, authed(({ ctx, url }) => {
     const deny = need(ctx, 'report.view');
