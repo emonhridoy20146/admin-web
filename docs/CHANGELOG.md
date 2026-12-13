@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — accessibility journey waits for a page's drawer before checking colours (test only)
+- `e2e/journeys/a11y.spec.ts`: a page opened on its drawer (`?drawer=…`: `/mf/notices`, `/mf/attendance`, `/mf/admin/audit`) now waits until the drawer dialog is visible before the animation wait and the axe check. Before, the animation wait could pass before the drawer had mounted; it then faded in while axe ran, and its text read as low contrast now and then (seen on `/mf/notices/?drawer=n-1`). The check is stricter, not weaker: a drawer that never opens now fails. No Microfinance app code changed (coordinator-approved test-only exception).
 ### Changed — a refused permission change says why (field-api 2026-12-12, FR-RBAC-003; no contract change)
 - field-api now limits someone who holds `rbac.manage` but is not a super admin: never their own permissions or role, never an office admin role, only keys they hold, only their own branches. The Save dialog on Permissions (role matrix and user overrides) says which rule refused it — "your own permissions", "only a super admin can change this role", "not yours: <keys>", "outside your branches" — instead of a bare "not allowed"; the request id stays. Model `model/refusal.ts`, test `refusal.test.ts`.
 - Checked: the panel never lists other people's sign-in sessions, so the new sessions rule (empty list / 404 for office admins unless super admin) needs no change here.
