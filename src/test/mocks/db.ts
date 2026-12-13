@@ -357,14 +357,6 @@ for (let d = 7; d >= 0; d--) {
     }
   }
 }
-// contract 1.82.0: one posted payment the office later removed in the ERP — status stays `posted`, it no longer counts
-{
-  // yesterday's latest posted payment, so a "posted, yesterday" list shows it first
-  const from = isoAt(now().startOf('day').minus({ days: 1 }));
-  const to = isoAt(now().startOf('day'));
-  const c = collections.filter((x) => x.status === 'posted' && x.recordedAt! >= from && x.recordedAt! < to).sort((a, b) => (a.recordedAt! < b.recordedAt! ? 1 : -1))[0];
-  if (c) Object.assign(c, { erpReversed: true, erpReversedAt: isoAt(now().minus({ hours: 6 })) });
-}
 // conflicts & failures (the interesting part for managers)
 // Codes and texts as field-api sends them for the real ERP's rules (contract 1.13.0, ADR-033).
 const CONFLICTS = [
@@ -401,6 +393,16 @@ collections.filter((c) => c.status === 'posted' && c.recordedAt! < isoAt(now().m
   const at = c.receivedAt! < isoAt(now()) ? c.receivedAt : c.recordedAt;
   c.edited = { count: i + 1, at, by: c.collector!.id, byName: c.collector!.name ?? '', previousAmountPoisha: c.amountPoisha! + 50_000 };
 });
+// contract 1.82.0: one posted payment the office later removed in the ERP — status stays `posted`, it no longer counts.
+// Picked after the conflict, void and edit demos above: picked before them, it was sometimes (depending on the hour)
+// one of the payments the conflict demo then turned into a conflict, and "posted, yesterday" showed none.
+{
+  // yesterday's latest posted payment, so a "posted, yesterday" list shows it first
+  const from = isoAt(now().startOf('day').minus({ days: 1 }));
+  const to = isoAt(now().startOf('day'));
+  const c = collections.filter((x) => x.status === 'posted' && x.recordedAt! >= from && x.recordedAt! < to).sort((a, b) => (a.recordedAt! < b.recordedAt! ? 1 : -1))[0];
+  if (c) Object.assign(c, { erpReversed: true, erpReversedAt: isoAt(now().minus({ hours: 6 })) });
+}
 // pending field money on customers
 for (const col of collections) {
   if (['received', 'posting', 'posting_failed', 'conflict'].includes(col.status!)) {

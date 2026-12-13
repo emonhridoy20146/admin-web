@@ -496,7 +496,12 @@ test('attendance photos: open a staff member\'s day, see each event with its pho
     await photo.click();
     await expect(page.getByRole('dialog').last().locator('img')).toBeVisible();
   } else {
-    await expect(drawer.getByText(attendanceBn.events.flag.no_selfie)).toBeVisible();
+    // no photo to open: the photo's place says why (FR-W-079 / FR-MED-004: not taken, still on the phone, or deleted).
+    // The no-selfie flag is said in words there, not as a badge, so the old flag text never shows.
+    const slot = drawer.locator('[data-event=work_in] [data-testid=photo-slot]').first();
+    await expect(slot).toHaveAttribute('data-state', /^(missing|pending_on_phone|deleted)$/);
+    const why = { missing: attendanceBn.diag.slot.missing, pending_on_phone: new RegExp(`${attendanceBn.diag.slot.onPhone}|${attendanceBn.diag.slot.stuck}`), deleted: attendanceBn.events.photoDeleted };
+    await expect(slot).toContainText(why[(await slot.getAttribute('data-state')) as keyof typeof why]);
   }
 });
 

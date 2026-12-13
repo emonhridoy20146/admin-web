@@ -29,6 +29,7 @@ import { VisitMap } from '../components/visit-map';
 const GEO: Record<GeoState, { icon: LucideIcon; cls: string }> = {
   ok: { icon: MapPinCheck, cls: 'text-success' },
   far: { icon: MapPin, cls: 'text-warning' },
+  nopin: { icon: MapPin, cls: 'text-fg-secondary' },
   mock: { icon: ShieldAlert, cls: 'text-st-mock' },
   none: { icon: MapPinOff, cls: 'text-fg-tertiary' },
 };
@@ -75,7 +76,7 @@ export function VisitsPage() {
     return (
       <span className={cn('inline-flex items-center gap-1 text-sm', cls, s !== 'ok' && s !== 'none' && 'font-medium')}>
         <Icon className="size-3.5 shrink-0" aria-hidden />
-        {s === 'ok' || s === 'far' ? (v.distanceToPinM != null ? t('metres', { n: formatNumber(v.distanceToPinM) }) : t('geo.ok')) : t(`geo.${s}`)}
+        {(s === 'ok' || s === 'far') && v.distanceToPinM != null ? t('metres', { n: formatNumber(v.distanceToPinM) }) : t(`geo.${s}`)}
       </span>
     );
   };
