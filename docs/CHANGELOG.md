@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — the dashboard's mobile-money figure opens its own list (field-api contract 1.84.0)
+- "Every KPI links to its list": on the Overview, the bKash · Nagad · Rocket row of today's payment-method card opened all of today's collections, cash included. It now opens `/collections/?method=non_cash`, which asks field-api for `nonCash=true` (contract **1.84.0**, API types regenerated, was 1.81.0); the list's total is the figure that was clicked. The Collections method filter gains "All but cash / নগদ ছাড়া সব".
+- Mock API: `method` takes a comma list and `nonCash=true`. Test: e2e `dashboard-links.spec.ts`.
 ### Fixed — accessibility journey waits for a page's drawer before checking colours (test only)
 - `e2e/journeys/a11y.spec.ts`: a page opened on its drawer (`?drawer=…`: `/mf/notices`, `/mf/attendance`, `/mf/admin/audit`) now waits until the drawer dialog is visible before the animation wait and the axe check. Before, the animation wait could pass before the drawer had mounted; it then faded in while axe ran, and its text read as low contrast now and then (seen on `/mf/notices/?drawer=n-1`). The check is stricter, not weaker: a drawer that never opens now fails. No Microfinance app code changed (coordinator-approved test-only exception).
 ### Changed — a refused permission change says why (field-api 2026-12-12, FR-RBAC-003; no contract change)
