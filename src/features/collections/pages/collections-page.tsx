@@ -35,7 +35,7 @@ import {
   METHOD_COLOR,
   METHOD_ORDER,
   orderedTotals,
-} from '../model/collection';
+  isNotCounted, isPendingInField, notCountedReason } from '../model/collection';
 
 const STATUSES = [
   'posted',
@@ -103,11 +103,14 @@ export function CollectionsPage() {
       priority: 1,
       mobile: 'amount',
       cell: (c) => (
-        <MoneyText
-          poisha={c.amountPoisha ?? 0}
-          pending={['received', 'posting', 'posting_failed', 'conflict'].includes(c.status!)}
-          className="font-medium"
-        />
+        isNotCounted(c) ? (
+          <span className="inline-flex flex-col items-end" data-testid="not-counted" data-reason={notCountedReason(c)}>
+            <MoneyText poisha={c.amountPoisha ?? 0} className="font-medium text-fg-tertiary line-through" />
+            <span className="text-xs text-fg-tertiary">{t('notCounted')} · {t(`notCountedReason.${notCountedReason(c)}`)}</span>
+          </span>
+        ) : (
+          <MoneyText poisha={c.amountPoisha ?? 0} pending={isPendingInField(c)} className="font-medium" />
+        )
       ),
     },
     {
@@ -240,7 +243,9 @@ export function CollectionsPage() {
             {q.isLoading ? (
               <Skeleton className="mt-1 h-8 w-40" />
             ) : (
-              <MoneyText poisha={sum} className="text-3xl font-semibold tracking-tight" />
+              <span data-testid="collections-total" data-poisha={sum}>
+                <MoneyText poisha={sum} className="text-3xl font-semibold tracking-tight" />
+              </span>
             )}
           </div>
           <div className="text-sm text-fg-tertiary">
@@ -395,6 +400,13 @@ function CollectionDrawer({ id, onClose }: { id: string | null; onClose: () => v
                   {c.resolution.at && (
                     <p className="mt-1 text-xs text-fg-tertiary">{formatDateTime(c.resolution.at)}</p>
                   )}
+                </div>
+              )}
+              {notCountedReason(c) === 'reversed_in_erp' && (
+                <div className="rounded-md border border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger" data-testid="erp-reversed-block">
+                  <div className="font-semibold">{t('detail.erpReversed')}</div>
+                  <p className="mt-1">{t('detail.erpReversedBody')}</p>
+                  {c.erpReversedAt && <p className="mt-1 text-xs">{formatDateTime(c.erpReversedAt)}</p>}
                 </div>
               )}
               {c.voided && (
