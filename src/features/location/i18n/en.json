@@ -138,6 +138,9 @@
         "on": "Battery saver on",
         "off": "No battery saver",
         "unknown": "Battery unknown"
+      },
+      "precise": {
+        "approximate": "Approximate location only"
       }
     },
     "gaps": {

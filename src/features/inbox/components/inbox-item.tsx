@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { AlarmClock, ArrowRight, BellOff, Check, GitMerge, Banknote, Flag, ShieldAlert, Smartphone, MapPin, MapPinHouse, MapPinOff, Handshake, CloudOff, ImageUp, SignalZero, type LucideIcon } from 'lucide-react';
+import { AlarmClock, ArrowRight, BellOff, Check, GitMerge, Banknote, Flag, ShieldAlert, Smartphone, MapPin, MapPinHouse, MapPinOff, Handshake, CloudOff, ImageUp, SignalZero, type LucideIcon, MapPinned } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { formatDate, formatMoney, formatNumber, formatRelative, pickText } from '@/shared/lib/format';
 import { useUi } from '@/shared/lib/ui-store';
@@ -29,6 +29,8 @@ const ICON: Record<string, LucideIcon> = {
   'location.tracking_lost': SignalZero,
   // FR-W-085 (contract 1.65.0): a staff request to change or remove a customer's secondary address
   'customer.address_request': MapPinHouse,
+  // 1.96.0 (FR-CUS-027): a staff map pin applied from > 300 m away or with no phone location: check it
+  'customer.pin_far': MapPinned,
   // 1.89.0: scheduled jobs stopped running
   'system.scheduler_stale': AlarmClock,
 };

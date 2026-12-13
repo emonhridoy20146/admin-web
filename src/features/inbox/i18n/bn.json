@@ -32,7 +32,8 @@
     "tracking.gps_off": "ডিউটিতে GPS বন্ধ",
     "location.tracking_lost": "ট্র্যাকিং বন্ধ",
     "customer.address_request": "দ্বিতীয় ঠিকানা অনুমোদন",
-    "system.scheduler_stale": "নির্ধারিত কাজ বন্ধ"
+    "system.scheduler_stale": "নির্ধারিত কাজ বন্ধ",
+    "customer.pin_far": "ফোন থেকে দূরে পিন বসানো"
   },
   "action": {
     "collection.conflict": "সমাধান",
@@ -49,7 +50,8 @@
     "location.tracking_lost": "কর্মীকে দেখুন",
     "default": "খুলুন",
     "customer.address_request": "দেখুন",
-    "system.scheduler_stale": "সিস্টেমের অবস্থা খুলুন"
+    "system.scheduler_stale": "সিস্টেমের অবস্থা খুলুন",
+    "customer.pin_far": "পিন দেখুন"
   },
   "raised": "উঠেছে",
   "ctx": {

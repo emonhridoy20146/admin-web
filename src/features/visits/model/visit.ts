@@ -26,11 +26,25 @@ export function durationMin(v: Pick<Visit, 'checkInAt' | 'checkOutAt'>): number 
   return Math.max(0, Math.round((Date.parse(v.checkOutAt) - Date.parse(v.checkInAt)) / 60_000));
 }
 
-export type GeoState = 'ok' | 'far' | 'nopin' | 'mock' | 'none';
+export type GeoState = 'ok' | 'far' | 'nopin' | 'uncertain' | 'mock' | 'none';
 
 /** One location verdict per visit, worst first: fake GPS, no fix, far from the customer's pin, fine. */
-export function geoState(v: Pick<Visit, 'geo' | 'flags' | 'distanceToPinM'>, farM = 300): GeoState {
+export function geoState(v: Pick<Visit, 'geo' | 'flags' | 'distanceToPinM'> & { pinCheck?: Visit['pinCheck'] }, farM = 300): GeoState {
   if (v.geo?.mock || v.flags?.includes('mock_location')) return 'mock';
+  // contract 1.96.0: the server's one answer to "recorded at the customer's pin?" (distance AND fix accuracy)
+  switch (v.pinCheck) {
+    case 'near':
+      return 'ok';
+    case 'far':
+      return 'far';
+    case 'no_pin':
+      return 'nopin';
+    case 'no_location':
+      return 'none';
+    case 'uncertain':
+      return 'uncertain';
+  }
+  // older server: worked out here
   if (!v.geo) return 'none';
   if (v.flags?.includes('far_from_pin') || (v.distanceToPinM ?? 0) > farM) return 'far';
   // recorded with a location, but the customer has no pin to compare with: not "near the pin"

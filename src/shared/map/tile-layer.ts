@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type * as Leaflet from 'leaflet';
-import { useTileProvider } from './use-tiles';
+import { useMapConfig } from './use-tiles';
 
 /**
  * One tile setup for every map in the panel (MapView, MapPicker). The provider comes from field-api's
@@ -83,17 +83,18 @@ export function chooseTiles(src: TileSource | null, configError: boolean, failed
  * notice to show. Tiles are only rebuilt when the provider changes, never on pan or zoom.
  */
 export function useTiles(lf: typeof Leaflet | null, map: Leaflet.Map | null, created: boolean): TileNotice {
-  const q = useTileProvider();
-  // one place decides where the map comes from: today `/meta/app-config`; with contract 1.95.0 `/maps/config`
-  // (`fromMapConfig`) — the layer below does not change
-  const src = q.data === undefined ? null : fromAppConfig(q.data as TileConfig | null);
+  // one place decides where the map comes from: `/maps/config` (contract 1.95.0); an older field-api (404) →
+  // `/meta/app-config` as before; anything else failing → OpenStreetMap with the notice
+  const { config: mc, older, legacy } = useMapConfig();
+  const src = mc.data ? fromMapConfig(mc.data) : older && legacy.data !== undefined ? fromAppConfig(legacy.data as TileConfig | null) : null;
   const configured = src?.configured ?? null;
   const [failedKey, setFailedKey] = useState('');
   const [osmDown, setOsmDown] = useState(false);
   const layer = useRef<Leaflet.TileLayer | null>(null);
-  const waiting = q.isPending;
+  const waiting = mc.isPending || (older && legacy.isPending);
+  const configError = (mc.isError && !older) || (older && legacy.isError);
   const failed = !!configured && failedKey === keyOf(configured);
-  const { config, notice } = chooseTiles(src, q.isError, failed);
+  const { config, notice } = chooseTiles(src, configError, failed);
   const key = keyOf(config);
 
   useEffect(() => {

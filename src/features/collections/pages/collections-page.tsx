@@ -497,21 +497,28 @@ function CollectionDrawer({ id, onClose }: { id: string | null; onClose: () => v
                   { label: t('detail.received'), value: formatDateTime(c.receivedAt!) },
                   {
                     label: t('detail.distance'),
+                    // contract 1.96.0: `pinCheck` is the server's one answer (distance AND fix accuracy); an older server
+                    // sends none, and the distance alone is shown as before
                     value:
-                      c.distanceToPinM != null ? (
-                        <span
-                          className={cn(
-                            'inline-flex items-center gap-1',
-                            (c.distanceToPinM ?? 0) > 300 && 'font-medium text-warning',
-                          )}
-                        >
-                          <MapPin className="size-3.5" aria-hidden />
-                          {t('detail.metres', { n: formatNumber(c.distanceToPinM) })}
-                        </span>
-                      ) : c.flags?.includes('no_location') ? (
+                      c.pinCheck === 'no_location' || (!c.pinCheck && c.distanceToPinM == null && c.flags?.includes('no_location')) ? (
                         <span className="inline-flex items-center gap-1 text-warning">
                           <MapPinOff className="size-3.5" aria-hidden />
                           {tc('flags.no_location')}
+                        </span>
+                      ) : c.pinCheck === 'no_pin' ? (
+                        <span className="inline-flex items-center gap-1 text-fg-secondary" data-testid="pin-check" data-check="no_pin">
+                          <MapPin className="size-3.5" aria-hidden />
+                          {t('pinCheck.no_pin')}
+                        </span>
+                      ) : c.distanceToPinM != null ? (
+                        <span
+                          className={cn('inline-flex flex-wrap items-center gap-1', (c.pinCheck ? c.pinCheck !== 'near' : c.distanceToPinM > 300) && 'font-medium text-warning')}
+                          data-testid="pin-check"
+                          data-check={c.pinCheck ?? ''}
+                        >
+                          <MapPin className="size-3.5" aria-hidden />
+                          {t('detail.metres', { n: formatNumber(c.distanceToPinM) })}
+                          {c.pinCheck && <span>· {t(`pinCheck.${c.pinCheck}`)}</span>}
                         </span>
                       ) : (
                         '—'

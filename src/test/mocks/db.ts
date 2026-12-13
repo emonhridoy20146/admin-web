@@ -403,6 +403,8 @@ collections.filter((c) => c.status === 'posted' && c.recordedAt! < isoAt(now().m
   const c = collections.filter((x) => x.status === 'posted' && x.recordedAt! >= from && x.recordedAt! < to).sort((a, b) => (a.recordedAt! < b.recordedAt! ? 1 : -1))[0];
   if (c) Object.assign(c, { erpReversed: true, erpReversedAt: isoAt(now().minus({ hours: 6 })) });
 }
+// contract 1.96.0: "recorded at the customer's pin?" (derived, no random draws)
+for (const c of collections) c.pinCheck = c.flags?.includes('no_location') ? 'no_location' : c.distanceToPinM == null ? 'no_pin' : c.flags?.includes('far_from_pin') || c.distanceToPinM > 300 ? 'far' : 'near';
 // pending field money on customers
 for (const col of collections) {
   if (['received', 'posting', 'posting_failed', 'conflict'].includes(col.status!)) {
@@ -566,7 +568,7 @@ export const settings: Record<string, unknown> = {
   'collections.geofenceM': 300, 'collections.photoRequiredAbovePoisha': 0, 'tags.requireApproval': false,
   'promises.graceDays': 1, 'attendance.selfieRequired': true, 'attendance.selfieEvents': ['work_in', 'break_start', 'break_end', 'work_out'], 'cowork.visitCredit': 1, 'cowork.maxMembers': 5, 'app.minVersion': '1.0.2', 'attendance.selfiePendingAlertHours': 6,
   'reports.leaderboardVisibleToStaff': false, 'reports.leaderboardScope': 'all', 'reports.leaderboardMinPresentDays': 1, 'reports.dataQualityMaxBranchKm': 30,
-  'customers.staffVisibility': 'branch', 'customers.staffPinApproval': 'when_missing',
+  'customers.staffVisibility': 'branch', 'customers.staffPinApproval': 'when_missing', 'customers.mapPinAutoApplyMaxDistanceM': 0,
   'erp.customerScope': 'all',
   // contract 1.59.0 (FR-HR-001..006): on in the mock so the HR screens have data; field-api's default is off
   'erp.hrSync': true, 'erp.hrCacheMin': 10,
@@ -574,7 +576,7 @@ export const settings: Record<string, unknown> = {
 /** Values a branch has of its own (branchId → key → value); everything else falls back to `settings`. */
 export const settingOverrides: Record<string, Record<string, unknown>> = {};
 /** Settings a branch may override (`branchOverridable` in field-api). */
-export const BRANCH_SETTINGS = new Set(['attendance.defaultShift', 'attendance.overtimeAfterMin', 'attendance.selfieRequired', 'attendance.selfieEvents', 'cash.limitPoisha', 'cash.limitMode', 'collections.geofenceM', 'collections.photoRequiredAbovePoisha', 'customers.staffVisibility', 'customers.staffPinApproval', 'tags.requireApproval', 'promises.graceDays', 'location.sampling', 'location.trackDuringBreak', 'cowork.visitCredit', 'cowork.maxMembers', 'reports.leaderboardVisibleToStaff', 'reports.leaderboardMinPresentDays', 'reports.dataQualityMaxBranchKm', 'tracking.silentAlertMin', 'tracking.gpsOffAlertMin', 'tracking.requireLocationForActions']);
+export const BRANCH_SETTINGS = new Set(['attendance.defaultShift', 'attendance.overtimeAfterMin', 'attendance.selfieRequired', 'attendance.selfieEvents', 'cash.limitPoisha', 'cash.limitMode', 'collections.geofenceM', 'collections.photoRequiredAbovePoisha', 'customers.staffVisibility', 'customers.staffPinApproval', 'customers.mapPinAutoApplyMaxDistanceM', 'tags.requireApproval', 'promises.graceDays', 'location.sampling', 'location.trackDuringBreak', 'cowork.visitCredit', 'cowork.maxMembers', 'reports.leaderboardVisibleToStaff', 'reports.leaderboardMinPresentDays', 'reports.dataQualityMaxBranchKm', 'tracking.silentAlertMin', 'tracking.gpsOffAlertMin', 'tracking.requireLocationForActions']);
 // ---------- audit ----------
 export const audit: S['AuditEntry'][] = [];
 export function addAudit(e: Omit<S['AuditEntry'], 'id' | 'at' | 'requestId'> & { at?: string }) {
@@ -733,6 +735,12 @@ for (let d = 0; d < 30; d++) {
   }
 }
 visits.sort((a, b) => (a.row.checkInAt < b.row.checkInAt ? 1 : -1));
+
+// contract 1.96.0: the server's answer to "recorded at the customer's pin?" (derived, no random draws: the seed stays put)
+for (const v of visits) {
+  const r = v.row as S['VisitListItem'];
+  r.pinCheck = !r.geo ? 'no_location' : r.distanceToPinM == null ? 'no_pin' : r.flags?.includes('far_from_pin') || r.distanceToPinM > 300 ? 'far' : (r.geo.accuracyM ?? 0) > 35 ? 'uncertain' : 'near';
+}
 
 // ---------- co-work (FR-CW, contract 1.9.0): own generator so the sequences above stay as they were ----------
 let lcg3 = 20261116;
@@ -1316,6 +1324,8 @@ export function trackingStatus(branchIds: string[]): S['TrackingStatusRow'][] {
       gpsOn: plan === 'gps_off' ? false : plan === 'tracking_lost' ? null : true,
       permission: plan === 'permission_denied' ? 'denied' : plan === 'tracking_lost' ? null : plan === 'battery_optimized' ? 'while_in_use' : 'always',
       batteryOptimized: plan === 'battery_optimized' ? true : plan === 'tracking_lost' ? null : false,
+      // contract 1.96.0: one phone in about seven allows only approximate location; a lost or old phone never said
+      precise: plan === 'tracking_lost' || plan === 'old_app' ? null : hash(`precise:${u.id}`) % 7 !== 3,
       appVersion: plan === 'old_app' ? '1.0.1' : plan === 'tracking_lost' ? '1.0.2' : '1.0.3',
       deviceStateAt: plan === 'tracking_lost' ? null : isoAt(n.minus({ minutes: plan === 'gps_off' ? 19 : 2 })),
       incident,

@@ -32,7 +32,8 @@
     "tracking.gps_off": "GPS off while on duty",
     "location.tracking_lost": "Tracking stopped",
     "customer.address_request": "Second address to approve",
-    "system.scheduler_stale": "Scheduled jobs stopped"
+    "system.scheduler_stale": "Scheduled jobs stopped",
+    "customer.pin_far": "Pin set far from the phone"
   },
   "action": {
     "collection.conflict": "Resolve",
@@ -49,7 +50,8 @@
     "location.tracking_lost": "Open person",
     "default": "Open",
     "customer.address_request": "Review",
-    "system.scheduler_stale": "Open system health"
+    "system.scheduler_stale": "Open system health",
+    "customer.pin_far": "Check the pin"
   },
   "raised": "Raised on",
   "ctx": {

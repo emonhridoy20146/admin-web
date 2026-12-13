@@ -506,6 +506,32 @@ function hrPerson(ctx: Ctx, url: URL, id: string | undefined, key: string, fn: (
   return fn(u, month ? m : undefined);
 }
 
+/** 1.95.0: what GET /maps/config answers for one client, from the mock's map settings (OpenStreetMap by default). */
+const OSM_TILES = { provider: 'osm' as const, tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', styleUrl: null, attribution: '© OpenStreetMap contributors', minZoom: 0, maxZoom: 19 };
+const PROVIDER_URL: Record<string, string> = {
+  barikoi: 'https://map.barikoi.com/styles/tiles/{z}/{x}/{y}.png?key={key}',
+  maptiler: 'https://api.maptiler.com/maps/streets-v2/256/{z}/{x}/{y}.png?key={key}',
+  google: 'https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?key={key}',
+};
+function mapConfigFor(slot: 'admin' | 'app', client: 'web' | 'app'): S['MapConfig'] {
+  const chosen = ((db.settings['map.providers'] as Record<string, { provider: S['MapProviderId']; url?: string; attribution?: string; minZoom?: number; maxZoom?: number }> | undefined)?.[slot]) ?? { provider: 'osm' as const };
+  const keys = (db.settings['map.keys'] as Record<string, string> | undefined) ?? {};
+  const offlineSet = (db.settings['map.offline'] as { allowed: boolean; maxAreaKm2: number; maxZoom: number } | undefined) ?? { allowed: false, maxAreaKm2: 200, maxZoom: 16 };
+  const base = { client, configuredProvider: chosen.provider, fallback: OSM_TILES };
+  if (chosen.provider === 'osm') return { ...base, ...OSM_TILES, problem: null, offline: { ...offlineSet, allowed: false } };
+  const template = chosen.url ?? PROVIDER_URL[chosen.provider];
+  const key = keys[chosen.provider];
+  if (!template || (template.includes('{key}') && !key)) return { ...base, ...OSM_TILES, problem: 'KEY_MISSING', offline: { ...offlineSet, allowed: false } };
+  const u = template.replace('{key}', key ?? '');
+  const style = u.includes('style.json');
+  return {
+    ...base, provider: chosen.provider, tileUrl: style ? null : u, styleUrl: style ? u : null,
+    attribution: chosen.attribution ?? (chosen.provider === 'barikoi' ? '© Barikoi, © OpenStreetMap contributors' : chosen.provider === 'maptiler' ? '© MapTiler © OpenStreetMap contributors' : chosen.provider === 'google' ? '© Google' : ''),
+    minZoom: chosen.minZoom ?? 0, maxZoom: chosen.maxZoom ?? 19, problem: null,
+    offline: { ...offlineSet, allowed: offlineSet.allowed && chosen.provider !== 'google' },
+  };
+}
+
 export const handlers = [
   ...mfInboxHandlers,
   ...mfDashboardHandlers,
@@ -562,6 +588,12 @@ export const handlers = [
     return HttpResponse.json({ user, permissions: [...perms(ctx.user)], flags: flagsFor(ctx.user) });
   })),
 
+  // ---------- maps (contract 1.95.0, FR-SET-005): the map the owner chose for the panel, OpenStreetMap as the backup ----------
+  http.get(`${BASE}/maps/config`, authed(({ url }) => {
+    const client = url.searchParams.get('client');
+    if (client !== 'web' && client !== 'app') return problem(400, 'VALIDATION_FAILED', 'client must be web or app');
+    return HttpResponse.json(mapConfigFor(client === 'web' ? 'admin' : 'app', client) satisfies S['MapConfig']);
+  })),
   // ---------- system ----------
   http.get(`${BASE}/meta/app-config`, () =>
     HttpResponse.json({

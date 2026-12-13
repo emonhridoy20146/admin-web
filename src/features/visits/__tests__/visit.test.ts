@@ -20,6 +20,11 @@ describe('visit model', () => {
     // a location but no customer pin: not "near the pin"
     expect(geoState({ geo, flags: [], distanceToPinM: null })).toBe('nopin');
     expect(geoState({ geo, flags: ['far_from_pin'], distanceToPinM: null })).toBe('far');
+    // contract 1.96.0: the server's pinCheck wins over working it out here
+    expect(geoState({ geo, flags: [], distanceToPinM: 40, pinCheck: 'uncertain' })).toBe('uncertain');
+    expect(geoState({ geo, flags: [], distanceToPinM: null, pinCheck: 'near' })).toBe('ok');
+    expect(geoState({ geo: null, flags: [], distanceToPinM: null, pinCheck: 'no_location' })).toBe('none');
+    expect(geoState({ geo: { ...geo, mock: true }, flags: [], distanceToPinM: 10, pinCheck: 'near' })).toBe('mock');
     expect(geoState({ geo: { ...geo, mock: true }, flags: [], distanceToPinM: 900 })).toBe('mock');
     expect(geoState({ geo, flags: ['mock_location'], distanceToPinM: 10 })).toBe('mock');
   });
