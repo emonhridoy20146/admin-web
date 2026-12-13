@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from '@/shared/api/client';
 import { viaApiProxy } from '@/shared/api/config';
+import { autoRefresh, type AutoRefreshOptions } from '@/shared/api/auto-refresh';
 import { useBranchId } from '@/shared/lib/ui-store';
 import { emit, EV } from '@/shared/feature/events';
 import type { components, operations } from '@/shared/api/schema';
@@ -9,7 +10,8 @@ export type Visit = components['schemas']['VisitListItem'];
 export type VisitOutcome = components['schemas']['VisitOutcome'];
 export type VisitQuery = NonNullable<operations['listVisits']['parameters']['query']>;
 
-export function useVisits(params: Omit<VisitQuery, 'branchId'>) {
+/** `refresh` (FR-W-088): reloads every minute while nothing is open on the page. */
+export function useVisits(params: Omit<VisitQuery, 'branchId'>, refresh: AutoRefreshOptions = { live: false }) {
   const branchId = useBranchId();
   const query: VisitQuery = { ...params, branchId };
   return useQuery({
@@ -20,6 +22,7 @@ export function useVisits(params: Omit<VisitQuery, 'branchId'>) {
     },
     placeholderData: keepPreviousData,
     staleTime: 30_000,
+    ...autoRefresh(refresh),
   });
 }
 

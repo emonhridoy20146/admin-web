@@ -8,10 +8,27 @@ export function hardNavigate(url: string): void {
   window.location.assign(url);
 }
 
+/**
+ * Where to go after signing in. `next` comes from the address bar, so anyone can write it into a link: only a path of
+ * this panel is accepted ("/customers/?filter=overdue"). An absolute URL, "//host", a backslash form or anything with
+ * control characters falls back to the overview. Without this, `/login/?next=https://…` sent a freshly signed-in admin
+ * to another site (open redirect).
+ */
+export function safeNext(raw: string | null | undefined): string {
+  if (!raw || raw[0] !== '/' || raw[1] === '/' || raw.includes('\\') || /[\u0000-\u001f\u007f]/.test(raw)) return '/';
+  if (raw === '/login' || raw.startsWith('/login/') || raw.startsWith('/login?')) return '/';
+  return raw;
+}
+
+/** The page the admin is on, with its filters and open drawer, to come back to after signing in again. */
+export function hereForNext(): string {
+  return typeof window === 'undefined' ? '/' : safeNext(window.location.pathname + window.location.search);
+}
+
 /** `/login/` with `next` (where to come back to) and/or `reason` (expired, forced …). */
 export function loginUrl(opts: { next?: string; reason?: string } = {}): string {
   const q = new URLSearchParams();
-  if (opts.next) q.set('next', opts.next);
+  if (opts.next && opts.next !== '/') q.set('next', opts.next);
   if (opts.reason) q.set('reason', opts.reason);
   const s = q.toString();
   return s ? `/login/?${s}` : '/login/';

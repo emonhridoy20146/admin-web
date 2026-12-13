@@ -93,6 +93,13 @@ const SA_ONLY: string[] = ['super_admin', 'area_manager', 'branch_manager'];
 function perms(u: db.MockUser) {
   return new Set(db.effective(u).filter((p) => p.allowed).map((p) => p.key));
 }
+/** Contract 1.82.0: the one rule for "this collection is money" — never a status list in the clients. */
+function countOf(c: S['Collection']): { counted: boolean; notCountedReason: S['Collection']['notCountedReason'] } {
+  if (c.erpReversed) return { counted: false, notCountedReason: 'reversed_in_erp' };
+  if (c.status === 'resolved_refund') return { counted: false, notCountedReason: 'refunded' };
+  if (c.status === 'voided' || c.status === 'resolved_voided') return { counted: false, notCountedReason: c.voided?.kind === 'withdrawn' ? 'withdrawn' : 'voided' };
+  return { counted: true, notCountedReason: null };
+}
 function need(ctx: Ctx, key: string): Response | null {
   return perms(ctx.user).has(key) ? null : problem(403, 'FORBIDDEN', 'You do not have permission for this action', key);
 }
@@ -1976,9 +1983,9 @@ export const handlers = [
     }
     all = [...all].sort((a, b) => (a.recordedAt! < b.recordedAt! ? 1 : -1));
     const totals: Record<string, number> = {};
-    for (const c of all) if (!['voided', 'resolved_voided', 'resolved_refund'].includes(c.status!)) totals[c.method!] = (totals[c.method!] ?? 0) + c.amountPoisha!;
+    for (const c of all) if (countOf(c).counted) totals[c.method!] = (totals[c.method!] ?? 0) + c.amountPoisha!;
     const p = page(all, url);
-    return HttpResponse.json({ items: p.items, nextCursor: p.nextCursor, totals });
+    return HttpResponse.json({ items: p.items.map((c) => ({ ...c, ...countOf(c) })), nextCursor: p.nextCursor, totals });
   })),
   http.get(`${BASE}/collections/conflicts`, authed(({ ctx, url }) => {
     const sc = scope(ctx, url);
@@ -1991,7 +1998,7 @@ export const handlers = [
     const c = db.collections.find((x) => x.id === params.id);
     if (!c) return problem(404, 'NOT_FOUND', 'Collection not found');
     const pos = db.cashPositions.find((p) => p.userId === c.collector?.id);
-    return HttpResponse.json({ ...c, cashOnHand: pos });
+    return HttpResponse.json({ ...c, ...countOf(c), cashOnHand: pos });
   })),
   // POST /collections (office): Idempotency-Key replays the stored answer; a receipt number is used once
   http.post(`${BASE}/collections`, authed(async ({ request, ctx }) => {
