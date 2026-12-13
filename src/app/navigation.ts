@@ -13,7 +13,7 @@ import type { SectionDef } from '@/shared/feature/types';
 import './features';
 
 export const sections: SectionDef[] = [
-  { id: 'inbox', title: 'shell:sections.inbox', icon: Inbox, group: 'top', order: 2, tabs: ['/inbox', '/requests', '/activity', '/notices'], badgeFrom: ['/inbox', '/requests'] },
+  { id: 'inbox', title: 'shell:sections.inbox', icon: Inbox, group: 'top', order: 2, tabs: ['/inbox', '/stuck', '/requests', '/activity', '/notices'], badgeFrom: ['/inbox', '/requests'] },
   {
     id: 'customers', title: 'shell:sections.customers', icon: UserRound, group: 'field', order: 10,
     tabs: ['/customers', '/map', '/pin-approvals', '/address-requests', '/prospects', '/areas', '/data-quality'],
@@ -21,7 +21,7 @@ export const sections: SectionDef[] = [
   },
   {
     id: 'collections', title: 'shell:sections.collections', icon: Banknote, group: 'field', order: 20,
-    tabs: ['/collections', '/collections/conflicts', '/cash', '/handovers'],
+    tabs: ['/collections', '/collections/conflicts', '/cash', '/money-day', '/handovers'],
     badgeFrom: ['/collections/conflicts', '/handovers'],
   },
   {

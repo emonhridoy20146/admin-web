@@ -137,16 +137,17 @@
     "receipt": "Enter a receipt number"
   },
   "editedBadge": "Edited",
-  "collectConfirm": {
-    "question": "Record {{amount}} from {{name}}?",
-    "confirm": "Record {{amount}}",
-    "note": "Check the amount and the receipt number: once saved, a collection can only be voided with a reason."
-  },
+  "nonCash": "All but cash",
   "notCounted": "Not counted",
   "notCountedReason": {
     "withdrawn": "withdrawn by the collector",
     "voided": "voided",
     "refunded": "refunded",
     "reversed_in_erp": "removed in the ERP"
+  },
+  "collectConfirm": {
+    "question": "Record {{amount}} from {{name}}?",
+    "confirm": "Record {{amount}}",
+    "note": "Check the amount and the receipt number: once saved, a collection can only be voided with a reason."
   }
 }
