@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — a refused permission change says why (field-api 2026-12-12, FR-RBAC-003; no contract change)
+- field-api now limits someone who holds `rbac.manage` but is not a super admin: never their own permissions or role, never an office admin role, only keys they hold, only their own branches. The Save dialog on Permissions (role matrix and user overrides) says which rule refused it — "your own permissions", "only a super admin can change this role", "not yours: <keys>", "outside your branches" — instead of a bare "not allowed"; the request id stays. Model `model/refusal.ts`, test `refusal.test.ts`.
+- Checked: the panel never lists other people's sign-in sessions, so the new sessions rule (empty list / 404 for office admins unless super admin) needs no change here.
 ### Added — where a visit was recorded (field-api contract 1.81.0, FR-VIS-007)
 - API types regenerated from field-api 1.81.0 (was 1.77.0; 1.78.0–1.80.0 add nothing the panel needs for this change): `Visit.customerPin`, `geo.fixAt`, `geoUnavailableReason` on responses and the new reason `off_duty`.
 - `/visits` drawer: a small map with the visit point (coloured by the location verdict) and the customer pin (hollow) joined by a dashed line, the distance as text ("পিন থেকে দূরত্ব X মি"), a legend, and "বড় ম্যাপে দেখুন": the staff member's route of that day (`/routes/?user&date`, with `location.history.view`), else the customer map at the point with the customer open (`customer.view`). A visit without a point shows the pin and says so; the accuracy row says "ডিউটির বাইরে (লোকেশন রাখা হয়নি)" for a point the server dropped off duty.
