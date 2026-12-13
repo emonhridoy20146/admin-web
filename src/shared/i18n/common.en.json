@@ -284,7 +284,8 @@
     "idleBody": "You will be signed out in {{s}} seconds because of inactivity.",
     "stay": "Stay signed in",
     "reused": "Your session was used from another place and has been closed for safety. Please sign in again.",
-    "expired": "Your session ended. Please sign in again."
+    "expired": "Your session ended. Please sign in again.",
+    "signedOut": "You signed out in another tab of this browser."
   },
   "offline": "You are offline — showing last loaded data. Changes are disabled.",
   "moduleOff": {

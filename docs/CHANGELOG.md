@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — the panel's open tabs act as one sign-in (owner decision 2026-12-12, ADR-W44)
+- Before, each tab had its own 30-minute idle timer: a tab left in the background signed the user out of every tab (the server session is shared) while they were working in another one. Now activity in any tab of the panel keeps every tab signed in, and signing out in one tab (or the idle sign-out) sends the other tabs to the login page, which says "You signed out in another tab of this browser."
+- `shared/auth/tab-sync.ts`: a BroadcastChannel that carries only "activity" and "signed out" — no token, no name, nothing stored (CLAUDE.md §2.8). Browsers without it keep the per-tab timer.
+- Test: e2e `tabs-session.spec.ts` (two tabs: activity in one keeps the other from warning; with no activity the warning comes; signing out in one signs out the other with the reason).
 ### Added — where a visit was recorded (field-api contract 1.81.0, FR-VIS-007)
 - API types regenerated from field-api 1.81.0 (was 1.77.0; 1.78.0–1.80.0 add nothing the panel needs for this change): `Visit.customerPin`, `geo.fixAt`, `geoUnavailableReason` on responses and the new reason `off_duty`.
 - `/visits` drawer: a small map with the visit point (coloured by the location verdict) and the customer pin (hollow) joined by a dashed line, the distance as text ("পিন থেকে দূরত্ব X মি"), a legend, and "বড় ম্যাপে দেখুন": the staff member's route of that day (`/routes/?user&date`, with `location.history.view`), else the customer map at the point with the customer open (`customer.view`). A visit without a point shows the pin and says so; the accuracy row says "ডিউটির বাইরে (লোকেশন রাখা হয়নি)" for a point the server dropped off duty.

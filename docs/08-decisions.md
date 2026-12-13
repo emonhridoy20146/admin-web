@@ -249,3 +249,8 @@ Only with `NEXT_PUBLIC_API_MOCK=1`: the MSW mock stores the signed-in demo user 
 - **Alternatives rejected:** a separate admin app (second deployment and login); merging MF permissions into the Howlader catalog (breaks "Howlader roles grant nothing in MF").
 - **Open:** the section lists only Administration for now (roadmap W1); customer, loan and collection pages come with MF-2 and MF-4.
 
+## ADR-W44 — Open tabs share activity and sign-out over a BroadcastChannel (2026-12-12)
+**Context.** The idle timeout (30 min, warning at 28) ran per tab, but the sign-in (refresh cookie) is shared: an idle background tab called logout and signed the user out of the tab they were working in. Owner decision via the coordinator: activity in any tab counts for all, and logout or expiry in one tab signs out the others, without tokens or PII in storage.
+**Decision.** `shared/auth/tab-sync.ts` posts `{ type: 'activity' }` (at most every 10 s per tab) and `{ type: 'signed_out' }` on a BroadcastChannel. The receiver uses its own clock (tabs never compare times). On `signed_out` a tab does a full page load to `/login/?reason=signed_out` (which drops the in-memory session); it does not clear the store first, because the shell would then redirect on its own and lose the reason.
+**Not done.** A refresh failure in one tab (`REFRESH_REUSED`, or a lost refresh race) is not broadcast: two tabs refreshing at once are handled when field-api gives the race its own code (asked via the coordinator), with a cross-tab lock.
+
