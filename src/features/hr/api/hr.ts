@@ -1,10 +1,10 @@
-import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchAllUsers } from '@/shared/api/all-users';
 import { create } from 'zustand';
 import { api, unwrap } from '@/shared/api/client';
 import { useSession } from '@/shared/auth/session';
 import { useBranchId } from '@/shared/lib/ui-store';
-import { isHrOff, isNotLinked, type HrPayslips, type RulesBody, type TargetBody } from '../model/hr';
+import { isHrOff, isNotLinked, type RulesBody, type TargetBody } from '../model/hr';
 
 /**
  * FR-W-081: whether field-api answered 403 FEATURE_DISABLED (setting `erp.hrSync` off). Learned from any HR answer,
@@ -103,7 +103,6 @@ export function useHrStaff() {
   });
 }
 
-type Per<T> = { data: T | undefined; error: unknown; isLoading: boolean };
 /**
  * FR-HR-012 (contract 1.62.0): the team's ERP month in ONE request (one ERP call on field-api's side), with the field
  * month next to it. Under the `['hr', 'performance']` prefix, so saving a person's target refreshes it.
@@ -117,17 +116,14 @@ export function useHrTeamPerformance(month: string) {
     staleTime: STALE,
   });
 }
-/**
- * ADR-W38: field-api has no team-wide payslip list yet (GET /hr/payroll comes in 1.99.0), so the payroll view reads
- * each person's month (≤ 100 staff of the branch, cached by field-api for `erp.hrCacheMin`).
- */
-export function useTeamPayslips(userIds: string[], month: string): Per<HrPayslips>[] {
-  return useQueries({
-    queries: userIds.map((id) => ({
-      queryKey: ['hr', 'payslips', { userId: id, month }],
-      queryFn: () => hr(api.GET('/users/{id}/payslips', { params: { path: { id }, query: { month } } })),
-      staleTime: STALE,
-    })),
+/** FR-HR-013 (contract 1.99.0): everyone's payslips of a month in ONE request; a person the ERP cannot answer comes back stale. */
+export function useHrTeamPayroll(month: string) {
+  const branchId = useBranchId();
+  return useQuery({
+    queryKey: ['hr', 'payslips', { team: true, branchId, month }],
+    queryFn: () => hr(api.GET('/hr/payroll', { params: { query: { branchId, month } } })),
+    placeholderData: keepPreviousData,
+    staleTime: STALE,
   });
 }
 

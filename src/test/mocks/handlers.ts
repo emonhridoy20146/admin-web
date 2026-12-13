@@ -2072,9 +2072,20 @@ export const handlers = [
     }
     all = [...all].sort((a, b) => (a.recordedAt! < b.recordedAt! ? 1 : -1));
     const totals: Record<string, number> = {};
-    for (const c of all) if (countOf(c).counted) totals[c.method!] = (totals[c.method!] ?? 0) + c.amountPoisha!;
+    // 1.98.0 (FR-COL-018): the same counted collections by ERP stage
+    const STAGE: Record<string, 'posted' | 'waiting' | 'problem'> = { posted: 'posted', resolved_posted: 'posted', received: 'waiting', posting: 'waiting', conflict: 'problem', posting_failed: 'problem' };
+    const totalsByStage = { posted: { poisha: 0, count: 0 }, waiting: { poisha: 0, count: 0 }, problem: { poisha: 0, count: 0 } };
+    for (const c of all) {
+      if (!countOf(c).counted) continue;
+      totals[c.method!] = (totals[c.method!] ?? 0) + c.amountPoisha!;
+      const st = STAGE[c.status!];
+      if (st) {
+        totalsByStage[st].poisha += c.amountPoisha!;
+        totalsByStage[st].count += 1;
+      }
+    }
     const p = page(all, url);
-    return HttpResponse.json({ items: p.items.map((c) => ({ ...c, ...countOf(c) })), nextCursor: p.nextCursor, totals });
+    return HttpResponse.json({ items: p.items.map((c) => ({ ...c, ...countOf(c) })), nextCursor: p.nextCursor, totals, totalsByStage });
   })),
   http.get(`${BASE}/collections/conflicts`, authed(({ ctx, url }) => {
     const sc = scope(ctx, url);
@@ -3096,6 +3107,44 @@ export const handlers = [
   // ---------- ERP HR (contract 1.59.0, field-api FR-HR-001..006; admin FR-W-081) ----------
   http.get(`${BASE}/hr/users/:id/attendance`, authed(({ ctx, url, params }) => hrPerson(ctx, url, params.id, 'attendance.view', (u, m) => HttpResponse.json(hr.hrMonth(u, m!)), true))),
   http.get(`${BASE}/users/:id/payslips`, authed(({ ctx, url, params }) => hrPerson(ctx, url, params.id, 'payroll.view', (u, m) => HttpResponse.json(hr.payslips(u, m!)), true))),
+  // 1.97.0 (FR-SET-006): the address at a point through Barikoi with the owner's key (never returned). The mock has no
+  // Barikoi; e2e of the suggestion sets `fos-mock-barikoi` = '1' to stand for a saved key.
+  http.get(`${BASE}/geocode/reverse`, authed(({ ctx, url }) => {
+    const deny = need(ctx, 'customer.location.propose');
+    if (deny) return deny;
+    const lat = Number(url.searchParams.get('lat'));
+    const lng = Number(url.searchParams.get('lng'));
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return problem(400, 'VALIDATION_FAILED', 'lat and lng are required');
+    if (lat < 20.5 || lat > 26.7 || lng < 88 || lng > 92.7) return problem(400, 'VALIDATION_FAILED', 'Outside Bangladesh', undefined, { rule: 'OUTSIDE_BANGLADESH' });
+    const demoKey = typeof localStorage !== 'undefined' && localStorage.getItem('fos-mock-barikoi') === '1';
+    const hasKey = demoKey || !!((db.settings['map.keys'] as Record<string, string> | undefined) ?? {}).barikoi;
+    if (!hasKey || db.settings['map.reverseGeocode'] === false) return HttpResponse.json({ available: false, provider: null, address: null, cached: false, problem: hasKey ? 'TURNED_OFF' : 'KEY_MISSING' });
+    const road = 1 + (Math.round(lat * 1e4) % 17);
+    const house = 1 + (Math.round(lng * 1e4) % 60);
+    return HttpResponse.json({
+      available: true, provider: 'barikoi', cached: false, problem: null,
+      address: { line: `House ${house}, Road ${road}, Galachipa, Patuakhali`, lineBn: `বাড়ি ${house}, রোড ${road}, গলাচিপা, পটুয়াখালী`, area: 'Galachipa', city: 'Galachipa', district: 'Patuakhali', postCode: '8640' },
+    });
+  })),
+  // 1.99.0 (FR-HR-013): everyone's payslips and advances of a month in one call (each item = GET /users/{id}/payslips + user)
+  http.get(`${BASE}/hr/payroll`, authed(({ ctx, url }) => {
+    const deny = need(ctx, 'payroll.view');
+    if (deny) return deny;
+    if (!db.settings['erp.hrSync']) return hrOff();
+    const branchId = url.searchParams.get('branchId');
+    const sc = scope(ctx, url);
+    if (branchId && !sc.length) return problem(404, 'NOT_FOUND', 'Branch not found');
+    const month = url.searchParams.get('month') ?? '';
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return problem(400, 'VALIDATION_FAILED', 'month must be YYYY-MM');
+    const people = db.users.filter((u) => u.active && ['field_staff', 'branch_manager', 'area_manager'].includes(u.role ?? '') && (u.role === 'area_manager' ? !branchId : sc.includes(u.branchIds?.[0] ?? '')));
+    const items = people.map((u) => {
+      const home = db.branches.find((b) => b.id === u.branchIds?.[0]);
+      return { ...hr.payslips(u, month), user: { id: u.id!, name: { bn: u.name?.bn ?? '', en: u.name?.en ?? '' }, employeeCode: u.employeeCode ?? '', role: u.role ?? 'field_staff', branchCode: home?.code ?? null } };
+    });
+    const times = items.map((i) => i.erpFetchedAt).filter((x): x is string => !!x).sort();
+    const body: S['HrTeamPayroll'] = { month, branchId, erpFetchedAt: times[0] ?? null, stale: items.some((i) => i.stale), linked: items.filter((i) => i.linked).length, items };
+    return HttpResponse.json(body);
+  })),
   // 1.62.0 (FR-HR-012): every field staff, branch and area manager in scope, from one ERP call, next to the field month
   http.get(`${BASE}/hr/performance`, authed(({ ctx, url }) => {
     const deny = need(ctx, 'target.view');

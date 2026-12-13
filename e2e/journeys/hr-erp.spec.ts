@@ -118,11 +118,13 @@ for (const width of [390, 1440]) {
       await page.clock.setFixedTime(NOW);
       await login(page);
       // FR-HR-012: the team targets are one request, never one per person
-      const calls = { team: 0, person: 0 };
+      const calls = { team: 0, person: 0, payroll: 0, payslips: 0 };
       page.on('request', (r) => {
         const p = new URL(r.url()).pathname;
         if (p.endsWith('/hr/performance')) calls.team += 1;
         if (/\/hr\/users\/[^/]+\/performance$/.test(p)) calls.person += 1;
+        if (p.endsWith('/hr/payroll')) calls.payroll += 1;
+        if (/\/users\/[^/]+\/payslips$/.test(p)) calls.payslips += 1;
       });
       if (width >= 640) {
         await nav(page, hrBn.targets.title, S.staff);
@@ -167,6 +169,16 @@ for (const width of [390, 1440]) {
       await expect(page.getByTestId('hr-kpi-net')).toContainText('৳');
       await expect(page.getByText(hrBn.payroll.allErp)).toBeVisible();
       await expect(shown(page, 'a[href*="stab=hr-payslip"]').first()).toBeVisible();
+      // FR-HR-013: payroll is one request too, with the ERP's "as of" and the linked count
+      await expect(page.getByTestId('hr-payroll-summary').getByTestId('hr-source')).toBeVisible();
+      expect(calls.payroll).toBeGreaterThanOrEqual(1);
+      expect(calls.payslips).toBe(0);
+      // a manager's payslip opens on this page
+      await shown(page, '[data-testid=hr-open-payslip]').first().click();
+      await expect(page).toHaveURL(/drawer=/);
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page).not.toHaveURL(/drawer=/);
       if (width < 640) expect(await noSideScroll(page)).toBe(true);
       await settle(page);
       expect(await seriousAxe(page)).toEqual([]);

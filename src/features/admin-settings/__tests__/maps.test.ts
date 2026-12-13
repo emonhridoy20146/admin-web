@@ -32,6 +32,18 @@ describe('Settings → Maps model', () => {
     expect(JSON.stringify(changeSummary(c, d))).not.toContain(GOOGLE);
   });
 
+  it('address suggestions (map.reverseGeocode, 1.97.0): on unless saved off, sent only when switched, listed in words', () => {
+    expect(toMapDraft({}).reverseGeocode).toBe(true);
+    expect(toMapDraft({ 'map.reverseGeocode': false }).reverseGeocode).toBe(false);
+    const d = toMapDraft(saved);
+    d.reverseGeocode = false;
+    const c = mapChanges(d, saved);
+    expect(c).toEqual({ 'map.reverseGeocode': false });
+    expect(changeSummary(c, d)).toEqual([{ kind: 'geocodeOff' }]);
+    d.reverseGeocode = true;
+    expect(mapChanges(d, saved)).toEqual({});
+  });
+
   it('removes a saved key', () => {
     const d = toMapDraft(saved);
     d.removeKeys = ['barikoi'];

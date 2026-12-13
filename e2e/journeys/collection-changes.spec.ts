@@ -91,14 +91,21 @@ test('a posted payment removed in the ERP is struck through with its reason and 
 });
 
 /** CLAUDE.md §6, coordinator 2026-12-13: the big total never stands unlabelled over ERP and field money. */
-test('the collections total says what it adds up, and one click shows only what is in the ERP', async ({ page }) => {
+test('the collections total says what it adds up, split into posted / on the way / stopped, each opening its list', async ({ page }) => {
   await login(page, 'admin');
   await page.goto('/collections/?range=7d');
   await expect(page.getByTestId('collections-total-label')).toContainText(colBn.totalLabel.field);
   const split = page.getByTestId('collections-total-split');
   await expect(split).toContainText(colBn.totalLabel.mixed);
-  await split.getByRole('button', { name: colBn.totalLabel.onlyInErp }).click();
+  // FR-COL-018 (1.98.0): three labelled numbers that together make the total
+  for (const k of ['posted', 'waiting', 'problem'] as const) await expect(split.getByTestId(`collections-stage-${k}`)).toContainText(colBn.totalLabel.stage[k]);
+  const total = Number(await page.getByTestId('collections-total').getAttribute('data-poisha'));
+  const parts = await Promise.all((['posted', 'waiting', 'problem'] as const).map(async (k) => Number(await split.getByTestId(`collections-stage-${k}`).getAttribute('data-poisha'))));
+  expect(parts.reduce((a, b) => a + b, 0)).toBe(total);
+  const posted = parts[0]!;
+  await split.getByTestId('collections-stage-posted').click();
   await expect(page).toHaveURL(/status=posted/);
   await expect(page.getByTestId('collections-total-label')).toContainText(colBn.totalLabel.inErp);
   await expect(page.getByTestId('collections-total-split')).toHaveCount(0);
+  await expect(page.getByTestId('collections-total')).toHaveAttribute('data-poisha', String(posted));
 });

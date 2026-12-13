@@ -8,6 +8,8 @@ import { formatNumber, pickText } from '@/shared/lib/format';
 import { useUi } from '@/shared/lib/ui-store';
 import { DEFAULT_POINT, formatCoords, haversineM, inBangladesh, parseCoords, type LatLng } from '@/shared/map/geo';
 import { MapPicker } from '@/shared/map/map-picker';
+import { AddressHint } from '@/shared/map/address-hint';
+import { useGate } from '@/shared/feature/useGate';
 import type { MapViewState } from '@/shared/map/map-view';
 import { useMapLayers } from '@/shared/feature/map-layers';
 import { Button } from '@/shared/ui/button';
@@ -30,6 +32,7 @@ export function SetPinDialog({ open, customer, onClose }: { open: boolean; custo
   const locale = useUi((s) => s.locale);
   useUi((s) => s.bnDigits);
   const branches = useBranches();
+  const gate = useGate();
   const current = currentPin(customer);
   const branch = branches.data?.find((b) => b.id === customer.branchId);
   const start = useMemo<LatLng>(() => current ?? (branch?.lat != null && branch.lng != null ? { lat: branch.lat, lng: branch.lng } : FALLBACK), [current, branch?.lat, branch?.lng]);
@@ -116,6 +119,8 @@ export function SetPinDialog({ open, customer, onClose }: { open: boolean; custo
             <span className="text-fg-secondary">{t('setPin.noPinYet')}</span>
           )}
         </div>
+        {/* FR-SET-006: the address at the pin, a suggestion only (silent when off or unavailable) */}
+        {!outside && <AddressHint point={point} enabled={open && gate.can('customer.location.propose')} locale={locale} />}
         {outside ? <p role="alert" className="text-sm text-danger">{t('setPin.outside')}</p> : null}
         <form
           onSubmit={(e) => {

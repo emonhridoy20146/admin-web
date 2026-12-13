@@ -376,6 +376,8 @@
     "fixFirst": "Fix the marked fields first",
     "confirmTitle": "Save map settings",
     "change": {
+      "geocodeOn": "Address suggestions: on",
+      "geocodeOff": "Address suggestions: off",
       "provider": "{{client}}: {{provider}}",
       "keyNew": "New key for {{provider}} (the key itself is not shown or logged)",
       "keyRemoved": "Key for {{provider}} removed",
@@ -435,6 +437,9 @@
       "PROVIDER_ERROR": "The map service answered with an error",
       "UNREACHABLE": "The map service could not be reached"
     },
+    "geocodeTitle": "Address suggestions at a pin",
+    "geocodeHelp": "When someone sets a customer's pin, show the address Barikoi has for that spot. A suggestion only: nothing is saved on the customer.",
+    "geocodeNoKey": "Needs a Barikoi key (below); without one no suggestion is shown.",
     "offlineTitle": "Offline maps in the staff app",
     "offlineHelp": "Lets staff save map areas to use without internet. Only for services whose terms allow it (never OpenStreetMap's free maps or Google).",
     "offlineArea": "Largest area (km²)",

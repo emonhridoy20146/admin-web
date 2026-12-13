@@ -155,7 +155,9 @@
     "inErp": "In the ERP (posted)",
     "notInErp": "Not in the ERP yet",
     "mixed": "This total adds money already in the ERP and money still on its way to it.",
-    "onlyInErp": "Show only what is in the ERP"
+    "onlyInErp": "Show only what is in the ERP",
+    "stage": { "posted": "In the ERP (posted)", "waiting": "On the way to the ERP", "problem": "Stopped — needs a look" },
+    "stageCount": "{{n}} collection(s)"
   },
   "pinCheck": {
     "near": "near the pin",

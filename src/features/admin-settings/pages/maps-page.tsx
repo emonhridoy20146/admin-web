@@ -61,6 +61,7 @@ export function MapsSettingsPage() {
             <ClientCard key={c} client={c} choice={draft.providers[c]} saved={saved} onChange={(p) => setClient(c, p)} urlIssue={issueAt(`${c}.url`)?.code} zoomIssue={!!issueAt(`${c}.zoom`)} disabled={!canManage} />
           ))}
           <KeysCard draft={draft} saved={saved} set={set} issueOf={(p) => issueAt(`key.${p}`)?.code} disabled={!canManage} />
+          <GeocodeCard draft={draft} set={set} disabled={!canManage} hasKey={saved.has('barikoi')} />
           <OfflineCard draft={draft} set={set} bad={!!issueAt('offline')} disabled={!canManage} />
         </div>
         <Preview />
@@ -89,7 +90,9 @@ export function MapsSettingsPage() {
                     ? t('maps.change.keyNew', { provider: t(`maps.provider.${x.provider}`) })
                     : x.kind === 'keyRemoved'
                       ? t('maps.change.keyRemoved', { provider: t(`maps.provider.${x.provider}`) })
-                      : t('maps.change.offline')}
+                      : x.kind === 'geocodeOn' || x.kind === 'geocodeOff'
+                        ? t(`maps.change.${x.kind}`)
+                        : t('maps.change.offline')}
               </li>
             ))}
           </ul>
@@ -236,6 +239,23 @@ function TestKey({ provider, keyValue, url, enabled }: { provider: Exclude<MapPr
         ) : null}
       </span>
     </div>
+  );
+}
+
+/** 1.97.0 (FR-SET-006): address suggestions at a pin through Barikoi; off without a Barikoi key whatever the switch says. */
+function GeocodeCard({ draft, set, disabled, hasKey }: { draft: MapDraft; set: (f: (d: MapDraft) => MapDraft) => void; disabled: boolean; hasKey: boolean }) {
+  const { t } = useTranslation('admin-settings');
+  return (
+    <Card className="p-5" data-testid="maps-geocode">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-md font-semibold text-fg">{t('maps.geocodeTitle')}</h2>
+          <p className="mt-1 text-sm text-fg-secondary">{t('maps.geocodeHelp')}</p>
+          {!hasKey && <p className="mt-1 text-sm text-warning" data-testid="maps-geocode-nokey">{t('maps.geocodeNoKey')}</p>}
+        </div>
+        <Switch checked={draft.reverseGeocode} disabled={disabled} onCheckedChange={(v) => set((d) => ({ ...d, reverseGeocode: v }))} aria-label={t('maps.geocodeTitle')} />
+      </div>
+    </Card>
   );
 }
 

@@ -39,6 +39,11 @@ import {
   orderedTotals,
   isNotCounted, isPendingInField, notCountedReason } from '../model/collection';
 
+/** FR-COL-018: the three ERP stages of the total, and the list each opens (the stage's main status). */
+const STAGES = ['posted', 'waiting', 'problem'] as const;
+const STAGE_STATUS = { posted: 'posted', waiting: 'received', problem: 'conflict' } as const;
+const STAGE_TONE = { posted: 'text-success', waiting: 'text-fg-secondary', problem: 'text-danger' } as const;
+const STAGE_DOT = { posted: 'bg-success', waiting: 'bg-warning', problem: 'bg-danger' } as const;
 const STATUSES = [
   'posted',
   'posting',
@@ -85,6 +90,7 @@ export function CollectionsPage() {
   const pager = useCursorPager(cursor, (c) => url.set({ cursor: c }));
   const totals = useMemo(() => orderedTotals(q.data?.totals), [q.data?.totals]);
   const sum = totals.reduce((a, b) => a + b.poisha, 0);
+  const stages = q.data?.totalsByStage;
   const reset = () => pager.reset();
 
   const columns: Column<Collection>[] = [
@@ -247,8 +253,8 @@ export function CollectionsPage() {
       <Card className="mb-4 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            {/* CLAUDE.md §6: never one unlabelled sum of ERP and field money. The server gives totals by method only, so
-                the label says what is in the number (coordinator 2026-12-13); a split by ERP stage follows from field-api */}
+            {/* CLAUDE.md §6: never one unlabelled sum of ERP and field money. The label says what is in the number
+                (coordinator 2026-12-13); below it, the split by ERP stage (totalsByStage, 1.98.0) */}
             <div className="text-sm text-fg-tertiary" data-testid="collections-total-label">
               {status === 'posted' || status === 'resolved_posted'
                 ? t('totalLabel.inErp')
@@ -269,7 +275,33 @@ export function CollectionsPage() {
             {range.choice !== 'custom' ? tc(`range.${range.choice}`) : rangeLabel(range)}
           </div>
         </div>
-        {!status && (
+        {!status && stages && (
+          // FR-COL-018 (1.98.0): the total split by ERP stage, three labelled numbers; each opens its list
+          <div className="mt-3" data-testid="collections-total-split">
+            <p className="text-sm text-fg-secondary">{t('totalLabel.mixed')}</p>
+            <ul className="mt-2 grid gap-2 sm:grid-cols-3">
+              {STAGES.map((k) => (
+                <li key={k}>
+                  <button
+                    type="button"
+                    data-testid={`collections-stage-${k}`}
+                    data-poisha={stages[k].poisha}
+                    onClick={() => (reset(), url.set({ status: STAGE_STATUS[k], cursor: null }))}
+                    className="flex min-h-11 w-full flex-col items-start rounded-md border border-line px-3 py-2 text-start hover:border-primary hover:bg-surface-hover"
+                  >
+                    <span className={cn('flex items-center gap-1.5 text-xs font-medium', STAGE_TONE[k])}>
+                      <span className={cn('size-2 rounded-full', STAGE_DOT[k])} aria-hidden />
+                      {t(`totalLabel.stage.${k}`)}
+                    </span>
+                    <MoneyText poisha={stages[k].poisha} className="mt-0.5 text-lg font-semibold text-fg" />
+                    <span className="tabular text-xs text-fg-tertiary">{t('totalLabel.stageCount', { n: formatNumber(stages[k].count) })}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {!status && !stages && (
           <p className="mt-1 text-sm text-fg-secondary" data-testid="collections-total-split">
             {t('totalLabel.mixed')}{' '}
             <button type="button" className="font-medium text-primary hover:underline" onClick={() => (reset(), url.set({ status: 'posted', cursor: null }))}>

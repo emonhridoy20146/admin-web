@@ -30,6 +30,8 @@ export interface MapDraft {
   /** saved keys to remove */
   removeKeys: Exclude<MapProviderId, 'osm'>[];
   offline: MapOffline;
+  /** 1.97.0 `map.reverseGeocode`: address suggestions at a pin (Barikoi, needs its key); default on */
+  reverseGeocode: boolean;
 }
 
 export const DEFAULT_PROVIDERS: Record<MapClient, ClientChoice> = { admin: { provider: 'osm' }, app: { provider: 'osm' } };
@@ -65,6 +67,7 @@ export function toMapDraft(settings: Record<string, unknown> | undefined): MapDr
     newKeys: {},
     removeKeys: [],
     offline: { ...DEFAULT_OFFLINE, ...objectOr<Partial<MapOffline>>(settings?.['map.offline'], {}) },
+    reverseGeocode: settings?.['map.reverseGeocode'] !== false,
   };
 }
 
@@ -113,6 +116,7 @@ export function mapChanges(d: MapDraft, settings: Record<string, unknown> | unde
   const providers = { admin: clean(d.providers.admin), app: clean(d.providers.app) };
   if (JSON.stringify(providers) !== JSON.stringify({ admin: clean(was.providers.admin), app: clean(was.providers.app) })) changes['map.providers'] = providers;
   if (JSON.stringify(d.offline) !== JSON.stringify(was.offline)) changes['map.offline'] = d.offline;
+  if (d.reverseGeocode !== was.reverseGeocode) changes['map.reverseGeocode'] = d.reverseGeocode;
   const typed = Object.entries(d.newKeys).filter(([, v]) => v && v.trim());
   if (typed.length || d.removeKeys.length) {
     const keys = { ...objectOr<Record<string, string>>(settings?.['map.keys'], {}) };
@@ -124,11 +128,12 @@ export function mapChanges(d: MapDraft, settings: Record<string, unknown> | unde
 }
 
 /** What the change dialog lists, in words: never a key value. */
-export function changeSummary(changes: Record<string, unknown>, d: MapDraft): { kind: 'provider' | 'offline' | 'keyNew' | 'keyRemoved'; client?: MapClient; provider?: string }[] {
+export function changeSummary(changes: Record<string, unknown>, d: MapDraft): { kind: 'provider' | 'offline' | 'keyNew' | 'keyRemoved' | 'geocodeOn' | 'geocodeOff'; client?: MapClient; provider?: string }[] {
   const out: ReturnType<typeof changeSummary> = [];
   if (changes['map.providers']) for (const c of CLIENTS) out.push({ kind: 'provider', client: c, provider: d.providers[c].provider });
   for (const [p, v] of Object.entries(d.newKeys)) if (v?.trim()) out.push({ kind: 'keyNew', provider: p });
   for (const p of d.removeKeys) out.push({ kind: 'keyRemoved', provider: p });
   if (changes['map.offline']) out.push({ kind: 'offline' });
+  if ('map.reverseGeocode' in changes) out.push({ kind: changes['map.reverseGeocode'] ? 'geocodeOn' : 'geocodeOff' });
   return out;
 }

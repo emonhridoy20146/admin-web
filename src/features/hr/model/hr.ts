@@ -250,6 +250,18 @@ export interface PayrollRow {
   name: string;
   slip: HrPayslip | null;
   state: 'ok' | 'none' | 'not_linked' | 'error' | 'loading';
+  /** the ERP could not answer for this person now: their last answer (or nothing) is shown */
+  stale?: boolean;
+}
+/** GET /hr/payroll (1.99.0): everyone's payslips of a month in one call. */
+export type TeamPayroll = S['HrTeamPayroll'];
+export type TeamPayrollItem = TeamPayroll['items'][number];
+/** One row per person of the team answer: their month's payslip, none yet, or not linked to an ERP employee. */
+export function payrollRows(items: TeamPayrollItem[] | undefined, locale: Locale): PayrollRow[] {
+  return (items ?? []).map((i) => {
+    const slip = i.items[0] ?? null;
+    return { userId: i.user.id, name: pickText(i.user.name, locale), slip, state: i.linked ? (slip ? 'ok' : 'none') : 'not_linked', stale: i.stale };
+  });
 }
 export function payrollTotals(rows: PayrollRow[]) {
   const t = { netPoisha: 0, unpaidPoisha: 0, finalized: 0, draft: 0, unpaid: 0, none: 0 };

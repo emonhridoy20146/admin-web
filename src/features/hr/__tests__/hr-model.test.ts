@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/shared/api/problem';
 import {
   additionLines, componentLabel, deductionLines, dayMarks, dayStatus, erpRejected, isErpDown, isHrOff, isNotLinked, monthParam, parseRulesDraft,
-  parseSort, parseTargetDraft, payState, payrollTotals, pctRatio, rulesDraftFrom, shiftMonth, sortPerf, teamRows, type TeamPerfItem, type HrDay, type HrPayslip, type HrPerformance, type PerfRow,
+  parseSort, parseTargetDraft, payState, payrollTotals, pctRatio, rulesDraftFrom, shiftMonth, sortPerf, teamRows, payrollRows, type TeamPerfItem, type TeamPayrollItem, type HrDay, type HrPayslip, type HrPerformance, type PerfRow,
 } from '../model/hr';
 
 /** FR-W-081 (contract 1.59.1, field-api 05-api-contract §3.9t): the ERP HR screens' pure rules. */
@@ -100,6 +100,19 @@ describe('targets', () => {
   it('turns the ERP percentage into a ratio', () => {
     expect(pctRatio(41.15)).toBeCloseTo(0.4115);
     expect(pctRatio(null)).toBeNull();
+  });
+  it('makes one payroll row per person: payslip, none yet, not linked, and stale kept', () => {
+    const base = { month: '2026-10', erpFetchedAt: null, stale: false, advances: { outstandingPoisha: 0, advancedPoisha: 0, recoveredPoisha: 0, plannedNextDeductionPoisha: 0, items: [] } };
+    const user = (id: string) => ({ id, name: { bn: `ব ${id}`, en: `N ${id}` }, employeeCode: id, role: 'field_staff', branchCode: null });
+    const slip = { status: 'finalized', netPoisha: 100, unpaidPoisha: 0 } as unknown as HrPayslip;
+    const items: TeamPayrollItem[] = [
+      { ...base, linked: true, items: [slip], user: user('1') },
+      { ...base, linked: true, stale: true, items: [], user: user('2') },
+      { ...base, linked: false, items: [], user: user('3') },
+    ];
+    expect(payrollRows(items, 'en').map((r) => [r.name, r.state, r.stale])).toEqual([['N 1', 'ok', false], ['N 2', 'none', true], ['N 3', 'not_linked', false]]);
+    expect(payrollRows(items, 'en')[0]!.slip).toBe(slip);
+    expect(payrollRows(undefined, 'bn')).toEqual([]);
   });
   it('makes one row per person of the team answer, a person without an ERP employee marked not linked', () => {
     const item = (id: string, linked: boolean, pct: number | null): TeamPerfItem => ({

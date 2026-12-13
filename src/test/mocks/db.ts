@@ -568,7 +568,7 @@ export const settings: Record<string, unknown> = {
   'collections.geofenceM': 300, 'collections.photoRequiredAbovePoisha': 0, 'tags.requireApproval': false,
   'promises.graceDays': 1, 'attendance.selfieRequired': true, 'attendance.selfieEvents': ['work_in', 'break_start', 'break_end', 'work_out'], 'cowork.visitCredit': 1, 'cowork.maxMembers': 5, 'app.minVersion': '1.0.2',
   // contract 1.95.0 (FR-SET-005): map service per client, keys (sensitive), offline areas
-  'map.providers': { admin: { provider: 'osm' }, app: { provider: 'osm' } }, 'map.keys': {}, 'map.offline': { allowed: false, maxAreaKm2: 100, maxZoom: 16 }, 'attendance.selfiePendingAlertHours': 6,
+  'map.providers': { admin: { provider: 'osm' }, app: { provider: 'osm' } }, 'map.keys': {}, 'map.offline': { allowed: false, maxAreaKm2: 100, maxZoom: 16 }, 'map.reverseGeocode': true, 'attendance.selfiePendingAlertHours': 6,
   'reports.leaderboardVisibleToStaff': false, 'reports.leaderboardScope': 'all', 'reports.leaderboardMinPresentDays': 1, 'reports.dataQualityMaxBranchKm': 30,
   'customers.staffVisibility': 'branch', 'customers.staffPinApproval': 'when_missing', 'customers.mapPinAutoApplyMaxDistanceM': 0,
   'erp.customerScope': 'all',

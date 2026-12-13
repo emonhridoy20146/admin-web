@@ -184,8 +184,11 @@
   "payroll": {
     "title": "Payroll",
     "subtitle": "The month's salary per staff member as the ERP has it.",
-    "empty": "No field staff in this branch",
+    "empty": "No staff in this branch",
     "allErp": "Every figure is the ERP's payroll; nothing here includes field collections.",
+    "open": "Open {{name}}'s payslip",
+    "drawerTitle": "{{name}} — salary (ERP)",
+    "staleTotals": "The ERP could not answer for some people now; their last data is counted, so the totals may be out of date.",
     "kpi": {
       "net": "Net salary (ERP)",
       "unpaid": "Unpaid (ERP)",
