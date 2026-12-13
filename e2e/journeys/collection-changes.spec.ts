@@ -71,3 +71,21 @@ test('a voided collection is struck through and leaves the total', async ({ page
   await expect(page.getByTestId('voided-block')).toBeVisible();
   await expect.poll(async () => Number(await total.getAttribute('data-poisha'))).toBe(before - row.amountPoisha);
 });
+
+/**
+ * Contract 1.82.0 (the owner's bug): a payment the office removed in the ERP keeps status `posted` but arrives with
+ * `counted: false`, `notCountedReason: reversed_in_erp`. The panel follows `counted`: struck through with the reason,
+ * the drawer says so, and the total leaves it out. The mock has one: yesterday's latest posted payment.
+ */
+test('a posted payment removed in the ERP is struck through with its reason and leaves the total', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto('/collections/?status=posted&range=yesterday');
+  const reversed = page.locator('tbody tr').filter({ has: page.locator('[data-reason=reversed_in_erp]') });
+  await expect(reversed).toHaveCount(1);
+  await expect(reversed.getByTestId('not-counted')).toContainText(colBn.notCountedReason.reversed_in_erp);
+  await expect(reversed.locator('.line-through')).toBeVisible();
+  // every other posted row still counts
+  await expect(page.locator('tbody [data-testid=not-counted]')).toHaveCount(1);
+  await reversed.click();
+  await expect(page.getByTestId('erp-reversed-block')).toContainText(colBn.detail.erpReversed);
+});

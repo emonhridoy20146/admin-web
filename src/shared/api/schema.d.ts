@@ -2192,6 +2192,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/visits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Added in 1.84.0. One visit by id, in the read scope of the list (a shared link opens it whatever the page). Out of scope or unknown: 404. */
+        get: operations["getVisit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/visits/{id}/checkout": {
         parameters: {
             query?: never;
@@ -2423,6 +2440,23 @@ export interface paths {
          *     supersedes open promises without one.
          */
         post: operations["createPromise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/promises/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Added in 1.84.0. One promise by id, in the read scope of the list. Out of scope or unknown: 404. */
+        get: operations["getPromise"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7594,6 +7628,8 @@ export interface components {
             reason?: string;
         };
         UserPage: {
+            /** @description Added in 1.84.0. Users matching the filters in the scope of the caller, whatever the page. */
+            total?: number;
             items?: components["schemas"]["User"][];
             nextCursor?: string | null;
         };
@@ -8554,6 +8590,17 @@ export interface components {
             };
             flags?: ("far_from_pin" | "mock_location" | "clock_skew" | "late_sync" | "duplicate_txn_ref" | "not_in_scope_at_record_time" | "no_location")[];
             distanceToPinM?: number | null;
+            /** @description Added in 1.82.0. THE rule for "this collection counts as money": false when it was withdrawn, voided, refunded, or the payment was removed in the ERP after posting (`erpReversed`). Cash in hand, deposits due, `totals` of GET /collections, dashboard, reports, boards and targets all count exactly the collections with `counted: true`. Clients must use this field, not a list of statuses. */
+            counted?: boolean;
+            /**
+             * @description Added in 1.82.0. Why `counted` is false (null when it counts): `withdrawn` (the collector deleted it before deposit), `voided` (the office voided it, or resolved a conflict as void), `refunded` (conflict resolved as refund), `reversed_in_erp` (the office removed the payment in the ERP after it was posted; `status` stays `posted` / `resolved_posted`). The record is never removed.
+             * @enum {string|null}
+             */
+            notCountedReason?: "withdrawn" | "voided" | "refunded" | "reversed_in_erp" | null;
+            /** @description Documented in 1.82.0 (sent since 1.0). Present and true when the ERP no longer has the payment (removed by the office after posting). */
+            erpReversed?: boolean;
+            /** @description Added in 1.82.0. When the ERP removed the payment (ERP time), present with `erpReversed`. */
+            erpReversedAt?: string | null;
             /** @description 1.35.0 (FR-CASH-010): the deposit that handed it in. Until then the collection is in the collector's hand, is not in the ERP and may be edited or withdrawn; from then on it goes to the ERP and cannot be changed. */
             depositId?: string | null;
             /**
@@ -8631,7 +8678,18 @@ export interface components {
                 method?: components["schemas"]["PaymentMethod"];
                 /** @description 1.35.0: the ERP payment number once posted */
                 erpReceiptNo?: string | null;
+                /** @description Added in 1.82.0 (lines of a `submitted` deposit). False when the collection was voided, refunded or removed in the ERP after the deposit; it stays on the deposit, marked. */
+                counted?: boolean;
+                /**
+                 * @description Added in 1.82.0, see Collection.notCountedReason.
+                 * @enum {string|null}
+                 */
+                notCountedReason?: "withdrawn" | "voided" | "refunded" | "reversed_in_erp" | null;
             })[];
+            /** @description Added in 1.82.0 (`submitted` deposits). The amount this deposit handed in that no longer counts (its lines with `counted: false`). The deposit itself is unchanged: it records what was handed over. */
+            notCountedPoisha?: number;
+            /** @description Added in 1.82.0. How many lines of this deposit no longer count. */
+            notCountedCount?: number;
             /** Format: date-time */
             generatedAt: string;
         };
@@ -8750,6 +8808,8 @@ export interface components {
             /** @description Required in practice when geo is null. On responses (1.81.0) present only when geo is null */
             geoUnavailableReason?: components["schemas"]["VisitGeoUnavailableReason"];
             photoMediaIds?: string[];
+            /** @description Added in 1.84.0. A short note on the visit; returned on Visit and VisitListItem (null when none, and for visits recorded before 1.84.0). */
+            note?: string | null;
             /** @enum {string} */
             source?: "manual" | "suggested";
             /** @description Set when the visit was made together with co-work partners (1.9.0). The server works out who took part. */
@@ -10245,11 +10305,15 @@ export interface components {
              * @description customer_secondary_address (1.65.0, FR-CUS-025) payload { customerId, clientId, action: set|edit|remove, text? (set, edit), reason? (edit, remove; 5–500) }; needs customer.address.request and module.customers; see the payload description. request (1.48.0) payload RequestCreate (same as POST /requests; needs request.create and module.requests; idempotent by clientId). request_comment (1.48.0) payload RequestComment plus `requestId` (server id) or `requestClientId` (the clientId of a request sent before; send it after that request, dependsOn); needs module.requests; idempotent by the comment clientId. prospect (1.45.0) payload ProspectCreate (same as POST /prospects; needs prospect.create and module.prospects; idempotent by clientId). promise (1.45.0) may carry followUpOf. place, place_edit, place_move_request (1.38.0): see the payload description. collection_withdraw (1.32.0) payload { collectionId | clientId, reason? }: same as POST /collections/{id}/withdraw; needs collection.withdraw; send it after the collection (dependsOn). collection_edit (1.32.0) payload { collectionId | clientId, amountPoisha?, note?, payerName? }: same as PATCH /collections/{id}; needs collection.edit; a repeat with the same values is a replay. customer_phone_edit (1.70.0) payload { customerId, oldNumber, newNumber }: same as PATCH /customers/{id}/phones/{oldNumber}; needs customer.phone.manage; a repeat changes nothing. customer_phone (1.23.0) payload { customerId, phones: [{ number, label? }] }: same body as POST /customers/{id}/phones; needs permission customer.phone.manage; a repeat adds nothing. attendance_selfie (1.21.0) payload { eventClientId, selfieMediaId }: adds the photo to an attendance event that was sent before its photo uploaded; send it after that event (dependsOn). 1.57.0: attendance_event may carry `selfiePending: true` (photo taken, uploading); the attendance_selfie clears it.
              * @enum {string}
              */
-            entity: "visit" | "collection" | "note" | "promise" | "promise_cancel" | "deposit" | "attendance_event" | "tag" | "location_proposal" | "visit_checkout" | "handover_decision" | "cash_closing" | "contact_attempt" | "broadcast_ack" | "task_resolve_request" | "attendance_selfie" | "customer_phone" | "customer_phone_edit" | "collection_withdraw" | "collection_edit" | "place" | "place_edit" | "place_move_request" | "prospect" | "request" | "request_comment" | "customer_secondary_address";
+            entity: "visit" | "collection" | "note" | "promise" | "promise_cancel" | "deposit" | "attendance_event" | "tag" | "location_proposal" | "visit_checkout" | "visit_photo" | "handover_decision" | "cash_closing" | "contact_attempt" | "broadcast_ack" | "task_resolve_request" | "attendance_selfie" | "customer_phone" | "customer_phone_edit" | "collection_withdraw" | "collection_edit" | "place" | "place_edit" | "place_move_request" | "prospect" | "request" | "request_comment" | "customer_secondary_address";
             /** @enum {string} */
             op: "create" | "update";
             /**
              * @description Same body as the matching REST call (1.2.0 documents the mapping):
+             *     visit_photo (1.83.0) → `{ visitClientId: uuid, photoMediaIds: string[1..5] }`: links photos to the caller's own visit once
+             *     their upload has finished; ids already linked are skipped (replay-safe), a visit holds 5 at most, each photo must be the
+             *     caller's own upload (400 VALIDATION_FAILED), unknown or someone else's visit → 404 NOT_FOUND. A `visit` item whose payload
+             *     is only `{ clientId, photoMediaIds }` (what app builds before 1.83.0 send as op `update`) is accepted as the same link ·
              *     collection → CollectionCreate (+ idempotencyKey) · visit → VisitCreate · note → POST /customers/{id}/notes body (+ customerId) ·
              *     promise → POST /promises body · deposit → DepositCreate · attendance_event → POST /attendance/events body ·
              *     tag → PUT /customers/{id}/tag body (+ customerId) · location_proposal → POST /customers/{id}/location-proposals body (+ customerId) ·
@@ -10293,6 +10357,8 @@ export interface components {
         SyncPushResponse: {
             /** Format: date-time */
             serverTime?: string;
+            /** @description Added in 1.83.0. The cash position of the caller after this batch was applied (the same object GET /sync/pull returns), so cash in hand is right even when the following pull fails. Present for anyone who may record a deposit (`cash.deposit.record`) while `module.cash` is on. Display only. */
+            cash?: components["schemas"]["CashPosition"];
             results?: {
                 mutationId?: string;
                 /** @enum {string} */
@@ -14505,9 +14571,10 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Plain array, newest first, max 200 (declared in 1.4.0) */
+            /** @description OK. Plain array, newest first, max 200 (declared in 1.4.0). Since 1.84.0 the response header `X-Total-Count` is the number of proposals matching the filters (the array stays capped at 200). */
             200: {
                 headers: {
+                    "X-Total-Count"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -14947,7 +15014,10 @@ export interface operations {
                 customerId?: string;
                 from?: string;
                 to?: string;
-                method?: components["schemas"]["PaymentMethod"];
+                /** @description One PaymentMethod, or since 1.84.0 several separated by commas (`bkash,nagad,rocket`). An unknown method is 400. */
+                method?: string;
+                /** @description Added in 1.84.0. `true` = every method but cash (ignored when `method` is given). `totals` follow the same filter. */
+                nonCash?: "true" | "false";
                 status?: components["schemas"]["CollectionStatus"];
                 flag?: string;
                 limit?: components["parameters"]["Limit"];
@@ -16718,6 +16788,29 @@ export interface operations {
             };
         };
     };
+    getVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Visit"];
+                };
+            };
+            404: components["responses"]["Problem"];
+        };
+    };
     checkoutVisit: {
         parameters: {
             query?: never;
@@ -17172,6 +17265,29 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problem"];
+        };
+    };
+    getPromise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Promise"];
+                };
+            };
+            404: components["responses"]["Problem"];
         };
     };
     customerPromiseHistory: {
@@ -18837,6 +18953,8 @@ export interface operations {
                 branchId?: components["parameters"]["BranchId"];
                 status?: "open" | "snoozed" | "resolved";
                 type?: string;
+                /** @description Added in 1.84.0. One of low, medium, high, critical, or several separated by commas (`high,critical`). `counts` are not narrowed by it. */
+                severity?: string;
                 /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0; a value after `to` is 400 */
                 from?: components["parameters"]["FromDate"];
                 /** @description Inclusive Asia/Dhaka business date (YYYY-MM-DD). Added to GET /inbox and GET /activity in 1.45.0 */

@@ -43,7 +43,7 @@ export function InvoiceViewer({ c, plan, onBack, returned = false }: { c: Custom
   const pay = planPayState(plan, today);
   const rows = lineRows(plan, today);
   const branch = branches.data?.find((b) => b.id === plan.branchId);
-  const pending = returned ? [] : (c.pendingCollections ?? []).filter((p) => isPendingInField(p.status) && p.erpPlanId === plan.erpPlanId && (p.amountPoisha ?? 0) > 0);
+  const pending = returned ? [] : (c.pendingCollections ?? []).filter((p) => isPendingInField(p) && p.erpPlanId === plan.erpPlanId && (p.amountPoisha ?? 0) > 0);
   const pendingPoisha = pending.reduce((s, p) => s + (p.amountPoisha ?? 0), 0);
   const next = state === 'open' && !returned ? nextDue(plan, today) : null;
   const term = credit && !returned ? creditTerm(plan, today) : null;

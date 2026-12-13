@@ -26,19 +26,34 @@ export function presetFor(from: string, to: string, today: string): RangePreset 
 }
 
 /**
- * Money that does not count: voided (by the office or withdrawn by the collector), or a conflict resolved by voiding
- * or refunding. Owner report 2026-12-12 (a voided payment must never look counted): these rows show their amount
- * struck through with "not counted", and no client-side sum may include them.
+ * Money that does not count (owner report 2026-12-12: a payment removed in the ERP or voided must never look counted).
+ * Contract 1.82.0: the server says it on every collection — `counted` and `notCountedReason` (`withdrawn` by the
+ * collector, `voided` by the office, `refunded`, or `reversed_in_erp`: the office removed the payment in the ERP after
+ * it was posted, the status stays `posted`). The panel follows `counted`, never a list of statuses; the status list
+ * below is only for answers from an older server that does not send the field.
  */
-export const NOT_COUNTED = ['voided', 'resolved_voided', 'resolved_refund'] as const;
-export function isNotCounted(status?: string | null): boolean {
-  return !!status && (NOT_COUNTED as readonly string[]).includes(status);
+export type NotCountedReason = 'withdrawn' | 'voided' | 'refunded' | 'reversed_in_erp';
+interface Countable { status?: string | null; counted?: boolean; notCountedReason?: NotCountedReason | null; erpReversed?: boolean; voided?: { kind?: string } | null }
+const NOT_COUNTED_STATUS: Record<string, NotCountedReason> = { voided: 'voided', resolved_voided: 'voided', resolved_refund: 'refunded' };
+
+/** Why this collection is not money, or null when it counts. */
+export function notCountedReason(c: Countable | null | undefined): NotCountedReason | null {
+  if (!c) return null;
+  if (c.counted === true) return null;
+  if (c.notCountedReason) return c.notCountedReason;
+  if (c.erpReversed) return 'reversed_in_erp';
+  const byStatus = c.status ? NOT_COUNTED_STATUS[c.status] : undefined;
+  if (byStatus) return c.status === 'voided' && c.voided?.kind === 'withdrawn' ? 'withdrawn' : byStatus;
+  return c.counted === false ? 'voided' : null;
+}
+export function isNotCounted(c: Countable | null | undefined): boolean {
+  return notCountedReason(c) !== null;
 }
 
-/** Recorded in the field and not yet in the ERP (shown with the "pending" look, summed apart from ERP money). */
+/** Recorded in the field, still counted, and not yet in the ERP (the "pending" look; summed apart from ERP money). */
 export const PENDING_IN_FIELD = ['received', 'posting', 'posting_failed', 'conflict'] as const;
-export function isPendingInField(status?: string | null): boolean {
-  return !!status && (PENDING_IN_FIELD as readonly string[]).includes(status);
+export function isPendingInField(c: Countable | null | undefined): boolean {
+  return !!c?.status && (PENDING_IN_FIELD as readonly string[]).includes(c.status) && !isNotCounted(c);
 }
 
 /** FR-COL-009: only collections not yet in the ERP can be voided here; posted money is reversed in the ERP. */
