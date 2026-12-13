@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Money of the day (field-api contract 1.91.0, master FR-REP-013)
+- API types regenerated from field-api **1.91.0** (was 1.84.0). 1.85.0–1.89.0 (handover `skipped`, refresh grace + `REFRESH_RACE`, broadcast `clientId`, `/system/jobs`, `system.scheduler_stale`) and 1.91.0 (`/reports/stuck-items`) are used in later changes.
+- New page `/money-day` (Collections section, `report.view`, `module.reports`): for one day (in the link, Asia/Dhaka, never in the future) — collected money that counts (cash / other, receipts), not handed in yet, posted in the ERP (waiting / problem), and what does not count. Per branch: the same field figures and, apart, what the ERP reports with "as of" and "not added to the field figures" (CLAUDE.md §2.6), "matches the ERP" or "n differences" (opens the reconciliation of that day), and the collectors with their buckets. Every figure opens its list. If the parts do not add up to what was collected the page says so instead of showing figures that disagree.
+- Mock API: `GET /reports/money-day`. Tests: `money-day.test.ts`, e2e `money-day.spec.ts` (390 / 1440 px, axe).
 ### Added — Attendance, Collections, Visits and Customers refresh by themselves (FR-W-088, ADR-W43)
 - Owner question: why does the panel not refresh by itself? These four pages only reloaded when the window got focus. Now Attendance (today or the current month), Collections and Visits reload every minute and Customers every two minutes (100-row page; the 500 and 1000 row pages reload on the button only).
 - The timer stops while the tab is hidden and waits while a drawer, a dialog or a form is open (on Customers also while rows are ticked or the search is being typed), so an open record is never moved or closed. A past attendance day has no timer.

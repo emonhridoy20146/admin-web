@@ -2368,6 +2368,40 @@ export const handlers = [
     }
     return HttpResponse.json({ from, to, granularity, collection: [...rows.values()], overdue });
   })),
+  // 1.90.0 (FR-REP-013): where the money of one day is now — field figures per branch and collector, ERP figures apart
+  http.get(`${BASE}/reports/money-day`, authed(({ ctx, url }) => {
+    const deny = need(ctx, 'report.view');
+    if (deny) return deny;
+    const sc = scope(ctx, url);
+    const date = url.searchParams.get('date') ?? '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return problem(400, 'VALIDATION_FAILED', 'date is required');
+    const day = (iso: string) => new Date(Date.parse(iso) + 6 * 3600_000).toISOString().slice(0, 10);
+    const mine = db.collections.filter((c) => day(c.recordedAt!) === date && sc.includes(db.collectionBranch(c) ?? ''));
+    const amt = (rows: S['Collection'][]) => ({ poisha: rows.reduce((a, c) => a + c.amountPoisha!, 0), count: rows.length });
+    const buckets = (rows: S['Collection'][]): S['MoneyBuckets'] => {
+      const counted = rows.filter((c) => countOf(c).counted);
+      return {
+        collected: { cashPoisha: amt(counted.filter((c) => c.method === 'cash')).poisha, nonCashPoisha: amt(counted.filter((c) => c.method !== 'cash')).poisha, count: counted.length },
+        notCounted: amt(rows.filter((c) => !countOf(c).counted)),
+        handedIn: amt(counted.filter((c) => !!c.depositId)),
+        notHandedIn: amt(counted.filter((c) => !c.depositId)),
+        erp: {
+          posted: amt(counted.filter((c) => c.status === 'posted' || c.status === 'resolved_posted')),
+          waiting: amt(counted.filter((c) => c.status === 'received' || c.status === 'posting')),
+          problem: amt(counted.filter((c) => c.status === 'conflict' || c.status === 'posting_failed')),
+        },
+      };
+    };
+    const branches = [...new Set(mine.map((c) => db.collectionBranch(c)!))].map((bid) => {
+      const rows = mine.filter((c) => db.collectionBranch(c) === bid);
+      const b = db.branches.find((x) => x.id === bid)!;
+      const bk = buckets(rows);
+      const people = [...new Set(rows.map((c) => c.collector!.id!))].map((uid) => ({ ...buckets(rows.filter((c) => c.collector?.id === uid)), collectorId: uid, name: rows.find((c) => c.collector?.id === uid)!.collector!.name ?? '' }));
+      const mismatchCount = bk.erp.waiting.count + bk.erp.problem.count;
+      return { ...bk, branch: { id: b.id!, code: b.code!, name: b.name! }, erpReported: { ...bk.erp.posted, erpFetchedAt: bk.erp.posted.count ? new Date(Date.now() - 4 * 60_000).toISOString() : null }, balanced: mismatchCount === 0, mismatchCount, collectors: people.sort((x, y) => y.collected.cashPoisha + y.collected.nonCashPoisha - (x.collected.cashPoisha + x.collected.nonCashPoisha)) };
+    });
+    return HttpResponse.json({ date, generatedAt: new Date().toISOString(), totals: buckets(mine), branches } satisfies S['MoneyDayReport']);
+  })),
   http.get(`${BASE}/reports/reconciliation`, authed(({ ctx, url }) => {
     const deny = need(ctx, 'report.view');
     if (deny) return deny;
