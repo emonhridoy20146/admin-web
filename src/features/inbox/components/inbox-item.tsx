@@ -81,7 +81,9 @@ export function InboxRow({ item, compact, onSnooze, onResolve }: { item: InboxIt
         )}
       </div>
       {/* below 640 px the actions get their own row under the text, with words and 44 px targets (study 2026-12-12: they were hidden) */}
-      <div className={cn('flex shrink-0 items-center gap-1', !compact && 'max-sm:basis-full max-sm:justify-end max-sm:ps-12')}>
+      {/* at 390 px the labelled snooze / resolve buttons and the main action did not fit one row and the main action was
+          cut off at the edge (page audit 2026-12-13): the row wraps, so every button stays whole and tappable */}
+      <div className={cn('flex shrink-0 items-center gap-1', !compact && 'max-sm:basis-full max-sm:flex-wrap max-sm:justify-end max-sm:gap-y-1 max-sm:ps-12')}>
         {!compact && onSnooze && (
           <Tooltip content={t('snooze')}>
             <Button variant="ghost" size="icon-sm" onClick={onSnooze} aria-label={t('snooze')} className="max-sm:h-11 max-sm:w-auto max-sm:gap-1.5 max-sm:px-3">

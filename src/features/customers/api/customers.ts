@@ -12,8 +12,11 @@ export type CustomerDetail = components['schemas']['CustomerDetail'];
 export type ContactAttempt = components['schemas']['ContactAttempt'];
 export type CustomerQuery = NonNullable<operations['listCustomers']['parameters']['query']>;
 
-/** Page sizes of the customers list (owner 2026-11-23): 100 by default, 500 and 1000 for working through a list. */
-export const CUSTOMER_PAGE_SIZES = [100, 500, 1000] as const;
+/**
+ * Page sizes of the customers list (owner 2026-11-23): 100 by default, 500 and 1000 for working through a list; 25 and
+ * 50 (coordinator 2026-12-13) for a phone, where 100 customer cards made a 25,000 px page.
+ */
+export const CUSTOMER_PAGE_SIZES = [25, 50, 100, 500, 1000] as const;
 export type CustomerPageSize = (typeof CUSTOMER_PAGE_SIZES)[number];
 
 type CustomerPage = components['schemas']['CustomerPage'];

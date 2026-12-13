@@ -161,11 +161,13 @@ export function CollectionsPage() {
       id: 'flags',
       header: t('col.flags'),
       priority: 4,
+      // on the phone card too: mock GPS / no location showed on desktop rows only (page audit 2026-12-13)
+      mobile: 'badges',
       cell: (c) =>
         c.flags?.length ? (
           <StatusBadges statuses={c.flags} max={1} />
         ) : (
-          <span className="text-fg-tertiary">—</span>
+          <span className="text-fg-tertiary max-sm:hidden">—</span>
         ),
     },
   ];

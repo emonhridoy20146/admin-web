@@ -1,6 +1,12 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — phone layouts from the page audit (390 px)
+- Inbox: the snooze / resolve buttons and the main action did not fit one row and the main action was cut off at the screen edge; the row now wraps so every button is whole and tappable.
+- Collection conflicts: the amount and badges sat beside the name and squeezed it to a few letters (and the explanation to one word per line, a 9,600 px page); on a phone they now sit under the text.
+- Customers: the bad-tag chip cut the name to 1–3 letters — exactly the customers that matter; it now wraps under the name. Page sizes 25 and 50 added for the phone (100 stays the default; 500 and 1000 stay); the list also refreshes itself at 25 and 50.
+- Collections: the mock-GPS / no-location flags showed on desktop rows only; the phone card shows them too. Badges on every phone card now have a small gap (they touched).
+- Tests: `mobile.spec.ts` (every inbox button inside the screen; conflict name above the amount and not cut; customer names wider than a cut name; a flagged collection shows its flag).
 ### Changed — maps: one tile layer with an OpenStreetMap fallback; blank and off-centre maps fixed (page audit 2026-12-13, ADR-W46)
 - Every map (`MapView`, `MapPicker`) now gets its tiles from `shared/map/tile-layer.ts`. When the tile config cannot be read, the provider reports a problem, it only offers a vector style, or its tiles keep failing, the map switches to OpenStreetMap and says so in a small notice; if OpenStreetMap fails too it says the map images could not load (pins and lists still work). Built to field-api 1.95.0 `GET /maps/config` (`fromMapConfig`); the data source switches when that contract is pinned.
 - The point picker (set a pin, add a place, branch map points) could stay without tiles when the config arrived before the map had loaded; fixed.
