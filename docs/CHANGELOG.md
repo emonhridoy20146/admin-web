@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — list pages no longer keep a stale page after a branch switch or reload (study 2026-12-12)
+- Cursor-paged lists (visits, collections, promises, tasks, requests, places, co-work, notices, users, audit, data quality, deposits): the pager remembered the cursors it had passed in memory only, so after the header branch switch (or any filter that clears the cursor) it still said "Page 3" and Previous replayed the old branch's cursors; after a reload or a shared link on page 3 it said "Page 1" with no way back. The pager now starts over whenever the cursor changes without it, and a page opened from a bare cursor says "A later page / পরের কোনো পাতা" with Previous going back to the first page (`useCursorPager`).
+- The branch switch also drops `?page=` (Customers could show an empty page 5 of a smaller branch) and the deposits cursor.
+- Tests: `cursor-pager.test.tsx`, e2e `pager-state.spec.ts`.
 ### Added — where a visit was recorded (field-api contract 1.81.0, FR-VIS-007)
 - API types regenerated from field-api 1.81.0 (was 1.77.0; 1.78.0–1.80.0 add nothing the panel needs for this change): `Visit.customerPin`, `geo.fixAt`, `geoUnavailableReason` on responses and the new reason `off_duty`.
 - `/visits` drawer: a small map with the visit point (coloured by the location verdict) and the customer pin (hollow) joined by a dashed line, the distance as text ("পিন থেকে দূরত্ব X মি"), a legend, and "বড় ম্যাপে দেখুন": the staff member's route of that day (`/routes/?user&date`, with `location.history.view`), else the customer map at the point with the customer open (`customer.view`). A visit without a point shows the pin and says so; the accuracy row says "ডিউটির বাইরে (লোকেশন রাখা হয়নি)" for a point the server dropped off duty.
