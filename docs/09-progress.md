@@ -62,7 +62,7 @@ Status (2026-11-17): ◐ brought forward on owner request: leave approvals (`/at
 
 ## Status notes (2026-12-02, contract 1.59.1: ERP HR attendance, payroll and targets)
 - ☑ Contract **1.59.1** pinned (field-api `main` bab3ffd; FR-HR-001..006 from 1.59.0, ADR-077; 1.59.1 adds only the FCM push sender). Permission catalog 73 keys (`payroll.view`).
-- ☑ Staff drawer tabs ERP attendance, Salary, Advance, Target (set with review), Shift & weekly off (edit); ERP targets and Payroll pages under Staff; ERP HR data under Admin; hidden with a super-admin note when `erp.hrSync` is off; Settings `erp.hrSync`, `erp.hrCacheMin` (FR-W-081, ADR-W38). Unit, component and e2e (390 / 1440 px, axe) green.
+- ☑ Staff drawer tabs ERP attendance, Salary, Advance, Target (set with review), Shift & weekly off (edit); ERP targets (one team request `GET /hr/performance` since 2026-12-13, FR-HR-012) and Payroll pages under Staff; ERP HR data under Admin; hidden with a super-admin note when `erp.hrSync` is off; Settings `erp.hrSync`, `erp.hrCacheMin` (FR-W-081, ADR-W38). Unit, component and e2e (390 / 1440 px, axe) green.
 - ☐ Ask field-api for team-wide HR lists if a branch grows past ~100 field staff (ADR-W38).
 
 ## Status notes (2026-11-30, contract 1.58.0: tracking that does not stop silently)

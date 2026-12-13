@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { api, unwrap } from '@/shared/api/client';
 import { useSession } from '@/shared/auth/session';
 import { useBranchId } from '@/shared/lib/ui-store';
-import { isHrOff, isNotLinked, type HrPayslips, type HrPerformance, type RulesBody, type TargetBody } from '../model/hr';
+import { isHrOff, isNotLinked, type HrPayslips, type RulesBody, type TargetBody } from '../model/hr';
 
 /**
  * FR-W-081: whether field-api answered 403 FEATURE_DISABLED (setting `erp.hrSync` off). Learned from any HR answer,
@@ -105,18 +105,22 @@ export function useHrStaff() {
 
 type Per<T> = { data: T | undefined; error: unknown; isLoading: boolean };
 /**
- * ADR-W38: field-api has no team-wide HR list yet, so the team views read each person's month (≤ 100 staff of the
- * branch, cached by field-api for `erp.hrCacheMin`). Same keys as the drawer tabs, so opening a person costs nothing.
+ * FR-HR-012 (contract 1.62.0): the team's ERP month in ONE request (one ERP call on field-api's side), with the field
+ * month next to it. Under the `['hr', 'performance']` prefix, so saving a person's target refreshes it.
  */
-export function useTeamPerformance(userIds: string[], month: string): Per<HrPerformance>[] {
-  return useQueries({
-    queries: userIds.map((id) => ({
-      queryKey: ['hr', 'performance', { userId: id, month }],
-      queryFn: () => hr(api.GET('/hr/users/{id}/performance', { params: { path: { id }, query: { month } } })),
-      staleTime: STALE,
-    })),
+export function useHrTeamPerformance(month: string) {
+  const branchId = useBranchId();
+  return useQuery({
+    queryKey: ['hr', 'performance', { team: true, branchId, month }],
+    queryFn: () => hr(api.GET('/hr/performance', { params: { query: { branchId, month } } })),
+    placeholderData: keepPreviousData,
+    staleTime: STALE,
   });
 }
+/**
+ * ADR-W38: field-api has no team-wide payslip list yet (GET /hr/payroll comes in 1.99.0), so the payroll view reads
+ * each person's month (≤ 100 staff of the branch, cached by field-api for `erp.hrCacheMin`).
+ */
 export function useTeamPayslips(userIds: string[], month: string): Per<HrPayslips>[] {
   return useQueries({
     queries: userIds.map((id) => ({

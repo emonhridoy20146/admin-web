@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/shared/api/problem';
 import {
   additionLines, componentLabel, deductionLines, dayMarks, dayStatus, erpRejected, isErpDown, isHrOff, isNotLinked, monthParam, parseRulesDraft,
-  parseSort, parseTargetDraft, payState, payrollTotals, pctRatio, rulesDraftFrom, shiftMonth, sortPerf, type HrDay, type HrPayslip, type HrPerformance, type PerfRow,
+  parseSort, parseTargetDraft, payState, payrollTotals, pctRatio, rulesDraftFrom, shiftMonth, sortPerf, teamRows, type TeamPerfItem, type HrDay, type HrPayslip, type HrPerformance, type PerfRow,
 } from '../model/hr';
 
 /** FR-W-081 (contract 1.59.1, field-api 05-api-contract §3.9t): the ERP HR screens' pure rules. */
@@ -101,12 +101,26 @@ describe('targets', () => {
     expect(pctRatio(41.15)).toBeCloseTo(0.4115);
     expect(pctRatio(null)).toBeNull();
   });
+  it('makes one row per person of the team answer, a person without an ERP employee marked not linked', () => {
+    const item = (id: string, linked: boolean, pct: number | null): TeamPerfItem => ({
+      user: { id, name: { bn: `বাংলা ${id}`, en: `Name ${id}` }, employeeCode: id, role: 'field_staff', branchCode: 'B1' },
+      linked, salesTargetPoisha: linked ? 100 : null, collectionTargetPoisha: null, salesPoisha: 50, collectionsPoisha: 0,
+      salesAchievementPct: pct, collectionAchievementPct: null, fos: null,
+    });
+    const rows = teamRows([item('1', true, 50), item('2', false, null)], 'en');
+    expect(rows.map((r) => [r.userId, r.name, r.state])).toEqual([['1', 'Name 1', 'ok'], ['2', 'Name 2', 'not_linked']]);
+    expect(rows[0]!.perf?.salesAchievementPct).toBe(50);
+    expect(rows[1]!.perf).toBeNull();
+    expect(teamRows([item('1', true, 1)], 'bn')[0]!.name).toBe('বাংলা 1');
+    expect(teamRows(undefined, 'en')).toEqual([]);
+    expect(sortPerf(rows, '-salesPct').map((r) => r.userId)).toEqual(['1', '2']);
+  });
   it('sorts by a column either way, rows without the number last, ties by name', () => {
     const perf = (s: number | null, c: number | null, sales = 0): HrPerformance => ({
       userId: '', month: '2026-11', linked: true, erpFetchedAt: null, stale: false, salesTargetPoisha: 1, collectionTargetPoisha: 1, notes: null,
       salesPoisha: sales, collectionsPoisha: 0, salesAchievementPct: s, collectionAchievementPct: c, branches: [],
     });
-    const rows: PerfRow[] = [
+    const rows: PerfRow<HrPerformance>[] = [
       { userId: '1', name: 'Babul', perf: perf(50, 10, 500), state: 'ok' },
       { userId: '2', name: 'Anis', perf: perf(80, null, 800), state: 'ok' },
       { userId: '3', name: 'Chumki', perf: null, state: 'not_linked' },
