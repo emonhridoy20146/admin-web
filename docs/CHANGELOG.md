@@ -1,6 +1,11 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Settings → Maps (FR-W-091, master FR-SET-005, contract 1.95.0; ADR-W47)
+- `/admin/settings/maps` (`settings.manage`; in the Admin section and linked from Settings): the map service of this panel and of the staff app (OpenStreetMap, Barikoi, Google Map Tiles, MapTiler or a custom tile address, with credit line and zooms under "More options"), what each draws now and why it fell back, the keys (saved / no key, enter or replace in a password field, "Test key" with the answer in words, remove; a saved key is never shown), offline maps for the app, and a preview of the panel's map. Saved with a reason; the dialog lists the changes in words, never a key. The page names the hosts the hosting must allow (`TILE_ORIGIN`).
+- Settings: the raw `map.providers` / `map.keys` / `map.offline` values are no longer listed among "other settings" (a key would have shown there); a "Maps" card links to the new page.
+- Mock API: map settings defaults, `POST /maps/test-key`, key formats checked on save, the audit masks key values.
+- Tests: `maps.test.ts` (draft, merge of keys, validation, hosts), e2e `settings-maps.spec.ts` (choose, wrong key caught, test, save with reason, key never on the page, "shown now" follows; 390 px; axe).
 ### Changed — contract 1.96.0: the map comes from `/maps/config`; "at the pin?" from the server; approximate location shown
 - API types regenerated from field-api **1.96.0** (was 1.91.0; includes 1.95.0 map settings).
 - Maps: every map now reads `GET /maps/config?client=web` (the map the owner chose for the panel, FR-SET-005). A field-api without it (404, not yet deployed) → `/meta/app-config` as before → OpenStreetMap; any other failure → OpenStreetMap with the notice. A key problem (`problem: KEY_MISSING`) or a vector-only provider → OpenStreetMap with the notice. Mock: `GET /maps/config` from the mock's `map.providers` / `map.keys` / `map.offline` (OpenStreetMap by default).

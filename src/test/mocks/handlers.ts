@@ -513,6 +513,7 @@ const PROVIDER_URL: Record<string, string> = {
   maptiler: 'https://api.maptiler.com/maps/streets-v2/256/{z}/{x}/{y}.png?key={key}',
   google: 'https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?key={key}',
 };
+const MAP_KEY_PATTERNS: Record<string, RegExp> = { google: /^AIza[0-9A-Za-z_-]{35}$/, maptiler: /^[A-Za-z0-9]{16,64}$/, barikoi: /^[A-Za-z0-9._:-]{8,128}$/, custom: /^[\x21-\x7e]{1,200}$/ };
 function mapConfigFor(slot: 'admin' | 'app', client: 'web' | 'app'): S['MapConfig'] {
   const chosen = ((db.settings['map.providers'] as Record<string, { provider: S['MapProviderId']; url?: string; attribution?: string; minZoom?: number; maxZoom?: number }> | undefined)?.[slot]) ?? { provider: 'osm' as const };
   const keys = (db.settings['map.keys'] as Record<string, string> | undefined) ?? {};
@@ -589,6 +590,18 @@ export const handlers = [
   })),
 
   // ---------- maps (contract 1.95.0, FR-SET-005): the map the owner chose for the panel, OpenStreetMap as the backup ----------
+  // test-key: the mock cannot load a real tile; a well-formed key "works", a test key ending in "bad" is refused
+  http.post(`${BASE}/maps/test-key`, authed(async ({ request, ctx }) => {
+    const deny = need(ctx, 'settings.manage');
+    if (deny) return deny;
+    const b = (await request.json()) as { provider: string; key?: string; url?: string };
+    if (b.provider === 'osm') return HttpResponse.json({ ok: true, httpStatus: 200, message: 'OK' });
+    const key = b.key ?? ((db.settings['map.keys'] as Record<string, string> | undefined) ?? {})[b.provider];
+    if (!key) return HttpResponse.json({ ok: false, httpStatus: null, message: 'KEY_MISSING' });
+    if (!MAP_KEY_PATTERNS[b.provider]?.test(key)) return problem(400, 'VALIDATION_FAILED', 'Not a key for this map service', 'key');
+    if (key.endsWith('bad')) return HttpResponse.json({ ok: false, httpStatus: 403, message: 'KEY_REFUSED' });
+    return HttpResponse.json({ ok: true, httpStatus: 200, message: 'OK' });
+  })),
   http.get(`${BASE}/maps/config`, authed(({ url }) => {
     const client = url.searchParams.get('client');
     if (client !== 'web' && client !== 'app') return problem(400, 'VALIDATION_FAILED', 'client must be web or app');
@@ -1877,10 +1890,15 @@ export const handlers = [
     if (unknown) return problem(400, 'VALIDATION_FAILED', 'Unknown setting', unknown, { fields: [{ path: unknown, message: 'Unknown setting' }] });
     const orgOnly = b.branchId ? Object.keys(b.changes).find((k) => !db.BRANCH_SETTINGS.has(k)) : undefined;
     if (orgOnly) return problem(422, 'BUSINESS_RULE', 'SETTING_NOT_BRANCH_OVERRIDABLE', orgOnly, { key: orgOnly });
+    // 1.95.0: map keys are checked per provider, and never written to the audit log in clear
+    const keys = b.changes['map.keys'] as Record<string, string> | undefined;
+    const badKey = keys && Object.entries(keys).find(([p, v]) => !MAP_KEY_PATTERNS[p]?.test(v));
+    if (badKey) return problem(400, 'VALIDATION_FAILED', 'Not a key for this map service', `map.keys.${badKey[0]}`, { fields: [{ path: `map.keys.${badKey[0]}`, message: 'Not a key for this map service' }] });
     const target = b.branchId ? (db.settingOverrides[b.branchId] ??= {}) : db.settings;
+    const mask = (o: Record<string, unknown>) => ('map.keys' in o ? { ...o, 'map.keys': '(changed, hidden)' } : o);
     const before = Object.fromEntries(Object.keys(b.changes).map((k) => [k, target[k] ?? db.settings[k]]));
     Object.assign(target, b.changes);
-    db.addAudit({ actor: actor(ctx.user), action: 'settings.update', entity: 'settings', entityId: b.branchId ?? 'global', before, after: b.changes, reason: b.reason });
+    db.addAudit({ actor: actor(ctx.user), action: 'settings.update', entity: 'settings', entityId: b.branchId ?? 'global', before: mask(before), after: mask(b.changes), reason: b.reason });
     return HttpResponse.json({});
   })),
   http.get(`${BASE}/feature-flags/effective`, authed(({ url, ctx }) => {
