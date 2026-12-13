@@ -246,7 +246,7 @@ function MethodMix({ loading, total, cash, mobile, date, erp }: { loading: boole
             <ul className="mt-4 space-y-2.5">
               {parts.map((p) => (
                 <li key={p.key}>
-                  <Link href={`/collections/?from=${date}&to=${date}${p.key === 'cash' ? '&method=cash' : ''}`} className="flex items-center gap-2.5 rounded-sm text-base hover:text-primary">
+                  <Link href={`/collections/?from=${date}&to=${date}&method=${p.key === 'cash' ? 'cash' : 'non_cash'}`} className="flex items-center gap-2.5 rounded-sm text-base hover:text-primary">
                     <span className={cn('size-2.5 rounded-full', p.key === 'cash' ? METHOD_TOKEN.cash : METHOD_TOKEN.bkash)} aria-hidden />
                     <span className="flex-1">{p.key === 'cash' ? tc('method.cash') : `${tc('method.bkash')} · ${tc('method.nagad')} · ${tc('method.rocket')}`}</span>
                     <span className="tabular text-fg-tertiary">{formatPercent(p.value / total)}</span>
