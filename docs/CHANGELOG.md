@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — attendance photo journey knows every "no photo" state (test only)
+- `e2e/journeys/field.spec.ts` "attendance photos": when the day's work-in had no photo to open, the test looked for the old flag text "ছবি দেননি". Since FR-W-079 / FR-MED-004 the drawer says why in the photo's place instead (not taken / still on the phone or upload stuck / deleted), so the test failed whenever the day it landed on had no work-in photo (main went red on 2026-12-13). It now checks that the work-in photo slot is in one of those states and shows its own words. Stricter, not weaker: a work-in with neither a photo nor a reason fails.
 ### Fixed — a link to a visit or promise opens it, wherever it is in the list (study 2026-12-13; contract 1.84.0)
 - `/visits/?drawer=…` and `/promises/?drawer=…` only opened an item that was on the loaded page: a link from the inbox, a customer page, a shared link or an older promise in a chain opened nothing. The page now asks for that one item (`GET /visits/{id}`, `GET /promises/{id}`, 1.84.0) when it is not in the list. A promise is then shown from its customer's promises (names and the chain). A visit fetched alone has no customer name in the contract (`Visit`), so its drawer is titled "Visit" until field-api returns the list shape (requested). An unknown id or one outside the caller's branches says so in a banner instead of silently opening nothing.
 - Mock API: `GET /visits/{id}`, `GET /promises/{id}` (contract shapes, without the list's display refs). Test: e2e `deep-link-drawers.spec.ts`.
