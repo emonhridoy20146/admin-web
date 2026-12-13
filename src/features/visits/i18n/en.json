@@ -37,7 +37,8 @@
     "ok": "Near pin",
     "far": "Far from pin",
     "mock": "Mock GPS",
-    "none": "No location"
+    "none": "No location",
+    "nopin": "No customer pin"
   },
   "geoReason": {
     "permission_denied": "Permission denied",

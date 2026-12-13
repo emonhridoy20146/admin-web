@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — Visits no longer says "near the pin" when the customer has no pin
+- A visit recorded with a location for a customer who has no pin showed "পিনের কাছে / Near the pin" with a check icon, though there was nothing to be near; its drawer then said "the customer has no pin". The list now says "No customer pin" (neutral pin icon, map point in the neutral colour), and only a visit with a measured distance within the limit reads as near (`geoState` → `nopin`). Found when the FR-VIS-007 journey, which opens the first "near the pin" visit, failed on a day whose first such visit had no customer pin. Unit test in `visit.test.ts`.
 ### Fixed — attendance photo journey knows every "no photo" state (test only)
 - `e2e/journeys/field.spec.ts` "attendance photos": when the day's work-in had no photo to open, the test looked for the old flag text "ছবি দেননি". Since FR-W-079 / FR-MED-004 the drawer says why in the photo's place instead (not taken / still on the phone or upload stuck / deleted), so the test failed whenever the day it landed on had no work-in photo (main went red on 2026-12-13). It now checks that the work-in photo slot is in one of those states and shows its own words. Stricter, not weaker: a work-in with neither a photo nor a reason fails.
 ### Fixed — a link to a visit or promise opens it, wherever it is in the list (study 2026-12-13; contract 1.84.0)

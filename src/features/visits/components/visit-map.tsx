@@ -10,7 +10,7 @@ import { MapView, type MapMarker } from '@/shared/map/map-view';
 import type { Visit } from '../api/visits';
 import { bigMapHref, geoState, visitPlace, type GeoState } from '../model/visit';
 
-const POINT_TOKEN: Record<GeoState, string> = { ok: '--success-fg', far: '--warning-fg', mock: '--st-mock-fg', none: '--fg-secondary' };
+const POINT_TOKEN: Record<GeoState, string> = { ok: '--success-fg', far: '--warning-fg', nopin: '--fg-secondary', mock: '--st-mock-fg', none: '--fg-secondary' };
 
 /**
  * FR-VIS-007: where the staff member was when they recorded the visit, next to the customer's pin, with the distance
