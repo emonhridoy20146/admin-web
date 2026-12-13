@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Stuck items (field-api contract 1.91.0, master FR-REP-014)
+- API types regenerated from field-api **1.91.0** (was 1.84.0).
+- New page `/stuck` (Inbox section, `report.view`): everything that waits for a person, oldest first — payments the ERP refused or that could not be sent, cash not handed in, deposits holding money that no longer counts, handovers not applied, phones that stopped syncing, attendance photos that did not arrive, failed sending to the ERP (all-branch users). A chip per kind with its count (counts cover everything, not only the page), the kind in the link, how long it has waited, the amount, and a link to the page where it is fixed (only panel pages are linked). Reloads every two minutes; cursor pages of 50 / 100 / 200.
+- Mock API: `GET /reports/stuck-items` (conflicts, failed sends, cash not handed in). Tests: `stuck.test.ts`, e2e `stuck-items.spec.ts` (390 / 1440 px, axe).
 ### Added — Money of the day (field-api contract 1.91.0, master FR-REP-013)
 - API types regenerated from field-api **1.91.0** (was 1.84.0). 1.85.0–1.89.0 (handover `skipped`, refresh grace + `REFRESH_RACE`, broadcast `clientId`, `/system/jobs`, `system.scheduler_stale`) and 1.91.0 (`/reports/stuck-items`) are used in later changes.
 - New page `/money-day` (Collections section, `report.view`, `module.reports`): for one day (in the link, Asia/Dhaka, never in the future) — collected money that counts (cash / other, receipts), not handed in yet, posted in the ERP (waiting / problem), and what does not count. Per branch: the same field figures and, apart, what the ERP reports with "as of" and "not added to the field figures" (CLAUDE.md §2.6), "matches the ERP" or "n differences" (opens the reconciliation of that day), and the collectors with their buckets. Every figure opens its list. If the parts do not add up to what was collected the page says so instead of showing figures that disagree.
