@@ -246,7 +246,7 @@ test('390 px: conflict names, customer names and collection flags are readable o
   await page.goto('/collections/conflicts/');
   const card = page.getByTestId('conflict-amount').first();
   await expect(card).toBeVisible();
-  const name = page.locator('main a[href^="/customers/"]').first();
+  const name = page.locator('main').locator('a[href^="/customers/"]:visible').first();
   const nameBox = (await name.boundingBox())!;
   const amountBox = (await card.boundingBox())!;
   expect(amountBox.y).toBeGreaterThan(nameBox.y + nameBox.height - 1);
@@ -255,7 +255,8 @@ test('390 px: conflict names, customer names and collection flags are readable o
   // customers: smaller pages for the phone, and every visible name fits beside or above its chip
   await page.goto('/customers/?size=25&filter=tagged_bad');
   await expect(page).toHaveURL(/size=25/);
-  const names = page.locator('main a[href^="/customers/"], main [data-testid=customer-name]');
+  // the phone shows cards; the desktop table is in the page but hidden, so only visible names count
+  const names = page.locator('main').locator('a[href^="/customers/"]:visible, [data-testid=customer-name]:visible');
   await expect(names.first()).toBeVisible();
   for (const n of (await names.all()).slice(0, 10)) {
     const w = (await n.boundingBox())?.width ?? 0;
@@ -265,7 +266,7 @@ test('390 px: conflict names, customer names and collection flags are readable o
 
   // collections: a flagged collection shows its flag on the phone card
   await page.goto('/collections/?range=30d&flag=mock_location');
-  await expect(page.locator('main').getByText(commonBn.flags.mock_location).first()).toBeVisible();
+  await expect(page.locator('main').getByText(commonBn.flags.mock_location).filter({ visible: true }).first()).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
