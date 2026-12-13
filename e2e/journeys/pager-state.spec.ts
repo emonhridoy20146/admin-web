@@ -35,7 +35,8 @@ test('a branch switch starts the list over; a reloaded cursor page is "a later p
 
   // customers: the numbered page goes too
   await page.goto('/customers/?page=3');
-  await expect(page).toHaveURL(/page=3/);
+  // the shell puts the branch chosen above back into the link first; switch only after that, or its write can land last
+  await expect(page).toHaveURL(/(?=.*[?&]page=3)(?=.*[?&]branch=)/);
   await page.getByRole('button', { name: new RegExp(`^${shellBn.branch}:`) }).click();
   await page.getByRole('menuitem').nth(1).click();
   await expect(page).not.toHaveURL(/[?&]page=/);
