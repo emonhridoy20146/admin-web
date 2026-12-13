@@ -1,6 +1,11 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — a failed request is never shown as ৳0 or "all clear" (study 2026-12-12)
+- Overview: when the overview request failed, every KPI read ৳0 / 0 under the error banner, and the month chart stayed a skeleton for ever. KPIs now show "—" with "Could not load / আনা যায়নি", the month chart says the same, and the branches card shows its own error with the request id.
+- Cash on hand: there was no error banner at all; a failed positions or deposits request read as ৳0 / 0 deposits. Now a banner with the request id and "—" KPIs.
+- Inbox and Activity: the "all clear" / "no activity" empty state no longer sits under the error banner.
+- Shared: `KpiCard` gains `failed`. Mock API: `window.__mockFail` (e2e only) makes listed GET paths answer 500. Test: e2e `errors-not-zero.spec.ts`.
 ### Added — where a visit was recorded (field-api contract 1.81.0, FR-VIS-007)
 - API types regenerated from field-api 1.81.0 (was 1.77.0; 1.78.0–1.80.0 add nothing the panel needs for this change): `Visit.customerPin`, `geo.fixAt`, `geoUnavailableReason` on responses and the new reason `off_duty`.
 - `/visits` drawer: a small map with the visit point (coloured by the location verdict) and the customer pin (hollow) joined by a dashed line, the distance as text ("পিন থেকে দূরত্ব X মি"), a legend, and "বড় ম্যাপে দেখুন": the staff member's route of that day (`/routes/?user&date`, with `location.history.view`), else the customer map at the point with the customer open (`customer.view`). A visit without a point shows the pin and says so; the accuracy row says "ডিউটির বাইরে (লোকেশন রাখা হয়নি)" for a point the server dropped off duty.

@@ -280,6 +280,7 @@ The sidebar has **8 Howlader sections and 6 Microfinance sections**; a multi-pag
 - Column visibility, order and density saved per user per table (localStorage) + **Saved views** (named filter sets, stored server-side later, P3).
 - Empty state: illustration-free; icon + one sentence + action ("No overdue customers in Barishal Sadar. 🎉" is not allowed — no emoji in UI copy).
 - Loading: skeleton rows (6), never spinners for tables.
+- A figure that could not be read is never 0: `KpiCard failed` shows "—" and "Could not load" next to the page's `ErrorBanner` (with request id); an empty state is never shown under an error.
 - Error: inline banner above table with retry and requestId copy.
 
 ### 5.2 Forms

@@ -72,6 +72,7 @@ export function OverviewPage() {
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-4" data-testid="kpi-strip">
         <KpiCard
           loading={q.isLoading}
+          failed={!!q.error && !d}
           label={t('collectedToday')}
           icon={Wallet}
           href={`/collections/?from=${todayIso}&to=${todayIso}`}
@@ -87,6 +88,7 @@ export function OverviewPage() {
         />
         <KpiCard
           loading={daysQ.isLoading}
+          failed={!!daysQ.error && !days.length}
           label={t('monthToDate')}
           icon={CalendarRange}
           href="/collections/?range=month"
@@ -98,6 +100,7 @@ export function OverviewPage() {
         />
         <KpiCard
           loading={q.isLoading}
+          failed={!!q.error && !d}
           label={t('pendingErp')}
           icon={CloudUpload}
           href="/collections/?status=received&range=30d"
@@ -108,6 +111,7 @@ export function OverviewPage() {
         />
         <KpiCard
           loading={q.isLoading}
+          failed={!!q.error && !d}
           label={t('cashOnHand')}
           icon={Banknote}
           href="/cash/"
@@ -118,6 +122,7 @@ export function OverviewPage() {
         />
         <KpiCard
           loading={q.isLoading}
+          failed={!!q.error && !d}
           label={t('overdue')}
           icon={AlarmClock}
           href="/customers/?filter=overdue"
@@ -127,6 +132,7 @@ export function OverviewPage() {
         />
         <KpiCard
           loading={q.isLoading}
+          failed={!!q.error && !d}
           label={t('promisedToday')}
           icon={Handshake}
           href="/customers/?filter=promised_today"
@@ -135,6 +141,7 @@ export function OverviewPage() {
         />
         <KpiCard
           loading={q.isLoading}
+          failed={!!q.error && !d}
           label={t('attendance')}
           icon={UserCheck}
           href="/attendance/"
@@ -145,6 +152,7 @@ export function OverviewPage() {
         />
         <KpiCard
           loading={q.isLoading}
+          failed={!!q.error && !d}
           label={t('badSuggested')}
           icon={Flag}
           href="/customers/?filter=bad_suggested"
@@ -159,7 +167,7 @@ export function OverviewPage() {
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <MonthCard className="xl:col-span-7" m={month} loading={daysQ.isLoading} />
+        <MonthCard className="xl:col-span-7" m={month} loading={daysQ.isLoading} failed={!!daysQ.error} />
         <AlertsCard className="xl:col-span-5" pinsNow={d?.pinApprovals?.count} conflicts={conflicts} overLimit={d?.cash?.overLimitStaff ?? 0} erpFailed={d?.erp?.outboxFailed ?? 0} erpPending={d?.erp?.outboxPending ?? 0} />
       </div>
 
