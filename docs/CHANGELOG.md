@@ -1,6 +1,15 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — maps: one tile layer with an OpenStreetMap fallback; blank and off-centre maps fixed (page audit 2026-12-13, ADR-W46)
+- Every map (`MapView`, `MapPicker`) now gets its tiles from `shared/map/tile-layer.ts`. When the tile config cannot be read, the provider reports a problem, it only offers a vector style, or its tiles keep failing, the map switches to OpenStreetMap and says so in a small notice; if OpenStreetMap fails too it says the map images could not load (pins and lists still work). Built to field-api 1.95.0 `GET /maps/config` (`fromMapConfig`); the data source switches when that contract is pinned.
+- The point picker (set a pin, add a place, branch map points) could stay without tiles when the config arrived before the map had loaded; fixed.
+- A map opened while its box was still being laid out kept its pins bunched in a corner (live map, move requests on a phone): it now fits again once the box has its size, until the person moves it.
+- `/places`: the places vanished when the map zoomed out to show them all (the street-map rule hides places below zoom 13); on the places page they now stay as squares at any zoom. Other maps keep the rule.
+- Customer map on "all branches": opens on every branch's point instead of an empty town with every count at 0, says how many customers have no pin (link to that list), and the empty text says to zoom out or pick a branch.
+- Pin approvals: GPS accuracy is drawn as a circle round the proposed point; an unknown accuracy reads "not reported", never "±0 m"; a request without a point says so instead of an empty grey box.
+- CSP: OpenStreetMap stays allowed whatever `TILE_ORIGIN` adds (it is the fallback); README lists the hosts of Barikoi, Google Map Tiles, MapTiler and a custom provider.
+- Tests: `tile-layer.test.ts` (fallback rules, today's config and the 1.95.0 shape), `places.test.ts` (`always`), `vercel-config.test.mjs`, e2e `maps.spec.ts`.
 ### Fixed — Visits no longer says "near the pin" when the customer has no pin
 - A visit recorded with a location for a customer who has no pin showed "পিনের কাছে / Near the pin" with a check icon, though there was nothing to be near; its drawer then said "the customer has no pin". The list now says "No customer pin" (neutral pin icon, map point in the neutral colour), and only a visit with a measured distance within the limit reads as near (`geoState` → `nopin`). Found when the FR-VIS-007 journey, which opens the first "near the pin" visit, failed on a day whose first such visit had no customer pin. Unit test in `visit.test.ts`.
 ### Fixed — the mock's "removed in the ERP" payment no longer vanishes at some hours (test data only)

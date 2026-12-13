@@ -7,7 +7,8 @@ import { cn } from '@/shared/lib/cn';
 import type { LatLng } from './geo';
 import { drawMarker } from './draw';
 import type { MapMarker, MapViewState } from './map-view';
-import { useTileProvider } from './use-tiles';
+import { useTiles } from './tile-layer';
+import { MapNotice } from './map-notice';
 
 /** Below ~1e-7° (≈ 1 cm) two points are the same: stops value → map → value loops. */
 const same = (a: LatLng, b: LatLng) => Math.abs(a.lat - b.lat) < 1e-7 && Math.abs(a.lng - b.lng) < 1e-7;
@@ -35,7 +36,6 @@ export function MapPicker({ value, onChange, zoom = 17, reference, referenceLabe
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<Leaflet.Map | null>(null);
   const L = useRef<typeof Leaflet | null>(null);
-  const tiles = useRef<Leaflet.TileLayer | null>(null);
   const refMarker = useRef<Leaflet.CircleMarker | null>(null);
   const last = useRef<LatLng>(value);
   const cb = useRef(onChange);
@@ -44,7 +44,10 @@ export function MapPicker({ value, onChange, zoom = 17, reference, referenceLabe
   viewCb.current = onView;
   const context = useRef<Leaflet.LayerGroup | null>(null);
   const [moving, setMoving] = useState(false);
-  const provider = useTileProvider().data;
+  // the tile layer follows `created`, not a value captured when the map was made: the config used to arrive before
+  // Leaflet had loaded, the creation callback still saw no provider, and the picker stayed without tiles
+  const [created, setCreated] = useState(false);
+  const notice = useTiles(L.current, map.current, created);
 
   const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || 'currentColor';
 
@@ -73,7 +76,7 @@ export function MapPicker({ value, onChange, zoom = 17, reference, referenceLabe
       m.on('moveend', () => (setMoving(false), emit(), emitView()));
       m.on('click', (e: Leaflet.LeafletMouseEvent) => m.panTo(e.latlng));
       context.current = lf.layerGroup().addTo(m);
-      setTiles();
+      setCreated(true);
       drawReference();
       drawContext();
       emitView();
@@ -83,17 +86,12 @@ export function MapPicker({ value, onChange, zoom = 17, reference, referenceLabe
       map.current?.remove();
       map.current = null;
       context.current = null;
+      setCreated(false);
     };
     // created once; later value changes go through the effect below
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function setTiles() {
-    const lf = L.current;
-    if (!lf || !map.current || !provider?.urlTemplate) return;
-    tiles.current?.remove();
-    tiles.current = lf.tileLayer(provider.urlTemplate.replace('{key}', provider.apiKeyRef ?? ''), { attribution: provider.attribution ?? '', maxZoom: provider.maxZoom ?? 19, subdomains: provider.subdomains?.length ? provider.subdomains : 'abc' }).addTo(map.current);
-  }
   function drawReference() {
     const lf = L.current;
     if (!lf || !map.current) return;
@@ -113,7 +111,6 @@ export function MapPicker({ value, onChange, zoom = 17, reference, referenceLabe
     for (const mk of markers ?? []) drawMarker(lf, context.current, { ...mk, passive: true }, token);
   }
 
-  useEffect(setTiles, [provider]);
   useEffect(drawContext, [markers]);
   useEffect(drawReference, [reference?.lat, reference?.lng, referenceLabel]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -125,6 +122,7 @@ export function MapPicker({ value, onChange, zoom = 17, reference, referenceLabe
   return (
     <div className={cn('relative isolate z-0 h-full min-h-64 w-full overflow-hidden rounded-md border border-line bg-surface-subtle', className)}>
       <div ref={el} role="application" aria-label={label} className="fos-map h-full w-full" />
+      <MapNotice notice={notice} />
       {/* The pin itself: fixed in the middle, its tip on the map centre. */}
       <div className="pointer-events-none absolute top-1/2 left-1/2 z-[500]" aria-hidden>
         <span className={cn('absolute -translate-x-1/2 rounded-full bg-fg/30 transition-all', moving ? 'size-2.5 -translate-y-1/2 opacity-60' : 'size-1.5 -translate-y-1/2 opacity-90')} />

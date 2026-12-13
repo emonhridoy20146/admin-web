@@ -51,9 +51,12 @@ export function placeLook(p: Pick<Place, 'icon' | 'pendingMove'>): TileLook {
  * Places as small square icon markers (with their name from `PLACE_LABEL_ZOOM`), following the zoom rules, plus
  * (for the selected place with an open move request) a hollow marker on the requested point and a dashed line to it.
  */
-export function placeMarkers(list: Place[], opts: { zoom?: number | null; selectedId?: string | null; prefix?: string; movedTitle?: (p: Place) => string } = {}): { markers: MapMarker[]; lines: [LatLng, LatLng][] } {
+export function placeMarkers(list: Place[], opts: { zoom?: number | null; selectedId?: string | null; prefix?: string; movedTitle?: (p: Place) => string; always?: boolean } = {}): { markers: MapMarker[]; lines: [LatLng, LatLng][] } {
   const pre = opts.prefix ?? '';
-  const detail = placeDetail(opts.zoom);
+  // `always`: the places page itself, where the places are the content: never hidden when zoomed out (the street-map
+  // rule is for places drawn as a background layer on other maps)
+  const zoomed = placeDetail(opts.zoom);
+  const detail = opts.always && zoomed === 'none' ? 'icon' : zoomed;
   const markers: MapMarker[] = [];
   const lines: [LatLng, LatLng][] = [];
   for (const p of list) {

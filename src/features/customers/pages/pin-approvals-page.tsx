@@ -141,9 +141,9 @@ function ProposalCard({ p, canDecide, onApprove, onReject }: { p: LocationPropos
   const markers: MapMarker[] = useMemo(
     () => [
       ...(vm.current ? [{ id: 'current', ...vm.current, token: '--fg-secondary', title: t('pins.current'), hollow: true, strong: true }] : []),
-      ...(vm.proposed ? [{ id: 'proposed', ...vm.proposed, token: '--primary', title: t('pins.proposed'), strong: true }] : []),
+      ...(vm.proposed ? [{ id: 'proposed', ...vm.proposed, token: '--primary', title: t('pins.proposed'), strong: true, accuracyM: p.accuracyM }] : []),
     ],
-    [vm, t],
+    [vm, t, p.accuracyM],
   );
   // FR-PLC-001: places near the pin help to judge it (a shop, a mosque next door)
   const [view, setView] = useState<MapViewState | null>(null);
@@ -168,7 +168,13 @@ function ProposalCard({ p, canDecide, onApprove, onReject }: { p: LocationPropos
       </div>
       {layers.element}
       <div className="h-52 overflow-hidden border-y border-line">
-        {vm.proposed ? <MapView label={t('pins.mapOf', { name })} center={vm.proposed} zoom={16} markers={shown} lines={lines} fit={fit} onView={setView} onMarkerClick={layers.open} className="min-h-0 rounded-none border-0" /> : null}
+        {vm.proposed ? (
+          <MapView label={t('pins.mapOf', { name })} center={vm.proposed} zoom={16} markers={shown} lines={lines} fit={fit} onView={setView} onMarkerClick={layers.open} className="min-h-0 rounded-none border-0" />
+        ) : (
+          <p className="grid h-full place-items-center bg-surface-subtle px-4 text-center text-sm text-fg-secondary" data-testid="pin-no-point">
+            {t('pins.noPoint')}
+          </p>
+        )}
       </div>
       <dl className="grid grid-cols-3 gap-px bg-line [&>*]:bg-surface">
         <Fact label={t('pins.moved')} value={vm.movedM == null ? t('pins.noPin') : t('pins.metres', { n: formatNumber(vm.movedM) })} warn={(vm.movedM ?? 0) > 500} />
@@ -179,7 +185,7 @@ function ProposalCard({ p, canDecide, onApprove, onReject }: { p: LocationPropos
             warn={!p.direct && (p.deviceMock || (vm.phoneM ?? 0) > 300)}
           />
         ) : (
-          <Fact label={t('pins.accuracy')} value={t('pins.plusMinus', { n: formatNumber(Math.round(p.accuracyM ?? 0)) })} warn={(p.accuracyM ?? 0) > 50} />
+          <Fact label={t('pins.accuracy')} value={p.accuracyM != null ? t('pins.plusMinus', { n: formatNumber(Math.round(p.accuracyM)) }) : t('pins.accuracyUnknown')} warn={(p.accuracyM ?? 0) > 50} />
         )}
         {p.direct ? (
           <Fact label={t('pins.setBy')} value={p.decider?.name || p.proposer?.name || '—'} sub={p.createdAt ? formatRelative(p.createdAt) : undefined} />

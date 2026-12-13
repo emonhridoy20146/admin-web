@@ -143,6 +143,11 @@ export function boxAround(p: LatLng, km = 3): Bounds {
  * The map point of the branch being looked at: the chosen branch when it has one, or the only branch of someone who
  * works in one branch. Null otherwise (all branches, or a branch without a point) — then maps open on DEFAULT_VIEW.
  */
+/** The points of every branch that has one (all branches at once: the map opens on all of them, not on one town). */
+export function branchPoints(list: { lat?: number | null; lng?: number | null }[] | undefined): LatLng[] {
+  return (list ?? []).flatMap((b) => (typeof b.lat === 'number' && typeof b.lng === 'number' ? [{ lat: b.lat, lng: b.lng }] : []));
+}
+
 export function branchPoint(list: { id?: string; lat?: number | null; lng?: number | null }[] | undefined, branchId: string | undefined): LatLng | null {
   const pick = branchId ? list?.find((b) => b.id === branchId) : list?.length === 1 ? list[0] : undefined;
   return pick && typeof pick.lat === 'number' && typeof pick.lng === 'number' ? { lat: pick.lat, lng: pick.lng } : null;

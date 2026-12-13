@@ -59,7 +59,7 @@ export function PlacesPage() {
   const open = inList ?? one.data ?? null;
   const show = (x: Place) => url.set({ drawer: x.id }, { push: true });
   const [zoom, setZoom] = useState<number | null>(null);
-  const map = useMemo(() => placeMarkers(items, { zoom, selectedId: openId, movedTitle: (p) => t('map.requestedPoint', { name: p.name }) }), [items, zoom, openId, t]);
+  const map = useMemo(() => placeMarkers(items, { zoom, always: true, selectedId: openId, movedTitle: (p) => t('map.requestedPoint', { name: p.name }) }), [items, zoom, openId, t]);
   const fit = useMemo(() => boundsOf(items.filter((p) => p.status === 'active').map((p) => p.location)), [items]);
   const home = branchPoint(branches.data, branchId || undefined);
   const center = home ?? DEFAULT_VIEW.center;

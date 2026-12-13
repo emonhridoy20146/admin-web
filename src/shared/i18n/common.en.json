@@ -2,7 +2,12 @@
   "appName": "Howlader Electronics ",
   "appTagline": "Field operations",
   "asOf": "as of {{time}}",
-  "updated": {"at": "Updated {{time}}", "on": "refreshes by itself", "paused": "waiting while a record is open", "now": "Refresh now"},
+  "updated": {
+    "at": "Updated {{time}}",
+    "on": "refreshes by itself",
+    "paused": "waiting while a record is open",
+    "now": "Refresh now"
+  },
   "allBranches": "All branches",
   "nav": {
     "top": "Overview",
@@ -338,7 +343,9 @@
     "branch": "Branch: {{name}}",
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen",
-    "exitFullscreenHint": "Exit full screen (Esc)"
+    "exitFullscreenHint": "Exit full screen (Esc)",
+    "tilesFallback": "Backup map in use: the chosen map could not load.",
+    "tilesDown": "Map images could not load. Pins and lists still work."
   },
   "range": {
     "label": "Date range",

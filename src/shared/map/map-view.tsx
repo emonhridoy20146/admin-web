@@ -9,7 +9,8 @@ import { formatNumber } from '@/shared/lib/format';
 import type { Bounds, LatLng, MapViewpoint } from './geo';
 import { drawMarker } from './draw';
 import type { PinLook, TileLook } from './pin-icon';
-import { useTileProvider } from './use-tiles';
+import { useTiles } from './tile-layer';
+import { MapNotice } from './map-notice';
 
 export interface MapMarker extends LatLng {
   id: string;
@@ -22,6 +23,8 @@ export interface MapMarker extends LatLng {
   hollow?: boolean;
   /** drawn as a map pin (round head, point on the spot) instead of a dot; `token` is then unused */
   pin?: PinLook;
+  /** GPS accuracy in metres: drawn as a faint circle around the point (pin approvals, live staff, visits) */
+  accuracyM?: number | null;
   /** higher draws on top (worst state over calm ones) */
   z?: number;
   /** text always shown next to the marker (map places, FR-PLC-001) instead of only on hover */
@@ -110,12 +113,25 @@ export function MapView({ center, zoom = 13, initialBounds, markers, clusters, l
   const map = useRef<Leaflet.Map | null>(null);
   const L = useRef<typeof Leaflet | null>(null);
   const layer = useRef<Leaflet.LayerGroup | null>(null);
-  const tiles = useRef<Leaflet.TileLayer | null>(null);
   const cb = useRef({ onView, onMarkerClick, onClusterClick });
   cb.current = { onView, onMarkerClick, onClusterClick };
-  const provider = useTileProvider().data;
   const ready = useRef(false);
   const [created, setCreated] = useState(false);
+  const notice = useTiles(L.current, map.current, created);
+  // the last view the page asked for (`initialBounds`, `fit`): applied again once the box has its real size, until the
+  // person moves the map themselves. A map made in a box still being laid out (a drawer opening, a phone card) fitted
+  // a tiny box and kept its pins bunched in a corner.
+  const lastFit = useRef<(() => void) | null>(null);
+  const userMoved = useRef(false);
+  const ours = useRef(false);
+  const apply = (f: () => void) => {
+    ours.current = true;
+    try {
+      f();
+    } finally {
+      ours.current = false;
+    }
+  };
   const redraw = useRef<() => void>(() => undefined);
 
   const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || 'currentColor';
@@ -148,10 +164,14 @@ export function MapView({ center, zoom = 13, initialBounds, markers, clusters, l
       // fadeAnimation off: markers are redrawn on every view change, and with it on Leaflet keeps each removed label
       // in the page for 200 ms (opacity 0), so every place name showed twice while the map moved.
       const opts = { zoomControl: true, attributionControl: true, fadeAnimation: false };
-      const m = initialBounds
-        ? lf.map(el.current, opts).fitBounds([[initialBounds.minLat, initialBounds.minLng], [initialBounds.maxLat, initialBounds.maxLng]], { animate: false })
-        : lf.map(el.current, { ...opts, center: [center.lat, center.lng], zoom });
+      const m = initialBounds ? lf.map(el.current, opts) : lf.map(el.current, { ...opts, center: [center.lat, center.lng], zoom });
+      if (initialBounds) {
+        lastFit.current = () => m.fitBounds([[initialBounds.minLat, initialBounds.minLng], [initialBounds.maxLat, initialBounds.maxLng]], { animate: false });
+        apply(lastFit.current);
+      }
       m.attributionControl.setPrefix(false);
+      m.on('dragstart', () => (userMoved.current = true));
+      m.on('zoomstart', () => !ours.current && (userMoved.current = true));
       map.current = m;
       layer.current = lf.layerGroup().addTo(m);
       me.current = lf.layerGroup().addTo(m);
@@ -177,17 +197,6 @@ export function MapView({ center, zoom = 13, initialBounds, markers, clusters, l
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Tiles are (re)made only when the map appears or the provider changes. This used to run after every render, so
-  // each pan or zoom (a new view, a re-render) dropped and reloaded all tiles and the map felt stuck while moving.
-  const tileKey = provider?.urlTemplate ? [provider.urlTemplate, provider.apiKeyRef ?? '', provider.attribution ?? '', provider.maxZoom ?? 19, (provider.subdomains ?? []).join('')].join('|') : '';
-  useEffect(() => {
-    const lf = L.current;
-    if (!created || !lf || !map.current || !provider?.urlTemplate) return;
-    tiles.current?.remove();
-    tiles.current = lf.tileLayer(provider.urlTemplate.replace('{key}', provider.apiKeyRef ?? ''), { attribution: provider.attribution ?? '', maxZoom: provider.maxZoom ?? 19, subdomains: provider.subdomains?.length ? provider.subdomains : 'abc' }).addTo(map.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [created, tileKey]);
-
   useEffect(() => {
     if (ready.current) redraw.current();
   }, [markers, clusters, lines, paths]);
@@ -200,7 +209,12 @@ export function MapView({ center, zoom = 13, initialBounds, markers, clusters, l
     let frame = 0;
     const ro = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => map.current?.invalidateSize({ pan: false, debounceMoveend: true }));
+      frame = requestAnimationFrame(() => {
+        const m = map.current;
+        if (!m) return;
+        m.invalidateSize({ pan: false, debounceMoveend: true });
+        if (!userMoved.current && lastFit.current) apply(lastFit.current);
+      });
     });
     ro.observe(box);
     return () => {
@@ -212,10 +226,16 @@ export function MapView({ center, zoom = 13, initialBounds, markers, clusters, l
   const fitKey = !fit ? '' : 'center' in fit ? `${fit.center.lat},${fit.center.lng}@${fit.zoom}` : `${fit.minLat},${fit.minLng},${fit.maxLat},${fit.maxLng}`;
   useEffect(() => {
     if (!fit) return;
-    const go = () =>
+    const view = () =>
       'center' in fit
         ? map.current?.setView([fit.center.lat, fit.center.lng], fit.zoom, { animate: false })
         : map.current?.fitBounds([[fit.minLat, fit.minLng], [fit.maxLat, fit.maxLng]], { maxZoom: 17, animate: false });
+    // a new view asked for by the page wins over where the person had moved the map
+    const go = () => {
+      lastFit.current = view;
+      userMoved.current = false;
+      apply(view);
+    };
     if (map.current) go();
     else {
       const t = setInterval(() => map.current && (clearInterval(t), go()), 60);
@@ -239,6 +259,7 @@ export function MapView({ center, zoom = 13, initialBounds, markers, clusters, l
         lf.circleMarker([lat, lng], { radius: 8, color: token('--surface'), weight: 3, fillColor: color, fillOpacity: 1 })
           .bindTooltip(t('map.you', { m: formatNumber(Math.round(accuracy)) }), { direction: 'top', offset: [0, -8] })
           .addTo(me.current);
+        userMoved.current = true;
         m.setView([lat, lng], Math.max(m.getZoom(), 15), { animate: false });
         setLoc('idle');
       },
@@ -252,8 +273,9 @@ export function MapView({ center, zoom = 13, initialBounds, markers, clusters, l
   // Leaflet's classes: the tile CSS stopped applying and the map turned white with only the pins left (owner report
   // 2026-11-24). Leaflet gets the inner element, whose class React never changes.
   const mapEl = (
-    <div role="application" aria-label={label} className={cn('fos-map isolate z-0 h-full min-h-64 w-full overflow-hidden rounded-md border border-line bg-surface-subtle', className)}>
+    <div role="application" aria-label={label} className={cn('fos-map relative isolate z-0 h-full min-h-64 w-full overflow-hidden rounded-md border border-line bg-surface-subtle', className)}>
       <div ref={el} className="h-full w-full" />
+      <MapNotice notice={notice} />
     </div>
   );
   if (!locate) return mapEl;

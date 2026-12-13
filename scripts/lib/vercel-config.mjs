@@ -11,7 +11,8 @@ export const DEFAULT_TILE_ORIGIN = 'https://tile.openstreetmap.org https://*.til
 /**
  * CSP origins for a Vercel build. API_ORIGIN defaults to the origin of NEXT_PUBLIC_API_BASE_URL (the URL the app
  * calls), so login can never be blocked by a forgotten env; TILE_ORIGIN defaults to OpenStreetMap so the maps load.
- * Set either env in the Vercel project to override (TILE_ORIGIN when the tile provider in Settings changes).
+ * Set either env in the Vercel project to override API_ORIGIN. TILE_ORIGIN adds the chosen map service's hosts
+ * (Settings → Maps, field-api 1.95.0) to OpenStreetMap, which always stays allowed: it is the panel's fallback map.
  */
 export function cspEnv(env) {
   const out = { ...env };
@@ -23,7 +24,8 @@ export function cspEnv(env) {
       // relative base URL (same origin): 'self' already covers it
     }
   }
-  if (!out.TILE_ORIGIN) out.TILE_ORIGIN = DEFAULT_TILE_ORIGIN;
+  // OpenStreetMap always (the fallback map, field-api 1.95.0 MapConfig.fallback) plus the provider's hosts, if any
+  out.TILE_ORIGIN = [DEFAULT_TILE_ORIGIN, ...String(env.TILE_ORIGIN ?? '').split(/\s+/).filter((h) => h && !DEFAULT_TILE_ORIGIN.split(' ').includes(h))].join(' ');
   return out;
 }
 

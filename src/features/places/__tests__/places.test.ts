@@ -105,4 +105,10 @@ describe('places model (FR-PLC-001..006)', () => {
     expect(toEdit(p, moved, false)).toEqual({});
     expect(toEdit(p, moved, true)).toEqual({ location: { lat: 22.7022, lng: 90.3711 } });
   });
+
+  it('the places page shows its places at any zoom (always), other maps keep the street-map rule', () => {
+    const p = { id: 'p1', name: 'Bazar', icon: 'shop', status: 'active', location: { lat: 22.7, lng: 90.3 } } as unknown as Parameters<typeof placeMarkers>[0][number];
+    expect(placeMarkers([p], { zoom: 10 }).markers).toHaveLength(0);
+    expect(placeMarkers([p], { zoom: 10, always: true }).markers).toHaveLength(1);
+  });
 });
