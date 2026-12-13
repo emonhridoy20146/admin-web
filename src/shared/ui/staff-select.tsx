@@ -1,7 +1,7 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
+import { fetchAllUsers } from '@/shared/api/all-users';
 import { useTranslation } from 'react-i18next';
-import { api, unwrap } from '../api/client';
 import { useBranchId, useUi } from '../lib/ui-store';
 import { pickText } from '../lib/format';
 import { cn } from '../lib/cn';
@@ -12,7 +12,7 @@ export function useFieldStaffOptions() {
   const branchId = useBranchId();
   return useQuery({
     queryKey: ['shared', 'field-staff', branchId],
-    queryFn: async () => (await unwrap(api.GET('/users', { params: { query: { branchId, role: 'field_staff', active: true, limit: 100 } } }))).items ?? [],
+    queryFn: () => fetchAllUsers({ branchId, role: 'field_staff', active: true }),
     staleTime: 5 * 60_000,
   });
 }
