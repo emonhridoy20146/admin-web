@@ -17,6 +17,7 @@ import { Avatar, Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/pr
 import { Input, Select } from '@/shared/ui/form';
 import { Button } from '@/shared/ui/button';
 import { ReasonDialog } from '@/shared/ui/reason-dialog';
+import { refusalOf } from '../model/refusal';
 import { useBranchOverrides, useCatalog, useEffective, useRoleHolders, useSetBranchOverrides, useSetUserOverrides, useUserPick, useUserSearch, type PermissionDef, type Role } from '../api/rbac';
 import { currentOverrides, groupByModule, neverFor, overridesForRole, ROLES, stageModule, toChanges, type Effect, type ModuleGroup } from '../model/matrix';
 import { Allowed, OverrideTable, StagedBar } from '../components/override-table';
@@ -164,6 +165,7 @@ function BranchOverrides({ groups, catalog }: { groups: ModuleGroup[]; catalog: 
         description={t('scopeBranch', { role: tc(`role.${role}`), branch: pickText(branch?.name, locale) })}
         minLength={5}
         confirmLabel={t('saveConfirm')}
+        errorText={(e) => { const r = refusalOf(e); return r ? t(r.key, { ...r.values, role: r.values?.role ? tc(`role.${r.values.role}`, { defaultValue: r.values.role }) : '' }) : null; }}
         onSubmit={async ({ reason }) => {
           await save.mutateAsync({ branchId, role: role as Role, changes, reason });
           setStaged({});
@@ -248,6 +250,7 @@ function UserOverrides({ groups, catalog }: { groups: ModuleGroup[]; catalog: Pe
         title={t('saveTitleUser', { n: formatNumber(changes.length), name })}
         minLength={5}
         confirmLabel={t('saveConfirm')}
+        errorText={(e) => { const r = refusalOf(e); return r ? t(r.key, { ...r.values, role: r.values?.role ? tc(`role.${r.values.role}`, { defaultValue: r.values.role }) : '' }) : null; }}
         onSubmit={async ({ reason }) => {
           await save.mutateAsync({ userId: userId!, changes, reason });
           setStaged({});
