@@ -9,6 +9,11 @@ import { pinIconHtml, pinSize, tileIconHtml, tileSize } from './pin-icon';
 export function drawMarker(lf: typeof Leaflet, group: Leaflet.LayerGroup, m: MapMarker, token: (name: string) => string, onClick?: (id: string) => void) {
   const interactive = !m.passive && !!onClick;
   const click = () => onClick?.(m.id);
+  // GPS accuracy: a faint circle under the point, capped so one bad fix cannot cover the whole map
+  if (m.accuracyM && m.accuracyM > 0) {
+    const c = token(m.pin || m.tile ? '--fg-secondary' : m.token);
+    lf.circle([m.lat, m.lng], { radius: Math.min(m.accuracyM, 3000), color: c, weight: 1, opacity: 0.5, fillColor: c, fillOpacity: 0.08, interactive: false }).addTo(group);
+  }
   if (m.tile) {
     const s = tileSize(m.strong);
     const icon = lf.divIcon({ className: '', iconSize: [s, s], iconAnchor: [s / 2, s / 2], html: tileIconHtml(m.tile, m.strong) });

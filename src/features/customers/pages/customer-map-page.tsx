@@ -9,7 +9,7 @@ import { cn } from '@/shared/lib/cn';
 import { useUi } from '@/shared/lib/ui-store';
 import { formatNumber } from '@/shared/lib/format';
 import { listOf, oneOf, useUrlState } from '@/shared/lib/url-state';
-import { bboxParam, boxAround, branchPoint, centerOf, DEFAULT_VIEW, parseViewpoint, viewpointParam, type Bounds, type MapViewpoint } from '@/shared/map/geo';
+import { bboxParam, boundsOf, boxAround, branchPoint, branchPoints, centerOf, DEFAULT_VIEW, parseViewpoint, viewpointParam, type Bounds, type MapViewpoint } from '@/shared/map/geo';
 import { MapView, type MapCluster, type MapMarker, type MapViewState } from '@/shared/map/map-view';
 import { FULLSCREEN_FALLBACK, FullscreenButton, useFullscreen } from '@/shared/map/fullscreen';
 import { branchMarkers, isBranchMarker } from '@/shared/map/branch-markers';
@@ -23,7 +23,7 @@ import { opensCustomer, promiseMark, returnedMark, STATUS } from '@/shared/ui/st
 import { TagChip } from '@/shared/ui/tag-chip';
 import { pinTagLook } from '@/shared/ui/tag-look';
 import { MoneyText } from '@/shared/ui/money';
-import { useCustomerMap } from '../api/customers';
+import { useCustomerCount, useCustomerMap } from '../api/customers';
 import { MAP_FILTERS, PIN_ZOOM, promiseCorner } from '../model/map';
 import { isPayState, PAY_STATES, PS_CLASS, payLook, payRank, payStateOf, psToken, type PayState } from '../model/pay-state';
 import { CustomerDrawer } from '../components/customer-drawer';
@@ -81,16 +81,21 @@ export function CustomerMapPage() {
     if (start || !hydrated || branches.isPending) return;
     const home = branchPoint(branches.data, branchId);
     lastBranch.current = branchId;
-    setStart(parseViewpoint(url.get('at')) ?? (home ? { center: home, zoom: PIN_ZOOM } : DEFAULT_VIEW));
+    const kept = parseViewpoint(url.get('at'));
+    setStart(kept ?? (home ? { center: home, zoom: PIN_ZOOM } : DEFAULT_VIEW));
+    // all branches: open on every branch's point, not on one town (the audit found an empty map with every count at 0)
+    const all = !kept && !home ? boundsOf(branchPoints(branches.data), 0.03) : null;
+    if (all) setFit(all);
   }, [start, hydrated, branches.isPending, branches.data, branchId, url]);
   // The user moves the map wherever they like; it only moves by itself when they pick another branch.
   useEffect(() => {
     if (!start || lastBranch.current === branchId) return;
     lastBranch.current = branchId;
     const home = branchPoint(branches.data, branchId);
-    setFit(home ? boxAround(home, 3) : DEFAULT_VIEW);
+    setFit(home ? boxAround(home, 3) : (boundsOf(branchPoints(branches.data), 0.03) ?? DEFAULT_VIEW));
   }, [start, branchId, branches.data]);
 
+  const noPin = useCustomerCount(['no_location']);
   const pins = useMemo(() => q.data?.pins ?? [], [q.data?.pins]);
   const markers: MapMarker[] = useMemo(
     () =>
@@ -235,6 +240,13 @@ export function CustomerMapPage() {
               {q.isLoading || !view ? '' : clusters.length ? t('map.nCustomers', { n: formatNumber(total) }) : t('map.nCustomers', { n: formatNumber(pins.length) })}
             </span>
           </header>
+          {/* customers without a pin are not on any map: say how many and where to find them */}
+          {!!noPin.data && (
+            <Link href="/customers/?filter=no_location" className="flex items-center justify-between gap-2 border-b border-line bg-surface-subtle px-4 py-2 text-sm text-fg-secondary hover:text-primary" data-testid="map-no-pin">
+              <span>{t('map.noPin', { n: formatNumber(noPin.data) })}</span>
+              <span className="shrink-0 font-medium text-primary">{t('map.toList')}</span>
+            </Link>
+          )}
           <div className="min-h-0 flex-1 overflow-y-auto">
             {q.isLoading || !view ? (
               <div className="space-y-2 p-4">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-11" />)}</div>

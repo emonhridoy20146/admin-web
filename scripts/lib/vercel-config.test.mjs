@@ -37,7 +37,8 @@ describe('cspEnv', () => {
   it('keeps explicit origins', () => {
     const env = cspEnv({ NEXT_PUBLIC_API_BASE_URL: 'https://a.example.com/api/v1', API_ORIGIN: 'https://b.example.com', TILE_ORIGIN: 'https://tiles.example.com' });
     expect(env.API_ORIGIN).toBe('https://b.example.com');
-    expect(env.TILE_ORIGIN).toBe('https://tiles.example.com');
+    // the provider's host is added; OpenStreetMap stays (the fallback map)
+    expect(env.TILE_ORIGIN).toBe(`${DEFAULT_TILE_ORIGIN} https://tiles.example.com`);
   });
   it('leaves the API to self for a relative base URL', () => {
     expect(cspEnv({ NEXT_PUBLIC_API_BASE_URL: '/api/v1' }).API_ORIGIN).toBeUndefined();

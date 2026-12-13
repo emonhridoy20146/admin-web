@@ -141,9 +141,10 @@
     "nCustomers": "{{n}} customers",
     "zoomHint": "Individual customers cannot be shown from this far. Select a cluster to zoom in.",
     "cluster": "Cluster {{n}}",
-    "empty": "No customers in this part of the map.",
+    "empty": "No customers in this part of the map. Zoom out, or pick a branch at the top.",
     "more": "{{n}} more; zoom in to see them",
-    "open": "View on map"
+    "open": "View on map",
+    "noPin": "{{n}} customers have no pin and are not on the map"
   },
   "pins": {
     "title": "Pin approvals",
@@ -191,7 +192,9 @@
     "autoApplied": "Applied at once (had no pin)",
     "direct": "Set by a manager",
     "setBy": "Set by",
-    "how": "How"
+    "how": "How",
+    "noPoint": "No point was sent with this request, so there is nothing to show on the map.",
+    "accuracyUnknown": "Not reported"
   },
   "nobodyAssigned": "Nobody",
   "deletePin": {

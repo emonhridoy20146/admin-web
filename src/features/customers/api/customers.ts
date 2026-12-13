@@ -45,6 +45,17 @@ export function useCustomerPage(params: Omit<CustomerQuery, 'branchId' | 'cursor
   });
 }
 
+/** How many customers match a filter (the total only, one row asked): e.g. those with no pin, for the map's note. */
+export function useCustomerCount(filter: NonNullable<CustomerQuery['filter']>) {
+  const branchId = useBranchId();
+  const query: CustomerQuery = { filter, branchId, includeTotal: true, limit: 1, offset: 0 };
+  return useQuery({
+    queryKey: ['customers', 'count', query],
+    queryFn: async () => (await unwrap(api.GET('/customers', { params: { query } }))).total ?? null,
+    staleTime: 60_000,
+  });
+}
+
 export function useCustomer(id: string | null | undefined) {
   useInvalidateOn([EV.customerTagged, EV.collectionResolved, EV.assignmentChanged, EV.erpSynced], [['customers', 'detail'], ['customers', 'timeline']]);
   return useQuery({
