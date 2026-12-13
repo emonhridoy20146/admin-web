@@ -29,6 +29,8 @@ for (const [i, pages] of CHUNKS.entries()) test(`main pages have no serious axe 
     // a page opened on its drawer (?drawer=...) is behind a modal dialog, which hides the h1 from the accessibility tree
     await expect(page.getByRole('heading', { level: 1, includeHidden: path.includes('drawer=') })).toBeVisible();
     await page.waitForLoadState('networkidle');
+    // a drawer mounts once its data arrives and then fades in: wait for it, or the animation wait below can pass before it starts and axe reads half-transparent text
+    if (path.includes('drawer=')) await expect(page.getByRole('dialog')).toBeVisible();
     // let state transitions (e.g. a pager button turning enabled) finish so axe sees settled colours
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
