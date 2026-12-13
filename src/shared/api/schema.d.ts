@@ -46,6 +46,10 @@ export interface paths {
          * @description App sends refreshToken in body; admin-web relies on the fos_rt HttpOnly cookie.
          *     1.79.0 (FR-AUTH-011): 401 `ACCOUNT_DISABLED` when the user was deactivated, `DEVICE_REVOKED` when this phone was
          *     removed from the account (audited `auth.access_denied`); sign out, keep unsynced data. Otherwise a plain 401.
+         *     1.86.0: rotation is atomic. A refresh token rotated away less than 60 s ago (the answer was lost, or another
+         *     tab refreshed first) is answered 200 with the SAME successor token and a fresh access token, no second rotation.
+         *     Older than that it is reuse: 401 `REFRESH_REUSED`, family revoked. 409 `REFRESH_RACE`: another refresh won and
+         *     this token is not within its grace; retry once, do not sign out.
          */
         post: operations["refresh"];
         delete?: never;
@@ -163,6 +167,26 @@ export interface paths {
             cookie?: never;
         };
         get: operations["health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Are the scheduled jobs and the outbox moving (1.88.0)
+         * @description settings.manage (D1, 1.88.0, FR-SYS-001). Read-only. `scheduler.stale` is true when the scheduler has not ticked for `staleAfterMin` minutes (on Vercel: /api/cron is not being called). Each job: `running` (holds its lease now), `late` (its latest slot is 15+ minutes old and not started), `failed` (its latest slot failed or was cut; it is started again at most 3 times), `never` (never started on this database), else `ok`. `outbox` lists each type with work waiting or failed; `oldestDueAt` is the earliest retry time of what waits. Microfinance jobs are not listed (see /mf/system/health).
+         */
+        get: operations["systemJobs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1440,7 +1464,7 @@ export interface paths {
         };
         get: operations["listDeposits"];
         put?: never;
-        /** @description cash.deposit.record. 1.35.0 (FR-CASH-010, ADR-049): hands in everything the caller holds at once: all the cash in hand (amountPoisha must equal it) and every mobile banking, bank or card collection not handed in yet. The deposit is `submitted` and final: each collection it took gets `depositId`, is posted to the ERP (now, or when ERP posting is switched on) and can no longer be edited or withdrawn. No office step. Before 1.35.0 a collection was posted when it was recorded; now it waits for its deposit. */
+        /** @description cash.deposit.record. 1.35.0 (FR-CASH-010, ADR-049): hands in everything the caller holds at once: all the cash in hand (amountPoisha must equal it) and every mobile banking, bank or card collection not handed in yet. The deposit is `submitted` and final: each collection it took gets `depositId`, is posted to the ERP (now, or when ERP posting is switched on) and can no longer be edited or withdrawn. No office step. Before 1.35.0 a collection was posted when it was recorded; now it waits for its deposit. 409 INVALID_STATE reason STATUS_CHANGED: another deposit of the same person, or a void, changed what is in hand while this one was saved; nothing is saved, send it again with the same Idempotency-Key and it is checked against what is left. */
         post: operations["createDeposit"];
         delete?: never;
         options?: never;
@@ -3345,6 +3369,7 @@ export interface paths {
         /** @description Holders of notification.broadcast see what they sent or what went to their branches; everyone else sees broadcasts addressed to them. Newest first. */
         get: operations["listBroadcasts"];
         put?: never;
+        /** @description notification.broadcast (FR-NOT-005). Every recipient gets a stored notification at once (sync). 1.87.0 (C4): the push to their phones goes through the outbox when there are more than 25 recipients, so it can arrive a few minutes later; a push that could not be delivered is tried again for up to 2 hours (not in quiet hours). With `clientId`, sending the same broadcast again answers the one already made. */
         post: operations["createBroadcast"];
         delete?: never;
         options?: never;
@@ -3393,7 +3418,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description 1.45.0: `from` / `to` (inclusive Asia/Dhaka business dates) narrow the items to those raised on those days; `counts` follow the same dates. Without them, unchanged. */
+        /** @description 1.45.0: `from` / `to` (inclusive Asia/Dhaka business dates) narrow the items to those raised on those days; `counts` follow the same dates. Without them, unchanged. 1.89.0 (D2, FR-SYS-002): new type `system.scheduler_stale` (severity high, no branch, shown to holders of settings.manage): reading the inbox found no scheduler activity for 20 minutes (on Vercel: /api/cron is not being called); `link` is `/system/jobs`. It resolves by itself at the first read after jobs run again. */
         get: operations["listInbox"];
         put?: never;
         post?: never;
@@ -3582,6 +3607,46 @@ export interface paths {
         };
         /** @description FOS collections of one business date against the field payments the ERP reported (cached copy; see erpFetchedAt). (Response schema declared in 1.6.0.) */
         get: operations["reconciliation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/money-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where the money of one business date is now, per branch and collector (1.90.0)
+         * @description report.view (D3, 1.90.0, FR-REP-013). One row per branch in scope with collections or ERP field payments that day (a branchId outside the caller's scope is 404), and a row per collector inside. `collected` counts only what counts as money (the #136 rule); `notCounted` is withdrawn, voided, refunded or ERP-reversed. Each counted collection is in exactly one of `handedIn` (a deposit took it) / `notHandedIn` (a part payment may already cover some of it, see /cash), and in one ERP state: `posted`, `waiting` (not sent yet or being sent) or `problem` (conflict or failed). `erpReported` is what the ERP reported as field payments for the day (cached copy; `erpFetchedAt` is its oldest fetch), and `balanced` / `mismatchCount` are the same comparison as /reports/reconciliation, which lists the mismatches. The field figures and the ERP figures are separate; never add them. Read-only; nothing is stored.
+         */
+        get: operations["moneyDay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/stuck-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything that waits for a person, oldest first (1.91.0)
+         * @description report.view (D4, 1.91.0, FR-REP-014). Read-only, in the caller's scope (a branchId outside it is 404). Kinds: `collection_posting_stuck` (being sent to the ERP for 15+ min), `collection_failed`, `collection_conflict`, `cash_not_deposited` (per collector: counted cash older than the setting `reports.cashNotDepositedDays`, default 2), `deposit_has_not_counted` (a deposit holding a collection that was voided or removed in the ERP afterwards; OD-41), `outbox_failed` (per type, not microfinance; no branch, so only for users who see every branch and only without branchId), `device_sync_stale` (unsent changes and no sync for 24+ h), `selfie_upload_stuck`, `handover_not_applied` (accepted, date reached, not applied). `since` is when it got stuck; `counts` cover every item of the filter, not only this page. Summaries never carry phone numbers or photo links.
+         */
+        get: operations["stuckItems"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8788,6 +8853,11 @@ export interface components {
                 openPromises?: number;
                 openConflicts?: number;
             };
+            /** @description Added in 1.85.0. Present when the handover took effect and the giver no longer held some of it by then (a manager had given it to someone else meanwhile): those areas and customers were left with whoever holds them now. */
+            skipped?: {
+                areaIds?: string[];
+                customerIds?: string[];
+            };
         };
         /**
          * @description runaway (1.41.0, FR-VIS-006) = the customer has absconded and cannot be found (bn পলাতক). Clients must show an unknown value as its raw code, never fail.
@@ -11299,6 +11369,82 @@ export interface components {
                 tagged?: number;
             }[];
         };
+        /** @enum {string} */
+        StuckKind: "collection_posting_stuck" | "collection_failed" | "collection_conflict" | "cash_not_deposited" | "deposit_has_not_counted" | "outbox_failed" | "device_sync_stale" | "selfie_upload_stuck" | "handover_not_applied";
+        /** @description Added in 1.91.0 (D4). GET /reports/stuck-items. */
+        StuckItemsPage: {
+            items: {
+                kind: components["schemas"]["StuckKind"];
+                /** @enum {string} */
+                entity: "collection" | "user" | "deposit" | "outbox" | "device" | "attendance_event" | "handover";
+                /** @description For outbox_failed the outbox type */
+                entityId: string;
+                branchId: string | null;
+                /** @description The staff member it is about (collector, phone owner, handover receiver) */
+                userId: string | null;
+                /** Format: date-time */
+                since: string;
+                ageMin: number;
+                amountPoisha: number | null;
+                /** @description Collections, failed tasks or unsent changes behind the item */
+                count: number | null;
+                summary: components["schemas"]["I18nText"];
+                /** @description Admin route or API path that shows it */
+                link: string;
+            }[];
+            counts: {
+                [key: string]: number;
+            };
+            nextCursor: string | null;
+        };
+        MoneyAmount: {
+            poisha: number;
+            count: number;
+        };
+        /** @description Added in 1.90.0 (D3). Field-system figures only. */
+        MoneyBuckets: {
+            collected: {
+                cashPoisha: number;
+                nonCashPoisha: number;
+                count: number;
+            };
+            notCounted: components["schemas"]["MoneyAmount"];
+            handedIn: components["schemas"]["MoneyAmount"];
+            notHandedIn: components["schemas"]["MoneyAmount"];
+            erp: {
+                posted: components["schemas"]["MoneyAmount"];
+                waiting: components["schemas"]["MoneyAmount"];
+                problem: components["schemas"]["MoneyAmount"];
+            };
+        };
+        /** @description Added in 1.90.0 (D3). GET /reports/money-day. */
+        MoneyDayReport: {
+            /** Format: date */
+            date: string;
+            /** Format: date-time */
+            generatedAt: string;
+            totals: components["schemas"]["MoneyBuckets"];
+            branches: (components["schemas"]["MoneyBuckets"] & {
+                branch: {
+                    id: string;
+                    code: string;
+                    name: components["schemas"]["I18nText"];
+                };
+                /** @description What the ERP reported as field payments that day (not reversed); a cached copy, never added to the field figures */
+                erpReported: {
+                    poisha: number;
+                    count: number;
+                    /** Format: date-time */
+                    erpFetchedAt: string | null;
+                };
+                balanced: boolean;
+                mismatchCount: number;
+                collectors: (components["schemas"]["MoneyBuckets"] & {
+                    collectorId: string;
+                    name: string;
+                })[];
+            })[];
+        };
         ReconciliationReport: {
             date?: string;
             balanced?: boolean;
@@ -12043,6 +12189,47 @@ export interface components {
             appVersion?: string;
             /** Format: date-time */
             lastSeenAt?: string;
+        };
+        /** @description Added in 1.88.0 (D1). GET /system/jobs. */
+        SystemJobs: {
+            /** Format: date-time */
+            serverTime: string;
+            scheduler: {
+                /**
+                 * Format: date-time
+                 * @description Last time the scheduler looked for due jobs (a cron call). Null before the first tick after 1.88.0.
+                 */
+                lastTickAt: string | null;
+                stale: boolean;
+                staleAfterMin: number;
+            };
+            jobs: {
+                name: string;
+                module: string;
+                /** @description cron, Asia/Dhaka */
+                schedule: string;
+                /** @enum {string} */
+                state: "ok" | "running" | "late" | "failed" | "never";
+                /**
+                 * Format: date-time
+                 * @description The schedule slot it last claimed
+                 */
+                lastSlotAt: string | null;
+                /** Format: date-time */
+                lastStartedAt: string | null;
+                /** Format: date-time */
+                lastFinishedAt: string | null;
+                lastError: string | null;
+                runs: number;
+            }[];
+            outbox: {
+                type: string;
+                pending: number;
+                failed: number;
+                /** Format: date-time */
+                oldestDueAt: string | null;
+                paused: boolean;
+            }[];
         };
         MfSystemHealth: {
             db: string;
@@ -12943,6 +13130,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     logout: {
@@ -13133,6 +13321,28 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    systemJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemJobs"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
     erpStatus: {
@@ -15450,6 +15660,7 @@ export interface operations {
                     "application/json": components["schemas"]["Deposit"];
                 };
             };
+            409: components["responses"]["Problem"];
         };
     };
     verifyDeposit: {
@@ -18888,6 +19099,8 @@ export interface operations {
                     title: components["schemas"]["I18nText"];
                     body: components["schemas"]["I18nText"];
                     requireAck?: boolean;
+                    /** @description 1.87.0: optional id the sender picks for this broadcast (a UUID). Sent again by the same sender, the answer is the broadcast already made and nobody is notified twice; the body of the repeat is ignored. */
+                    clientId?: string;
                 };
             };
         };
@@ -19298,6 +19511,72 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    moneyDay: {
+        parameters: {
+            query: {
+                branchId?: components["parameters"]["BranchId"];
+                date: string;
+            };
+            header?: {
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyDayReport"];
+                };
+            };
+            /** @description Not modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    stuckItems: {
+        parameters: {
+            query?: {
+                branchId?: components["parameters"]["BranchId"];
+                kind?: components["schemas"]["StuckKind"];
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StuckItemsPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     myPerformance: {

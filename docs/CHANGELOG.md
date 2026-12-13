@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Stuck items (field-api contract 1.91.0, master FR-REP-014)
+- API types regenerated from field-api **1.91.0** (was 1.84.0).
+- New page `/stuck` (Inbox section, `report.view`): everything that waits for a person, oldest first — payments the ERP refused or that could not be sent, cash not handed in, deposits holding money that no longer counts, handovers not applied, phones that stopped syncing, attendance photos that did not arrive, failed sending to the ERP (all-branch users). A chip per kind with its count (counts cover everything, not only the page), the kind in the link, how long it has waited, the amount, and a link to the page where it is fixed (only panel pages are linked). Reloads every two minutes; cursor pages of 50 / 100 / 200.
+- Mock API: `GET /reports/stuck-items` (conflicts, failed sends, cash not handed in). Tests: `stuck.test.ts`, e2e `stuck-items.spec.ts` (390 / 1440 px, axe).
 ### Added — Attendance, Collections, Visits and Customers refresh by themselves (FR-W-088, ADR-W43)
 - Owner question: why does the panel not refresh by itself? These four pages only reloaded when the window got focus. Now Attendance (today or the current month), Collections and Visits reload every minute and Customers every two minutes (100-row page; the 500 and 1000 row pages reload on the button only).
 - The timer stops while the tab is hidden and waits while a drawer, a dialog or a form is open (on Customers also while rows are ticked or the search is being typed), so an open record is never moved or closed. A past attendance day has no timer.

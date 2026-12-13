@@ -2368,6 +2368,43 @@ export const handlers = [
     }
     return HttpResponse.json({ from, to, granularity, collection: [...rows.values()], overdue });
   })),
+  // 1.91.0 (FR-REP-014): everything that waits for a person, oldest first, with counts per kind (mock: four kinds)
+  http.get(`${BASE}/reports/stuck-items`, authed(({ ctx, url }) => {
+    const deny = need(ctx, 'report.view');
+    if (deny) return deny;
+    const sc = scope(ctx, url);
+    const now = Date.now();
+    type Item = S['StuckItemsPage']['items'][number];
+    const ageMin = (iso: string) => Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
+    const nm = (c: S['Collection']) => c.customer?.name ?? { bn: '', en: '' };
+    const items: Item[] = [];
+    for (const c of db.collections) {
+      const bid = db.collectionBranch(c) ?? null;
+      if (!bid || !sc.includes(bid)) continue;
+      if (c.status === 'conflict' || c.status === 'posting_failed') {
+        const kind = c.status === 'conflict' ? 'collection_conflict' : 'collection_failed';
+        items.push({ kind, entity: 'collection', entityId: c.id!, branchId: bid, userId: c.collector?.id ?? null, since: c.receivedAt ?? c.recordedAt!, ageMin: ageMin(c.receivedAt ?? c.recordedAt!), amountPoisha: c.amountPoisha ?? null, count: 1,
+          summary: { bn: `${nm(c).bn} — রসিদ ${c.receiptNo} ERP-তে ওঠেনি`, en: `${nm(c).en} — receipt ${c.receiptNo} is not in the ERP` }, link: kind === 'collection_conflict' ? `/collections/conflicts/?id=${c.id}` : `/collections/?drawer=collection:${c.id}` });
+      }
+    }
+    // counted cash older than 2 days that no deposit took, per collector
+    const cut = now - 2 * 86_400_000;
+    const late = db.collections.filter((c) => c.method === 'cash' && !c.depositId && countOf(c).counted && Date.parse(c.recordedAt!) < cut && sc.includes(db.collectionBranch(c) ?? ''));
+    for (const uid of new Set(late.map((c) => c.collector!.id!))) {
+      const mine = late.filter((c) => c.collector?.id === uid).sort((x, y) => (x.recordedAt! < y.recordedAt! ? -1 : 1));
+      const who = mine[0]!.collector!.name ?? '';
+      items.push({ kind: 'cash_not_deposited', entity: 'user', entityId: uid, branchId: db.collectionBranch(mine[0]!) ?? null, userId: uid, since: mine[0]!.recordedAt!, ageMin: ageMin(mine[0]!.recordedAt!), amountPoisha: mine.reduce((n, c) => n + c.amountPoisha!, 0), count: mine.length,
+        summary: { bn: `${who}-এর হাতে নগদ জমা হয়নি`, en: `${who} has not handed in cash` }, link: `/cash/?hand=${uid}` });
+    }
+    const kind = url.searchParams.get('kind');
+    const counts: Record<string, number> = {};
+    for (const i of items) counts[i.kind] = (counts[i.kind] ?? 0) + 1;
+    const all = items.filter((i) => !kind || i.kind === kind).sort((x, y) => (x.since < y.since ? -1 : 1));
+    const lim = Number(url.searchParams.get('limit') ?? 50);
+    const start = Number(url.searchParams.get('cursor') ?? 0);
+    const pageItems = all.slice(start, start + lim);
+    return HttpResponse.json({ items: pageItems, counts, nextCursor: start + lim < all.length ? String(start + lim) : null } satisfies S['StuckItemsPage']);
+  })),
   http.get(`${BASE}/reports/reconciliation`, authed(({ ctx, url }) => {
     const deny = need(ctx, 'report.view');
     if (deny) return deny;

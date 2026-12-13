@@ -271,5 +271,36 @@
       },
       "how": "Only field collections the ERP has accepted are counted; money still pending in the ERP is not. These are field-system amounts, not ERP balances. Staff see this board in the app when the leaderboard is switched on for their branch (Settings → Reports)."
     }
+  },
+  "stuck": {
+    "title": "Stuck items",
+    "subtitle": "Everything that waits for a person, oldest first. Each row opens the page where it is fixed.",
+    "filter": "Filter by kind",
+    "all": "All",
+    "empty": "Nothing is stuck right now",
+    "emptyKind": "Nothing of this kind is stuck",
+    "emptyBody": "This list reloads by itself every two minutes.",
+    "how": "Counts cover everything that is stuck, not only this page. The list reloads every two minutes.",
+    "ageDays": "{{d}} d {{h}} h",
+    "ageHours": "{{h}} h",
+    "ageMin": "{{m}} min",
+    "col": {
+      "what": "What",
+      "age": "Waiting",
+      "amount": "Amount",
+      "count": "Items",
+      "since": "Since"
+    },
+    "kind": {
+      "collection_conflict": "ERP refused the payment",
+      "collection_failed": "Could not be sent to the ERP",
+      "collection_posting_stuck": "Being sent to the ERP for too long",
+      "cash_not_deposited": "Cash not handed in",
+      "deposit_has_not_counted": "Deposit holds money that no longer counts",
+      "handover_not_applied": "Handover not applied",
+      "device_sync_stale": "Phone stopped syncing",
+      "selfie_upload_stuck": "Attendance photo not arrived",
+      "outbox_failed": "Sending to the ERP failed (system)"
+    }
   }
 }

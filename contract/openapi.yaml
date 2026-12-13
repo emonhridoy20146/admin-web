@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Howlader Field Operations API
-  version: 1.84.0
+  version: 1.91.0
   description: |
     Contract owned by field-api. Consumers (admin-web, staff-app) generate types from this file.
     Conventions (auth, pagination, idempotency, errors) are described in docs/05-api-contract.md.
@@ -284,6 +284,10 @@ paths:
         App sends refreshToken in body; admin-web relies on the fos_rt HttpOnly cookie.
         1.79.0 (FR-AUTH-011): 401 `ACCOUNT_DISABLED` when the user was deactivated, `DEVICE_REVOKED` when this phone was
         removed from the account (audited `auth.access_denied`); sign out, keep unsynced data. Otherwise a plain 401.
+        1.86.0: rotation is atomic. A refresh token rotated away less than 60 s ago (the answer was lost, or another
+        tab refreshed first) is answered 200 with the SAME successor token and a fresh access token, no second rotation.
+        Older than that it is reuse: 401 `REFRESH_REUSED`, family revoked. 409 `REFRESH_RACE`: another refresh won and
+        this token is not within its grace; retry once, do not sign out.
       requestBody:
         content:
           application/json:
@@ -293,6 +297,7 @@ paths:
                 refreshToken: { type: string }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/LoginResponse' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
   /auth/logout:
     post:
@@ -381,6 +386,16 @@ paths:
       operationId: health
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: object, properties: { status: { type: string, enum: [ok, degraded] }, version: { type: string }, contract: { type: string, description: 'API contract version this build implements; use it to check a deploy (added in 1.20.1)' }, mongo: { type: string }, erp: { type: string }, storage: { type: string, enum: [s3, db, memory, cloudinary], description: 'Added in 1.21.0. Where photos and exports are kept (ADR-039); memory = this instance only, phone uploads fail. cloudinary (1.40.0, ADR-053) = the phone''s upload goes through the API straight to Cloudinary, MongoDB when Cloudinary fails; exports and voice notes in MongoDB.' }, cloudStorage: { type: string, enum: [cloudinary, none], description: 'Added in 1.37.0 (ADR-050). cloudinary = CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET are set and photos are copied there.' }, push: { type: string, enum: [fcm, log], description: 'Added in 1.59.1 (ADR-078). fcm = FCM_PROJECT_ID and FCM_SERVICE_ACCOUNT_JSON are set and usable, pushes go to phones; log = pushes are only logged.' }, erpWebhook: { $ref: '#/components/schemas/ErpWebhookInfo' } } } } } }
+  /system/jobs:
+    get:
+      tags: [system]
+      operationId: systemJobs
+      summary: Are the scheduled jobs and the outbox moving (1.88.0)
+      description: 'settings.manage (D1, 1.88.0, FR-SYS-001). Read-only. `scheduler.stale` is true when the scheduler has not ticked for `staleAfterMin` minutes (on Vercel: /api/cron is not being called). Each job: `running` (holds its lease now), `late` (its latest slot is 15+ minutes old and not started), `failed` (its latest slot failed or was cut; it is started again at most 3 times), `never` (never started on this database), else `ok`. `outbox` lists each type with work waiting or failed; `oldestDueAt` is the earliest retry time of what waits. Microfinance jobs are not listed (see /mf/system/health).'
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SystemJobs' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
   /system/erp-status:
     get:
       tags: [system]
@@ -1482,11 +1497,12 @@ paths:
     post:
       tags: [cash]
       operationId: createDeposit
-      description: 'cash.deposit.record. 1.35.0 (FR-CASH-010, ADR-049): hands in everything the caller holds at once: all the cash in hand (amountPoisha must equal it) and every mobile banking, bank or card collection not handed in yet. The deposit is `submitted` and final: each collection it took gets `depositId`, is posted to the ERP (now, or when ERP posting is switched on) and can no longer be edited or withdrawn. No office step. Before 1.35.0 a collection was posted when it was recorded; now it waits for its deposit.'
+      description: 'cash.deposit.record. 1.35.0 (FR-CASH-010, ADR-049): hands in everything the caller holds at once: all the cash in hand (amountPoisha must equal it) and every mobile banking, bank or card collection not handed in yet. The deposit is `submitted` and final: each collection it took gets `depositId`, is posted to the ERP (now, or when ERP posting is switched on) and can no longer be edited or withdrawn. No office step. Before 1.35.0 a collection was posted when it was recorded; now it waits for its deposit. 409 INVALID_STATE reason STATUS_CHANGED: another deposit of the same person, or a void, changed what is in hand while this one was saved; nothing is saved, send it again with the same Idempotency-Key and it is checked against what is left.'
       parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DepositCreate' } } } }
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Deposit' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
   /cash/deposits/{id}/verify:
     post:
       tags: [cash]
@@ -3096,11 +3112,12 @@ paths:
     post:
       tags: [notifications]
       operationId: createBroadcast
+      description: 'notification.broadcast (FR-NOT-005). Every recipient gets a stored notification at once (sync). 1.87.0 (C4): the push to their phones goes through the outbox when there are more than 25 recipients, so it can arrive a few minutes later; a push that could not be delivered is tried again for up to 2 hours (not in quiet hours). With `clientId`, sending the same broadcast again answers the one already made.'
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [title, body], properties: { branchIds: { type: array, items: { type: string } }, roles: { type: array, items: { $ref: '#/components/schemas/Role' } }, title: { $ref: '#/components/schemas/I18nText' }, body: { $ref: '#/components/schemas/I18nText' }, requireAck: { type: boolean } } }
+            schema: { type: object, required: [title, body], properties: { branchIds: { type: array, items: { type: string } }, roles: { type: array, items: { $ref: '#/components/schemas/Role' } }, title: { $ref: '#/components/schemas/I18nText' }, body: { $ref: '#/components/schemas/I18nText' }, requireAck: { type: boolean }, clientId: { type: string, minLength: 8, maxLength: 64, description: '1.87.0: optional id the sender picks for this broadcast (a UUID). Sent again by the same sender, the answer is the broadcast already made and nobody is notified twice; the body of the repeat is ignored.' } } }
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Broadcast' } } } }
   /broadcasts/{id}/recipients:
@@ -3126,7 +3143,7 @@ paths:
     get:
       tags: [inbox]
       operationId: listInbox
-      description: '1.45.0: `from` / `to` (inclusive Asia/Dhaka business dates) narrow the items to those raised on those days; `counts` follow the same dates. Without them, unchanged.'
+      description: '1.45.0: `from` / `to` (inclusive Asia/Dhaka business dates) narrow the items to those raised on those days; `counts` follow the same dates. Without them, unchanged. 1.89.0 (D2, FR-SYS-002): new type `system.scheduler_stale` (severity high, no branch, shown to holders of settings.manage): reading the inbox found no scheduler activity for 20 minutes (on Vercel: /api/cron is not being called); `link` is `/system/jobs`. It resolves by itself at the first read after jobs run again.'
       parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: status, in: query, schema: { type: string, enum: [open, snoozed, resolved], default: open } }, { name: type, in: query, schema: { type: string } }, { name: severity, in: query, schema: { type: string }, description: 'Added in 1.84.0. One of low, medium, high, critical, or several separated by commas (`high,critical`). `counts` are not narrowed by it.' }, { $ref: '#/components/parameters/FromDate' }, { $ref: '#/components/parameters/ToDate' }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' } ]
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/InboxItem' } }, counts: { type: object, additionalProperties: { type: integer } }, nextCursor: { type: [string, 'null'] } } } } } }
@@ -3250,6 +3267,37 @@ paths:
       responses:
         '200': { description: OK, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/ReconciliationReport' } } } }
         '304': { description: Not modified (If-None-Match matched; 1.63.0) }
+  /reports/money-day:
+    get:
+      tags: [reports]
+      operationId: moneyDay
+      summary: Where the money of one business date is now, per branch and collector (1.90.0)
+      description: 'report.view (D3, 1.90.0, FR-REP-013). One row per branch in scope with collections or ERP field payments that day (a branchId outside the caller''s scope is 404), and a row per collector inside. `collected` counts only what counts as money (the #136 rule); `notCounted` is withdrawn, voided, refunded or ERP-reversed. Each counted collection is in exactly one of `handedIn` (a deposit took it) / `notHandedIn` (a part payment may already cover some of it, see /cash), and in one ERP state: `posted`, `waiting` (not sent yet or being sent) or `problem` (conflict or failed). `erpReported` is what the ERP reported as field payments for the day (cached copy; `erpFetchedAt` is its oldest fetch), and `balanced` / `mismatchCount` are the same comparison as /reports/reconciliation, which lists the mismatches. The field figures and the ERP figures are separate; never add them. Read-only; nothing is stored.'
+      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: date, in: query, required: true, schema: { type: string, format: date } }, { name: If-None-Match, in: header, schema: { type: string } } ]
+      responses:
+        '200': { description: OK, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: '#/components/schemas/MoneyDayReport' } } } }
+        '304': { description: Not modified }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /reports/stuck-items:
+    get:
+      tags: [reports]
+      operationId: stuckItems
+      summary: Everything that waits for a person, oldest first (1.91.0)
+      description: 'report.view (D4, 1.91.0, FR-REP-014). Read-only, in the caller''s scope (a branchId outside it is 404). Kinds: `collection_posting_stuck` (being sent to the ERP for 15+ min), `collection_failed`, `collection_conflict`, `cash_not_deposited` (per collector: counted cash older than the setting `reports.cashNotDepositedDays`, default 2), `deposit_has_not_counted` (a deposit holding a collection that was voided or removed in the ERP afterwards; OD-41), `outbox_failed` (per type, not microfinance; no branch, so only for users who see every branch and only without branchId), `device_sync_stale` (unsent changes and no sync for 24+ h), `selfie_upload_stuck`, `handover_not_applied` (accepted, date reached, not applied). `since` is when it got stuck; `counts` cover every item of the filter, not only this page. Summaries never carry phone numbers or photo links.'
+      parameters:
+        - $ref: '#/components/parameters/BranchId'
+        - { name: kind, in: query, schema: { $ref: '#/components/schemas/StuckKind' } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/StuckItemsPage' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /reports/me/performance:
     get:
       tags: [reports]
@@ -9604,6 +9652,7 @@ components:
             createdAt: { type: string }
             expiresAt: { type: string }
             summary: { type: object, properties: { customers: { type: integer }, outstandingPoisha: { type: integer }, overdue: { type: integer }, openPromises: { type: integer }, openConflicts: { type: integer } } }
+            skipped: { type: object, description: 'Added in 1.85.0. Present when the handover took effect and the giver no longer held some of it by then (a manager had given it to someone else meanwhile): those areas and customers were left with whoever holds them now.', properties: { areaIds: { type: array, items: { type: string } }, customerIds: { type: array, items: { type: string } } } }
     VisitOutcome: { type: string, enum: [paid, partial_paid, promised, not_home, refused, shifted_address, customer_dead, product_returned_request, runaway, other], description: 'runaway (1.41.0, FR-VIS-006) = the customer has absconded and cannot be found (bn পলাতক). Clients must show an unknown value as its raw code, never fail.' }
     VisitCreate:
       type: object
@@ -11272,6 +11321,76 @@ components:
               totalOverdue: { $ref: '#/components/schemas/OverdueBucket' }
               badSuggested: { type: integer }
               tagged: { type: integer }
+    StuckKind:
+      type: string
+      enum: [collection_posting_stuck, collection_failed, collection_conflict, cash_not_deposited, deposit_has_not_counted, outbox_failed, device_sync_stale, selfie_upload_stuck, handover_not_applied]
+    StuckItemsPage:
+      type: object
+      description: 'Added in 1.91.0 (D4). GET /reports/stuck-items.'
+      required: [items, counts, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [kind, entity, entityId, branchId, userId, since, ageMin, amountPoisha, count, summary, link]
+            properties:
+              kind: { $ref: '#/components/schemas/StuckKind' }
+              entity: { type: string, enum: [collection, user, deposit, outbox, device, attendance_event, handover] }
+              entityId: { type: string, description: 'For outbox_failed the outbox type' }
+              branchId: { type: [string, 'null'] }
+              userId: { type: [string, 'null'], description: 'The staff member it is about (collector, phone owner, handover receiver)' }
+              since: { type: string, format: date-time }
+              ageMin: { type: integer, minimum: 0 }
+              amountPoisha: { type: [integer, 'null'] }
+              count: { type: [integer, 'null'], description: 'Collections, failed tasks or unsent changes behind the item' }
+              summary: { $ref: '#/components/schemas/I18nText' }
+              link: { type: string, description: 'Admin route or API path that shows it' }
+        counts: { type: object, additionalProperties: { type: integer, minimum: 0 } }
+        nextCursor: { type: [string, 'null'] }
+    MoneyAmount:
+      type: object
+      required: [poisha, count]
+      properties: { poisha: { type: integer }, count: { type: integer, minimum: 0 } }
+    MoneyBuckets:
+      type: object
+      description: 'Added in 1.90.0 (D3). Field-system figures only.'
+      required: [collected, notCounted, handedIn, notHandedIn, erp]
+      properties:
+        collected: { type: object, required: [cashPoisha, nonCashPoisha, count], properties: { cashPoisha: { type: integer }, nonCashPoisha: { type: integer }, count: { type: integer, minimum: 0 } } }
+        notCounted: { $ref: '#/components/schemas/MoneyAmount' }
+        handedIn: { $ref: '#/components/schemas/MoneyAmount' }
+        notHandedIn: { $ref: '#/components/schemas/MoneyAmount' }
+        erp:
+          type: object
+          required: [posted, waiting, problem]
+          properties: { posted: { $ref: '#/components/schemas/MoneyAmount' }, waiting: { $ref: '#/components/schemas/MoneyAmount' }, problem: { $ref: '#/components/schemas/MoneyAmount' } }
+    MoneyDayReport:
+      type: object
+      description: 'Added in 1.90.0 (D3). GET /reports/money-day.'
+      required: [date, generatedAt, branches, totals]
+      properties:
+        date: { type: string, format: date }
+        generatedAt: { type: string, format: date-time }
+        totals: { $ref: '#/components/schemas/MoneyBuckets' }
+        branches:
+          type: array
+          items:
+            allOf:
+              - { $ref: '#/components/schemas/MoneyBuckets' }
+              - type: object
+                required: [branch, erpReported, balanced, mismatchCount, collectors]
+                properties:
+                  branch: { type: object, required: [id, code, name], properties: { id: { type: string }, code: { type: string }, name: { $ref: '#/components/schemas/I18nText' } } }
+                  erpReported: { type: object, required: [poisha, count, erpFetchedAt], properties: { poisha: { type: integer }, count: { type: integer, minimum: 0 }, erpFetchedAt: { type: [string, 'null'], format: date-time } }, description: 'What the ERP reported as field payments that day (not reversed); a cached copy, never added to the field figures' }
+                  balanced: { type: boolean }
+                  mismatchCount: { type: integer, minimum: 0 }
+                  collectors:
+                    type: array
+                    items:
+                      allOf:
+                        - { $ref: '#/components/schemas/MoneyBuckets' }
+                        - { type: object, required: [collectorId, name], properties: { collectorId: { type: string }, name: { type: string } } }
     ReconciliationReport:
       type: object
       properties:
@@ -12901,6 +13020,45 @@ components:
       - id
       - userId
       - status
+    SystemJobs:
+      type: object
+      description: 'Added in 1.88.0 (D1). GET /system/jobs.'
+      required: [serverTime, scheduler, jobs, outbox]
+      properties:
+        serverTime: { type: string, format: date-time }
+        scheduler:
+          type: object
+          required: [lastTickAt, stale, staleAfterMin]
+          properties:
+            lastTickAt: { type: [string, 'null'], format: date-time, description: 'Last time the scheduler looked for due jobs (a cron call). Null before the first tick after 1.88.0.' }
+            stale: { type: boolean }
+            staleAfterMin: { type: integer }
+        jobs:
+          type: array
+          items:
+            type: object
+            required: [name, module, schedule, state, lastSlotAt, lastStartedAt, lastFinishedAt, lastError, runs]
+            properties:
+              name: { type: string }
+              module: { type: string }
+              schedule: { type: string, description: 'cron, Asia/Dhaka' }
+              state: { type: string, enum: [ok, running, late, failed, never] }
+              lastSlotAt: { type: [string, 'null'], format: date-time, description: 'The schedule slot it last claimed' }
+              lastStartedAt: { type: [string, 'null'], format: date-time }
+              lastFinishedAt: { type: [string, 'null'], format: date-time }
+              lastError: { type: [string, 'null'] }
+              runs: { type: integer, minimum: 0 }
+        outbox:
+          type: array
+          items:
+            type: object
+            required: [type, pending, failed, oldestDueAt, paused]
+            properties:
+              type: { type: string }
+              pending: { type: integer, minimum: 0 }
+              failed: { type: integer, minimum: 0 }
+              oldestDueAt: { type: [string, 'null'], format: date-time }
+              paused: { type: boolean }
     MfSystemHealth:
       type: object
       properties:
