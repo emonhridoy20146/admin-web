@@ -134,5 +134,6 @@
     "method": "Choose a method",
     "receipt": "Enter a receipt number"
   },
-  "editedBadge": "Edited"
+  "editedBadge": "Edited",
+  "nonCash": "All but cash"
 }

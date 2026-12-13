@@ -1953,7 +1953,7 @@ export const handlers = [
     const to = sp.get('to');
     if (from) all = all.filter((c) => c.recordedAt! >= new Date(`${from}T00:00:00+06:00`).toISOString());
     if (to) all = all.filter((c) => c.recordedAt! < new Date(new Date(`${to}T00:00:00+06:00`).getTime() + 86400000).toISOString());
-    for (const [k, f] of [['method', (c: S['Collection'], v: string) => c.method === v], ['status', (c: S['Collection'], v: string) => v.split(',').includes(c.status!)], ['collectorId', (c: S['Collection'], v: string) => c.collector?.id === v], ['customerId', (c: S['Collection'], v: string) => c.customer?.id === v], ['flag', (c: S['Collection'], v: string) => !!c.flags?.includes(v as never)]] as const) {
+    for (const [k, f] of [['method', (c: S['Collection'], v: string) => v.split(',').includes(c.method!)], ['nonCash', (c: S['Collection'], v: string) => v !== 'true' || c.method !== 'cash'], ['status', (c: S['Collection'], v: string) => v.split(',').includes(c.status!)], ['collectorId', (c: S['Collection'], v: string) => c.collector?.id === v], ['customerId', (c: S['Collection'], v: string) => c.customer?.id === v], ['flag', (c: S['Collection'], v: string) => !!c.flags?.includes(v as never)]] as const) {
       const v = sp.get(k);
       if (v) all = all.filter((c) => f(c, v));
     }

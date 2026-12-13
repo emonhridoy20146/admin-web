@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — the dashboard's mobile-money figure opens its own list (field-api contract 1.84.0)
+- "Every KPI links to its list": on the Overview, the bKash · Nagad · Rocket row of today's payment-method card opened all of today's collections, cash included. It now opens `/collections/?method=non_cash`, which asks field-api for `nonCash=true` (contract **1.84.0**, API types regenerated, was 1.81.0); the list's total is the figure that was clicked. The Collections method filter gains "All but cash / নগদ ছাড়া সব".
+- Mock API: `method` takes a comma list and `nonCash=true`. Test: e2e `dashboard-links.spec.ts`.
 ### Added — where a visit was recorded (field-api contract 1.81.0, FR-VIS-007)
 - API types regenerated from field-api 1.81.0 (was 1.77.0; 1.78.0–1.80.0 add nothing the panel needs for this change): `Visit.customerPin`, `geo.fixAt`, `geoUnavailableReason` on responses and the new reason `off_duty`.
 - `/visits` drawer: a small map with the visit point (coloured by the location verdict) and the customer pin (hollow) joined by a dashed line, the distance as text ("পিন থেকে দূরত্ব X মি"), a legend, and "বড় ম্যাপে দেখুন": the staff member's route of that day (`/routes/?user&date`, with `location.history.view`), else the customer map at the point with the customer open (`customer.view`). A visit without a point shows the pin and says so; the accuracy row says "ডিউটির বাইরে (লোকেশন রাখা হয়নি)" for a point the server dropped off duty.
