@@ -27,6 +27,8 @@ import { MoneyText } from '@/shared/ui/money';
 import { Button } from '@/shared/ui/button';
 import { Drawer } from '@/shared/ui/overlay';
 import { ReasonDialog } from '@/shared/ui/reason-dialog';
+import { autoRefreshState } from '@/shared/api/auto-refresh';
+import { UpdatedAt } from '@/shared/ui/updated-at';
 import { useCollection, useCollections, useVoid, type Collection } from '../api/collections';
 import { CollectDialog } from '../components/collect-dialog';
 import { DateRangeFilter, rangeLabel, useDateRange } from '@/shared/ui/date-range-filter';
@@ -35,7 +37,7 @@ import {
   METHOD_COLOR,
   METHOD_ORDER,
   orderedTotals,
-} from '../model/collection';
+  isNotCounted, isPendingInField, notCountedReason } from '../model/collection';
 
 const STATUSES = [
   'posted',
@@ -64,6 +66,10 @@ export function CollectionsPage() {
   const collectorId = url.get('collectorId');
   const cursor = url.get('cursor');
   const [limit, setLimit] = useState(25);
+  const drawer = url.get('drawer');
+  const drawerId = drawer.startsWith('collection:') ? drawer.slice(11) : null;
+  // FR-W-088: the list reloads every minute; it waits while a collection is open or one is being recorded
+  const refresh = { paused: !!drawerId || collectOpen };
   const q = useCollections({
     from,
     to,
@@ -73,10 +79,8 @@ export function CollectionsPage() {
     collectorId: collectorId || undefined,
     cursor: cursor || undefined,
     limit,
-  });
+  }, refresh);
   const pager = useCursorPager(cursor, (c) => url.set({ cursor: c }));
-  const drawer = url.get('drawer');
-  const drawerId = drawer.startsWith('collection:') ? drawer.slice(11) : null;
   const totals = useMemo(() => orderedTotals(q.data?.totals), [q.data?.totals]);
   const sum = totals.reduce((a, b) => a + b.poisha, 0);
   const reset = () => pager.reset();
@@ -103,11 +107,14 @@ export function CollectionsPage() {
       priority: 1,
       mobile: 'amount',
       cell: (c) => (
-        <MoneyText
-          poisha={c.amountPoisha ?? 0}
-          pending={['received', 'posting', 'posting_failed', 'conflict'].includes(c.status!)}
-          className="font-medium"
-        />
+        isNotCounted(c) ? (
+          <span className="inline-flex flex-col items-end" data-testid="not-counted" data-reason={notCountedReason(c)}>
+            <MoneyText poisha={c.amountPoisha ?? 0} className="font-medium text-fg-tertiary line-through" />
+            <span className="text-xs text-fg-tertiary">{t('notCounted')} · {t(`notCountedReason.${notCountedReason(c)}`)}</span>
+          </span>
+        ) : (
+          <MoneyText poisha={c.amountPoisha ?? 0} pending={isPendingInField(c)} className="font-medium" />
+        )
       ),
     },
     {
@@ -186,6 +193,7 @@ export function CollectionsPage() {
         }
       >
         <span>{t('subtitle')}</span>
+        <UpdatedAt at={q.dataUpdatedAt} fetching={q.isFetching} state={autoRefreshState(refresh)} onRefresh={() => void q.refetch()} />
       </PageHeader>
 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -240,7 +248,9 @@ export function CollectionsPage() {
             {q.isLoading ? (
               <Skeleton className="mt-1 h-8 w-40" />
             ) : (
-              <MoneyText poisha={sum} className="text-3xl font-semibold tracking-tight" />
+              <span data-testid="collections-total" data-poisha={sum}>
+                <MoneyText poisha={sum} className="text-3xl font-semibold tracking-tight" />
+              </span>
             )}
           </div>
           <div className="text-sm text-fg-tertiary">
@@ -395,6 +405,13 @@ function CollectionDrawer({ id, onClose }: { id: string | null; onClose: () => v
                   {c.resolution.at && (
                     <p className="mt-1 text-xs text-fg-tertiary">{formatDateTime(c.resolution.at)}</p>
                   )}
+                </div>
+              )}
+              {notCountedReason(c) === 'reversed_in_erp' && (
+                <div className="rounded-md border border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger" data-testid="erp-reversed-block">
+                  <div className="font-semibold">{t('detail.erpReversed')}</div>
+                  <p className="mt-1">{t('detail.erpReversedBody')}</p>
+                  {c.erpReversedAt && <p className="mt-1 text-xs">{formatDateTime(c.erpReversedAt)}</p>}
                 </div>
               )}
               {c.voided && (

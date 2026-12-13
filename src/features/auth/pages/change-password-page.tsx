@@ -12,13 +12,13 @@ import { useSession } from '@/shared/auth/session';
 import { refreshSession } from '@/shared/auth/refresh';
 import { BrandMark } from '../components/brand';
 import { changePassword } from '../api/auth';
-import { hardNavigate, loginUrl } from '@/shared/lib/hard-nav';
+import { hardNavigate, loginUrl, safeNext } from '@/shared/lib/hard-nav';
 
 export function ChangePasswordPage() {
   const { t } = useTranslation('auth');
   const { t: tc } = useTranslation();
   const router = useRouter();
-  const next = useSearchParams().get('next') || '/';
+  const next = safeNext(useSearchParams().get('next'));
   const status = useSession((s) => s.status);
   const forced = useSession((s) => s.user?.mustChangePassword);
   const [cur, setCur] = useState('');

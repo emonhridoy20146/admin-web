@@ -280,6 +280,7 @@ The sidebar has **8 Howlader sections and 6 Microfinance sections**; a multi-pag
 - Column visibility, order and density saved per user per table (localStorage) + **Saved views** (named filter sets, stored server-side later, P3).
 - Empty state: illustration-free; icon + one sentence + action ("No overdue customers in Barishal Sadar. 🎉" is not allowed — no emoji in UI copy).
 - Loading: skeleton rows (6), never spinners for tables.
+- Freshness of a list that reloads on a timer (FR-W-088): `<UpdatedAt>` in the page header line — "Updated 10:42 AM · refreshes by itself" / "waiting while a record is open" plus a Refresh now icon button (44 px on phones). The timer must be paused (`autoRefresh({ paused })`) while a drawer, dialog or form is open. ERP-derived values keep their own "as of" (`AsOf`).
 - Error: inline banner above table with retry and requestId copy.
 
 ### 5.2 Forms
