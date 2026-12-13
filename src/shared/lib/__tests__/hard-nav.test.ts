@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { hardNavigate, isDeployChangeError, loginUrl, reloadForNewDeploy, watchDeployChange } from '../hard-nav';
+import { hardNavigate, hereForNext, isDeployChangeError, loginUrl, reloadForNewDeploy, safeNext, watchDeployChange } from '../hard-nav';
 
 /** 2026-12-02: the owner saw raw RSC text at /login/index.txt after a new deploy; auth redirects load the HTML page. */
 const loc = () => {
@@ -48,5 +48,26 @@ describe('a new deploy reloads the page once', () => {
     window.dispatchEvent(ev);
     stop();
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** Study 2026-12-12: `/login/?next=https://…` was followed after sign-in (open redirect), and expiry lost the filters. */
+describe('where to go after signing in', () => {
+  it('keeps a path of the panel with its filters', () => {
+    expect(safeNext('/customers/?filter=overdue&drawer=customer%3A1')).toBe('/customers/?filter=overdue&drawer=customer%3A1');
+    expect(safeNext('/')).toBe('/');
+  });
+  it('refuses anything that is not a path of this panel', () => {
+    for (const bad of ['https://evil.example/', '//evil.example/', '/\\evil.example', '\\\\evil.example', 'javascript:alert(1)', 'customers/', '/a\nb', '', null, undefined]) expect(safeNext(bad)).toBe('/');
+  });
+  it('never comes back to the login page itself', () => {
+    expect(safeNext('/login/?next=/x')).toBe('/');
+    expect(safeNext('/login')).toBe('/');
+  });
+  it('takes the current page with its query, and leaves next out for the overview', () => {
+    vi.stubGlobal('location', { ...window.location, pathname: '/visits/', search: '?range=30d&drawer=v1' });
+    expect(hereForNext()).toBe('/visits/?range=30d&drawer=v1');
+    expect(loginUrl({ next: hereForNext(), reason: 'expired' })).toBe('/login/?next=%2Fvisits%2F%3Frange%3D30d%26drawer%3Dv1&reason=expired');
+    expect(loginUrl({ next: '/' })).toBe('/login/');
   });
 });
