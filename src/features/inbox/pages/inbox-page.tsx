@@ -81,7 +81,7 @@ export function InboxPage() {
               </li>
             ))}
           </ul>
-        ) : items.length === 0 ? (
+        ) : q.error && !q.data ? null : items.length === 0 ? (
           <EmptyState icon={CheckCheck} title={t('emptyTitle')} body={t('emptyBody')} />
         ) : (
           SEV.filter((s) => items.some((i) => i.severity === s)).map((s) => (

@@ -60,7 +60,8 @@ export function CollectionsPage() {
   // FR-W-063: the shared range filter; links with only from/to (dashboard, staff pages) still work
   const range = useDateRange({ reset: ['cursor'] });
   const { from, to } = range;
-  const method = oneOf(url.get('method'), ['', ...METHOD_ORDER] as const, '');
+  // `non_cash` (contract 1.84.0 `nonCash=true`): every method but cash, the dashboard's "mobile money" figure opens it
+  const method = oneOf(url.get('method'), ['', 'non_cash', ...METHOD_ORDER] as const, '');
   const status = oneOf(url.get('status'), ['', ...STATUSES] as const, '');
   const flag = url.get('flag');
   const collectorId = url.get('collectorId');
@@ -73,7 +74,8 @@ export function CollectionsPage() {
   const q = useCollections({
     from,
     to,
-    method: method || undefined,
+    method: method && method !== 'non_cash' ? method : undefined,
+    nonCash: method === 'non_cash' ? 'true' : undefined,
     status: status || undefined,
     flag: flag || undefined,
     collectorId: collectorId || undefined,
@@ -206,6 +208,7 @@ export function CollectionsPage() {
             className="h-9 w-40"
           >
             <option value="">{t('allMethods')}</option>
+            <option value="non_cash">{t('nonCash')}</option>
             {METHOD_ORDER.map((m) => (
               <option key={m} value={m}>
                 {tc(`method.${m}`)}
