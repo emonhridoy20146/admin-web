@@ -1,13 +1,15 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { formatMoney } from '@/shared/lib/format';
 import { Dialog } from '@/shared/ui/overlay';
 import { Button } from '@/shared/ui/button';
+import { ErrorBanner } from '@/shared/ui/feedback';
 import { Field, Input, Select, Textarea } from '@/shared/ui/form';
 import { CustomerPicker } from '@/shared/ui/customer-picker';
 import { useCreateCollection } from '../api/collections';
+import { attemptFor, type CollectAttempt } from '../model/collect-attempt';
 import type { components } from '@/shared/api/schema';
 
 const METHODS: components['schemas']['PaymentMethod'][] = ['cash', 'bkash', 'nagad', 'rocket', 'bank_transfer', 'other_mobile'];
@@ -27,7 +29,8 @@ export function CollectDialog({ open, onOpenChange, initialCustomer }: { open: b
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  // one Idempotency-Key per payment: kept for a retry of the same payment, new for the next one
+  const attempt = useRef<CollectAttempt | null>(null);
 
   const reset = () => {
     setCustomerId(initialCustomer?.id ?? '');
@@ -39,6 +42,9 @@ export function CollectDialog({ open, onOpenChange, initialCustomer }: { open: b
     setPlan('');
     setNote('');
     setErrors({});
+    setConfirming(false);
+    attempt.current = null;
+    create.reset();
   };
 
   const validate = () => {
@@ -51,20 +57,29 @@ export function CollectDialog({ open, onOpenChange, initialCustomer }: { open: b
     return Object.keys(e).length === 0;
   };
 
+  // money action (CLAUDE.md §3): a second step names the amount, the customer, the method and the receipt before saving
+  const [confirming, setConfirming] = useState(false);
+  const review = () => {
+    if (validate()) setConfirming(true);
+  };
+
   const submit = async () => {
-    if (!validate()) return;
-    await create.mutateAsync({
-      key: idempotencyKey,
-      body: {
-        customerId,
-        amountPoisha: Math.round(Number(amount) * 100),
-        method,
-        receiptNo: receipt.trim(),
-        transactionRef: txnRef.trim() || undefined,
-        erpPlanId: plan.trim() || undefined,
-        note: note.trim() || undefined,
-      },
-    });
+    if (!validate()) return setConfirming(false);
+    const body = {
+      customerId,
+      amountPoisha: Math.round(Number(amount) * 100),
+      method,
+      receiptNo: receipt.trim(),
+      transactionRef: txnRef.trim() || undefined,
+      erpPlanId: plan.trim() || undefined,
+      note: note.trim() || undefined,
+    };
+    const a = (attempt.current = attemptFor(attempt.current, body));
+    try {
+      await create.mutateAsync({ key: a.key, clientId: a.clientId, recordedAt: a.recordedAt, body });
+    } catch {
+      return; // the dialog stays open with the error and its requestId; nothing was recorded as far as the panel knows
+    }
     toast.success(t('collected'));
     reset();
     onOpenChange(false);
@@ -87,16 +102,47 @@ export function CollectDialog({ open, onOpenChange, initialCustomer }: { open: b
       wide
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => { reset(); onOpenChange(false); }}>
-            {tc('actions.cancel')}
-          </Button>
-          <Button variant="primary" loading={create.isPending} onClick={submit}>
-            {confirmLabel}
-          </Button>
+          {confirming ? (
+            <Button variant="secondary" onClick={() => setConfirming(false)} disabled={create.isPending}>
+              {tc('actions.back')}
+            </Button>
+          ) : (
+            <Button variant="secondary" onClick={() => { reset(); onOpenChange(false); }}>
+              {tc('actions.cancel')}
+            </Button>
+          )}
+          {confirming ? (
+            <Button variant="primary" loading={create.isPending} onClick={submit} data-testid="collect-confirm">
+              {t('collectConfirm.confirm', { amount: formatMoney(Math.round(Number(amount) * 100)) })}
+            </Button>
+          ) : (
+            <Button variant="primary" onClick={review}>
+              {confirmLabel}
+            </Button>
+          )}
         </div>
       }
     >
       <div className="space-y-4 px-5 pb-2">
+        {create.error ? <ErrorBanner error={create.error} /> : null}
+        {confirming ? (
+          <div className="space-y-3" data-testid="collect-review">
+            <p className="text-base text-fg">{t('collectConfirm.question', { amount: formatMoney(Math.round(Number(amount) * 100)), name: customerName })}</p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-md border border-line bg-surface-subtle px-4 py-3 text-sm">
+              <dt className="text-fg-tertiary">{t('collectField.customer')}</dt>
+              <dd className="font-medium text-fg">{customerName}</dd>
+              <dt className="text-fg-tertiary">{t('collectField.amount')}</dt>
+              <dd className="tabular font-semibold text-fg">{formatMoney(Math.round(Number(amount) * 100))}</dd>
+              <dt className="text-fg-tertiary">{t('collectField.method')}</dt>
+              <dd className="text-fg">{tc(`method.${method}`)}</dd>
+              <dt className="text-fg-tertiary">{t('collectField.receipt')}</dt>
+              <dd className="font-mono text-fg">{receipt.trim()}</dd>
+              {txnRef.trim() ? (<><dt className="text-fg-tertiary">{t('collectField.txnRef')}</dt><dd className="font-mono text-fg">{txnRef.trim()}</dd></>) : null}
+            </dl>
+            <p className="text-sm text-fg-tertiary">{t('collectConfirm.note')}</p>
+          </div>
+        ) : (
+        <>
         <Field label={t('collectField.customer')} help={t('collectField.customerHelp')} error={errors.customer} required>
           {(id) => (
             <CustomerPicker
@@ -166,6 +212,8 @@ export function CollectDialog({ open, onOpenChange, initialCustomer }: { open: b
         <Field label={t('collectField.note')}>
           {(id) => <Textarea id={id} value={note} onChange={(e) => setNote(e.target.value)} rows={2} />}
         </Field>
+        </>
+        )}
       </div>
     </Dialog>
   );

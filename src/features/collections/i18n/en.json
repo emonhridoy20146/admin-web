@@ -13,8 +13,7 @@
   "allStatus": "All statuses",
   "flagged": "Flagged only",
   "totals": "Totals by method",
-  "total": "Recorded in the field (in the ERP + not yet in the ERP)",
-  "notCounted": "Not counted",
+  "total": "Total",
   "excludesVoided": "Excludes voided and refunded",
   "col": {
     "receipt": "Receipt",
@@ -138,6 +137,12 @@
     "receipt": "Enter a receipt number"
   },
   "editedBadge": "Edited",
+  "collectConfirm": {
+    "question": "Record {{amount}} from {{name}}?",
+    "confirm": "Record {{amount}}",
+    "note": "Check the amount and the receipt number: once saved, a collection can only be voided with a reason."
+  },
+  "notCounted": "Not counted",
   "notCountedReason": {
     "withdrawn": "withdrawn by the collector",
     "voided": "voided",

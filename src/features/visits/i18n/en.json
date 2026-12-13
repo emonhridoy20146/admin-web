@@ -112,5 +112,6 @@
     "legend": "Map legend",
     "legendPoint": "Visit point",
     "legendPin": "Customer pin"
-  }
+  },
+  "visitNote": "Note"
 }

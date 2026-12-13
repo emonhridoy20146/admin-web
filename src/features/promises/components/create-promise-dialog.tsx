@@ -30,6 +30,7 @@ export interface FollowUpOf {
  */
 export function CreatePromiseDialog({ open, onOpenChange, initialCustomer, followUp, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; initialCustomer?: { id: string; name: string }; followUp?: FollowUpOf | null; onCreated?: (id: string) => void }) {
   const { t } = useTranslation('promises');
+  const { t: tc } = useTranslation();
   const create = useCreatePromise();
   const today = todayDhaka();
 
@@ -111,7 +112,7 @@ export function CreatePromiseDialog({ open, onOpenChange, initialCustomer, follo
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={() => { reset(); onOpenChange(false); }}>
-            {t('cancel', { ns: 'translation' }) ?? 'Cancel'}
+            {tc('actions.cancel')}
           </Button>
           <Button variant="primary" loading={create.isPending} onClick={submit}>
             {confirmLabel}
