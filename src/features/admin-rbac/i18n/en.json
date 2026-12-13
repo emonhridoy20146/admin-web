@@ -80,5 +80,11 @@
     "audit": "Audit",
     "inbox": "Inbox",
     "microfinance": "Microfinance"
+  },
+  "refused": {
+    "OWN_PERMISSIONS": "You cannot change your own permissions or those of your own role. A super admin can.",
+    "ROLE_ABOVE_YOURS": "Only a super admin can change the permissions of this role ({{role}}).",
+    "PERMISSION_NOT_HELD": "You can only give or take away permissions you have yourself. Not yours: {{keys}}.",
+    "OUT_OF_SCOPE": "This user or branch is outside your branches."
   }
 }
