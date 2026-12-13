@@ -163,3 +163,18 @@ for (const width of [390, 1440]) {
     });
   });
 }
+
+/**
+ * Study 2026-12-12: the page had its own branch select that wrote the header's `?branch=`, so choosing a branch here
+ * switched the whole panel. The branch is the header's switcher only.
+ */
+test('tracking status has no branch select of its own; the header branch scopes it', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  await login(page); // super admin: several branches
+  await page.goto('/tracking/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(T.title);
+  await expect(page.locator('main').getByRole('combobox', { name: T.branch })).toHaveCount(0);
+  const all = page.waitForRequest((r) => new URL(r.url()).pathname.endsWith('/tracking/status'));
+  await page.reload();
+  expect(new URL((await all).url()).searchParams.get('branchId')).toBeNull();
+});

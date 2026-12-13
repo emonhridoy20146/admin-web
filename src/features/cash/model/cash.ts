@@ -85,7 +85,9 @@ export function depositsSince(list: Deposit[], sinceIso: string): DepositsTotal 
 /** Where a deposited collection stands with the ERP: in it, on its way, needs the office, or no longer counts. */
 export type ErpStage = 'posted' | 'onTheWay' | 'problem' | 'voided';
 
-export function erpStage(status: DepositLine['status']): ErpStage {
+/** Contract 1.82.0: a line with `counted: false` (voided, refunded, withdrawn or removed in the ERP) is never money, whatever its status. */
+export function erpStage(status: DepositLine['status'], counted?: boolean): ErpStage {
+  if (counted === false) return 'voided';
   switch (status) {
     case 'posted':
     case 'resolved_posted':
@@ -108,10 +110,10 @@ export type ErpSplit = Record<ErpStage, { poisha: number; count: number }>;
  * CLAUDE.md §2.6: the money a deposit handed in, split by ERP state, so the panel never shows field money as if it were
  * in the ERP. Each line is a whole collection (1.35.0).
  */
-export function erpSplit(items: Pick<DepositLine, 'status' | 'amountPoisha'>[]): ErpSplit {
+export function erpSplit(items: Pick<DepositLine, 'status' | 'amountPoisha' | 'counted'>[]): ErpSplit {
   const out: ErpSplit = { posted: { poisha: 0, count: 0 }, onTheWay: { poisha: 0, count: 0 }, problem: { poisha: 0, count: 0 }, voided: { poisha: 0, count: 0 } };
   for (const i of items) {
-    const s = out[erpStage(i.status)];
+    const s = out[erpStage(i.status, i.counted)];
     s.poisha += i.amountPoisha;
     s.count++;
   }

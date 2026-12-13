@@ -2,6 +2,7 @@
   "appName": "Howlader Electronics ",
   "appTagline": "Field operations",
   "asOf": "as of {{time}}",
+  "updated": {"at": "Updated {{time}}", "on": "refreshes by itself", "paused": "waiting while a record is open", "now": "Refresh now"},
   "allBranches": "All branches",
   "nav": {
     "top": "Overview",

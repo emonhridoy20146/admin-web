@@ -123,6 +123,9 @@ test('invoice viewer: credit invoice terms, installment schedule with paid-on da
   await expect(page).not.toHaveURL(/invoice=/);
 
   await tab.getByRole('group', { name: custBn.invoiceKind.label }).getByRole('button', { name: new RegExp(custBn.invoiceKind.installment) }).click();
+  // the list must show installment invoices before the first one is opened (CI once opened a credit invoice here)
+  await expect(page).toHaveURL(/invKind=installment/);
+  await expect(tab.getByRole('list', { name: custBn.tabs.invoices }).getByRole('button').first()).not.toContainText(/INV-C/);
   await tab.getByRole('list', { name: custBn.tabs.invoices }).getByRole('button').first().click();
   const schedule = page.getByRole('table', { name: new RegExp(custBn.invoice.schedule) });
   await expect(schedule).toBeVisible();
