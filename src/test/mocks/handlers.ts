@@ -185,6 +185,9 @@ const authed = (fn: Handler) => async ({ request, params }: { request: Request; 
   await lag();
   const c = auth(request);
   if (c instanceof Response) return c;
+  // e2e only: `window.__mockFail = ['/dashboard/overview']` makes those GET paths answer 500, to test error states
+  const failing = (globalThis as { __mockFail?: string[] }).__mockFail;
+  if (request.method === 'GET' && failing?.some((f) => new URL(request.url).pathname.endsWith(f))) return problem(500, 'INTERNAL', 'Mock failure for a test', undefined, undefined);
   const res = await fn({ request, params: params as Record<string, string>, ctx: c, url: new URL(request.url) });
   // Plain-string person names (e.g. assignee.name) follow Accept-Language, as field-api is expected to do.
   if (request.headers.get('Accept-Language') === 'bn' && res.headers.get('Content-Type')?.includes('application/json')) {

@@ -1,6 +1,11 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — a failed request is never shown as ৳0 or "all clear" (study 2026-12-12)
+- Overview: when the overview request failed, every KPI read ৳0 / 0 under the error banner, and the month chart stayed a skeleton for ever. KPIs now show "—" with "Could not load / আনা যায়নি", the month chart says the same, and the branches card shows its own error with the request id.
+- Cash on hand: there was no error banner at all; a failed positions or deposits request read as ৳0 / 0 deposits. Now a banner with the request id and "—" KPIs.
+- Inbox and Activity: the "all clear" / "no activity" empty state no longer sits under the error banner.
+- Shared: `KpiCard` gains `failed`. Mock API: `window.__mockFail` (e2e only) makes listed GET paths answer 500. Test: e2e `errors-not-zero.spec.ts`.
 ### Fixed — inbox items can be snoozed and resolved on a phone (study 2026-12-12)
 - Below 640 px the Snooze and Resolve buttons of an inbox item were hidden, with no other way to do either on a phone. They now sit on their own row under the item's text, with words ("১ দিন স্থগিত", "সমাধান হয়েছে") and 44 px targets; at 640 px and up they stay icon buttons with tooltips. Test: `mobile.spec.ts` (390 px: both visible, ≥ 44 px, resolve with a reason removes the item, no sideways scroll).
 ### Fixed — the dashboard's mobile-money figure opens its own list (field-api contract 1.84.0)
