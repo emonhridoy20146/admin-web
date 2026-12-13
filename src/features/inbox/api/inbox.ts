@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from '@/shared/api/client';
 import { useBranchId } from '@/shared/lib/ui-store';
 import { useCan, useSession } from '@/shared/auth/session';
@@ -19,6 +19,27 @@ export function useInbox(status: Status, limit = 50, range: { from?: string; to?
     queryFn: () => unwrap(api.GET('/inbox', { params: { query: { branchId, status, limit, from, to } } })),
     staleTime: 0,
     refetchInterval: 60_000,
+  });
+}
+
+/**
+ * The inbox page: every item, 50 at a time with "load more" (the page used to stop at the first 100 and filter the
+ * severity in the browser, so a chip could say "Low 30" over an empty list). 1.84.0: `severity` is the server's
+ * filter; `counts` are not narrowed by it.
+ */
+export function useInboxPages(status: Status, severity: string | undefined, range: { from?: string; to?: string } = {}) {
+  const branchId = useBranchId();
+  const from = range.from || undefined;
+  const to = range.to || undefined;
+  useInvalidateOn([EV.collectionResolved, EV.customerTagged, EV.customerAddressChanged], [['inbox']]);
+  return useInfiniteQuery({
+    queryKey: ['inbox', 'pages', { branchId, status, severity, from, to }],
+    queryFn: ({ pageParam }) => unwrap(api.GET('/inbox', { params: { query: { branchId, status, severity, from, to, limit: 50, cursor: pageParam || undefined } } })),
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    staleTime: 0,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
   });
 }
 

@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — the inbox shows every item, and a severity chip shows what it promises (study 2026-12-12; contract 1.84.0)
+- `/inbox` stopped at the first 100 items and filtered the severity in the browser, so with many items a chip could say "Low 30" over an empty list, and item 101 onward was unreachable. The severity is now the server's filter (`severity`, field-api 1.84.0), the list loads 50 at a time with "Load more (showing n)", and each severity heading shows the server's count, not only the loaded rows. Reloads every minute (not in a hidden tab).
+- Mock API: `severity` on GET /inbox. Test: e2e `inbox-pages.spec.ts`.
 ### Added — scheduled work on the System page, in plain words (field-api contracts 1.88.0 / 1.89.0, FR-SYS-001/002)
 - API types regenerated from field-api **1.91.0** (was 1.84.0).
 - System page (`/admin/system`, `settings.manage`) gains **Scheduled work**: one sentence first — "all scheduled jobs are running on time", "some scheduled work needs a look", or, when the scheduler has stopped, "nothing has run for over 20 minutes (last …); reports, reminders and ERP sending wait until it runs again". Then each job, what needs a look first: on time / running now / late / failed (with the error) / never ran, when it last finished and how many runs; and what waits to be sent to the ERP (waiting, failed, paused, next try). Reloads every minute (not in a hidden tab).
