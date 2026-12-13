@@ -62,10 +62,14 @@ export function BranchSwitcher() {
 
   const choose = (id: string) => {
     setUi({ branchId: id });
-    const next = new URLSearchParams(sp.toString());
+    // the address bar, not the params captured at render: the shell may have just put the branch into the link
+    const next = new URLSearchParams(typeof window === 'undefined' ? sp.toString() : window.location.search);
     if (id) next.set('branch', id);
     else next.delete('branch');
+    // a page of the old branch's list means nothing in the new one (study 2026-12-12: Customers showed an empty page 5)
     next.delete('cursor');
+    next.delete('page');
+    next.delete('dcursor');
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };

@@ -178,7 +178,8 @@
     "current": "Page {{n}}, current page",
     "pagination": "Pagination",
     "pageOf": "Page {{n}} of {{pages}}",
-    "loadingPage": "Loading page…"
+    "loadingPage": "Loading page…",
+    "pageLater": "A later page"
   },
   "reason": {
     "code": "Reason type",
