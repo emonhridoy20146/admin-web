@@ -143,6 +143,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/maps/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The map one client should draw (1.95.0)
+         * @description Any signed-in user (FR-SET-005, ADR-085). The owner picks the map service per client in settings (`map.providers`, keys in the sensitive `map.keys`). `provider` is what to draw now; `configuredProvider` what the owner chose. When the chosen service has no key or cannot be prepared, `provider` is osm and `problem` says why. `tileUrl` is a raster template ({z}/{x}/{y}) and/or `styleUrl` a vector style; a client that cannot use what it gets (e.g. no vector support for a style-only provider), or whose tiles fail to load, MUST draw `fallback` (OpenStreetMap). Keys inside the URLs are browser/app-visible by nature; restrict them to your domains and app id in each provider's dashboard. `offline.allowed` is true only when the owner allowed it (`map.offline`) AND the provider's terms permit saving areas (never OSM public tiles or Google). /meta/app-config.tileProvider is unchanged.
+         */
+        get: operations["mapConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/maps/test-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a map service key by loading one tile (1.95.0)
+         * @description settings.manage (FR-SET-005). Loads one Dhaka tile (or the style) of the provider server-side with a 5 s timeout, using `key` if given, else the stored one. The key is never returned or logged. `message`: OK, KEY_MISSING, KEY_REFUSED (401/403 — note some keys are restricted to browser origins and may still work in the browser), SESSION_REFUSED (Google Map Tiles session), PROVIDER_ERROR, UNREACHABLE. A key of the wrong format is 400.
+         */
+        post: operations["mapTestKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/meta/app-config": {
         parameters: {
             query?: never;
@@ -908,6 +948,10 @@ export interface paths {
          *     pin: the answer is `status: approved, direct: true`, it is stored and audited like `POST /customers/{id}/location`
          *     (`customer.location.set`, decided by the caller) and no inbox item is raised. A map pin with a mock `deviceGeo` stays a pending
          *     proposal (flagged `deviceMock`) even then; a mock `gps` fix is refused as before. Field staff behave as before.
+         *     1.96.0 (FR-CUS-027): a map pin applied at once under `when_missing` with `deviceGeo` missing or more than 300 m from
+         *     `geo` still applies, and raises inbox item `customer.pin_far` for the branch. Branch setting
+         *     `customers.mapPinAutoApplyMaxDistanceM` (default 0 = no limit): above 0, a map pin whose `deviceGeo` is missing or
+         *     further than that stays `pending`.
          */
         post: operations["proposeLocation"];
         delete?: never;
@@ -2223,7 +2267,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Added in 1.84.0. One visit by id, in the read scope of the list (a shared link opens it whatever the page). Out of scope or unknown: 404. */
+        /** @description Added in 1.84.0. One visit by id, in the read scope of the list (a shared link opens it whatever the page). Out of scope or unknown: 404. 1.92.0: answers the list row (VisitListItem, a superset of the earlier shape) with customer {id,name,code}, user {id,name}, businessDate and checkInLocalTime, so it can be shown without its list. */
         get: operations["getVisit"];
         put?: never;
         post?: never;
@@ -2477,7 +2521,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Added in 1.84.0. One promise by id, in the read scope of the list. Out of scope or unknown: 404. */
+        /** @description Added in 1.84.0. One promise by id, in the read scope of the list. Out of scope or unknown: 404. 1.92.0: answers the list row (PromiseListItem, a superset of the earlier shape) with customer and owner refs, so it can be shown without its list. */
         get: operations["getPromise"];
         put?: never;
         post?: never;
@@ -2880,6 +2924,7 @@ export interface paths {
          *     no days and `summary` null. Bad `month` → 400.
          *     1.80.0 (FR-ATT-019): `today` and `upcoming` (the dates after today with the kind of day they will be; an exempt user
          *     gets none). Past dates and today stay in `days`.
+         *     1.94.0: `exempt` is true for a user exempt from attendance (why `days` is empty). Days the server finalises at night, days covered by an approved leave and days a holiday is added to or removed from now reach the phone through the sync entity `attendance_day`, so the history on a phone matches this answer.
          */
         get: operations["myAttendanceMonth"];
         put?: never;
@@ -3106,6 +3151,10 @@ export interface paths {
          *     `deviceId` must be the token's device; the user must still be active, the session live and the device approved,
          *     else 401 UNAUTHENTICATED (`details.reason`: TRACKING_TOKEN_INVALID or TRACKING_TOKEN_EXPIRED; do not refresh,
          *     keep the points buffered until the app issues a new token). Duty-hours rules are unchanged (OFF_DUTY per point).
+         *     1.96.0: an OFF_DUTY point of a day with no work-in on the server yet carries `retry: true` (send it again after the
+         *     attendance sync). More than 500 points, or a body that is not valid, is 400 VALIDATION_FAILED for the whole upload
+         *     and nothing is stored: split the buffer into batches of at most 500 (`details.fields[].path` names the bad field,
+         *     e.g. `points` or `points.12.lat`).
          */
         post: operations["ingestPoints"];
         delete?: never;
@@ -3371,6 +3420,23 @@ export interface paths {
         put?: never;
         /** @description notification.broadcast (FR-NOT-005). Every recipient gets a stored notification at once (sync). 1.87.0 (C4): the push to their phones goes through the outbox when there are more than 25 recipients, so it can arrive a few minutes later; a push that could not be delivered is tried again for up to 2 hours (not in quiet hours). With `clientId`, sending the same broadcast again answers the one already made. */
         post: operations["createBroadcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/broadcasts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Added in 1.93.0. One broadcast, same scope as GET /broadcasts: holders of notification.broadcast read those in their scope (all of them for users who see every branch; otherwise theirs, those to their branches and those to every branch) without being recipients, so no acknowledgement is counted for them; everyone else reads those sent to them. Unknown or out of scope: 404. The sync entity `broadcast` follows the same rule, and a fresh phone receives the last 60 days of them in its bootstrap (1.93.0). */
+        get: operations["getBroadcast"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8655,6 +8721,11 @@ export interface components {
             };
             flags?: ("far_from_pin" | "mock_location" | "clock_skew" | "late_sync" | "duplicate_txn_ref" | "not_in_scope_at_record_time" | "no_location")[];
             distanceToPinM?: number | null;
+            /**
+             * @description 1.96.0: the one answer to "recorded at the customer's pin?": no_location (no point), no_pin (the customer had no pin), near (within the far-from-pin distance AND the fix accurate enough), far (even distance minus accuracy is outside), uncertain (the fix is too rough). Use it instead of reading a missing far_from_pin flag as near.
+             * @enum {string}
+             */
+            pinCheck?: "no_location" | "no_pin" | "near" | "far" | "uncertain";
             /** @description Added in 1.82.0. THE rule for "this collection counts as money": false when it was withdrawn, voided, refunded, or the payment was removed in the ERP after posting (`erpReversed`). Cash in hand, deposits due, `totals` of GET /collections, dashboard, reports, boards and targets all count exactly the collections with `counted: true`. Clients must use this field, not a list of statuses. */
             counted?: boolean;
             /**
@@ -8896,6 +8967,11 @@ export interface components {
             /** @description Display name of userId, so any staff of the branch can say who visited (1.31.0, FR-ACT-002) */
             userName?: string;
             checkOutAt?: string | null;
+            /**
+             * @description 1.96.0: the one answer to "recorded at the customer's pin?": no_location (no point), no_pin (the customer had no pin), near (within the far-from-pin distance AND the fix accurate enough), far (even distance minus accuracy is outside), uncertain (the fix is too rough). Use it instead of reading a missing far_from_pin flag as near.
+             * @enum {string}
+             */
+            pinCheck?: "no_location" | "no_pin" | "near" | "far" | "uncertain";
             /** @description Metres from the customer pin to the visit point, worked out when the visit was received; null when either is missing */
             distanceToPinM?: number | null;
             /** @description Added in 1.81.0 (FR-VIS-007). The customer pin distanceToPinM was measured to (visits received before 1.81.0: the current pin); null when the customer has no pin. Draw it with the visit point */
@@ -10021,6 +10097,8 @@ export interface components {
              * @enum {string}
              */
             permission?: "always" | "while_in_use" | "denied";
+            /** @description Added in 1.96.0: false when the user allowed only approximate location (Android 12+ "approximate", iOS 14+ precise location off). Send it with permission_changed next to `permission`; older apps leave it out. */
+            precise?: boolean;
             /** @description Location services on now */
             gpsOn?: boolean;
             /** @description Battery optimisation / background restriction on for the app now */
@@ -10089,6 +10167,8 @@ export interface components {
             gpsOn: boolean | null;
             /** @enum {string|null} */
             permission: "always" | "while_in_use" | "denied" | null;
+            /** @description Added in 1.96.0: false = the phone reports only approximate location (points are coarse; pins and distances are unreliable); null = never reported */
+            precise?: boolean | null;
             batteryOptimized: boolean | null;
             appVersion: string | null;
             /**
@@ -11396,6 +11476,40 @@ export interface components {
                 [key: string]: number;
             };
             nextCursor: string | null;
+        };
+        /** @enum {string} */
+        MapProviderId: "osm" | "barikoi" | "google" | "maptiler" | "custom";
+        /** @description Added in 1.95.0 (FR-SET-005). GET /maps/config. */
+        MapConfig: {
+            /** @enum {string} */
+            client: "web" | "app";
+            configuredProvider: components["schemas"]["MapProviderId"];
+            provider: components["schemas"]["MapProviderId"];
+            /** @description Raster template with {z} {x} {y}; the key, if any, is already in it */
+            tileUrl: string | null;
+            /** @description Vector style (MapLibre / Mapbox GL) */
+            styleUrl: string | null;
+            /** @description Must be shown on the map */
+            attribution: string;
+            minZoom: number;
+            maxZoom: number;
+            /** @enum {string|null} */
+            problem: "KEY_MISSING" | "PROVIDER_UNAVAILABLE" | null;
+            offline: {
+                allowed: boolean;
+                maxAreaKm2: number;
+                maxZoom: number;
+            };
+            /** @description OpenStreetMap: draw this when the provider cannot be used or its tiles fail */
+            fallback: {
+                /** @enum {string} */
+                provider: "osm";
+                tileUrl: string;
+                styleUrl: null;
+                attribution: string;
+                minZoom: number;
+                maxZoom: number;
+            };
         };
         MoneyAmount: {
             poisha: number;
@@ -13246,6 +13360,67 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    mapConfig: {
+        parameters: {
+            query: {
+                client: "web" | "app";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapConfig"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+        };
+    };
+    mapTestKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    provider: components["schemas"]["MapProviderId"];
+                    key?: string;
+                    /** @description Tile template or style URL to test instead of the provider default (needed for custom) */
+                    url?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Result of the check */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                        httpStatus: number | null;
+                        /** @enum {string} */
+                        message: "OK" | "KEY_MISSING" | "KEY_REFUSED" | "SESSION_REFUSED" | "PROVIDER_ERROR" | "UNREACHABLE";
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
     appConfig: {
@@ -17016,7 +17191,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Visit"];
+                    "application/json": components["schemas"]["VisitListItem"];
                 };
             };
             404: components["responses"]["Problem"];
@@ -17495,7 +17670,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Promise"];
+                    "application/json": components["schemas"]["PromiseListItem"];
                 };
             };
             404: components["responses"]["Problem"];
@@ -18204,6 +18379,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description Added in 1.94.0. The caller is exempt from attendance; `days` is empty for that reason. */
+                        exempt?: boolean;
                         month: string;
                         /**
                          * Format: date
@@ -18652,6 +18829,8 @@ export interface operations {
                             index?: number;
                             /** @enum {string} */
                             reason?: "LOW_ACCURACY" | "IMPOSSIBLE_SPEED" | "FUTURE_TIME" | "DUPLICATE" | "OFF_DUTY";
+                            /** @description Added in 1.96.0: present (true) only on an OFF_DUTY point of today or yesterday when that day has no work-in on the server yet. Keep the point and send it again after the attendance sync; every other refusal is final. */
+                            retry?: boolean;
                         }[];
                         nextSampling?: components["schemas"]["SamplingConfig"];
                         /** @description Added in 1.58.0. Only when the request had `states` */
@@ -18659,6 +18838,7 @@ export interface operations {
                     };
                 };
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
         };
@@ -19114,6 +19294,30 @@ export interface operations {
                     "application/json": components["schemas"]["Broadcast"];
                 };
             };
+        };
+    };
+    getBroadcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Broadcast"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     listBroadcastRecipients: {

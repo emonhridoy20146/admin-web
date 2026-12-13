@@ -1,6 +1,15 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — contract 1.96.0: the map comes from `/maps/config`; "at the pin?" from the server; approximate location shown
+- API types regenerated from field-api **1.96.0** (was 1.91.0; includes 1.95.0 map settings).
+- Maps: every map now reads `GET /maps/config?client=web` (the map the owner chose for the panel, FR-SET-005). A field-api without it (404, not yet deployed) → `/meta/app-config` as before → OpenStreetMap; any other failure → OpenStreetMap with the notice. A key problem (`problem: KEY_MISSING`) or a vector-only provider → OpenStreetMap with the notice. Mock: `GET /maps/config` from the mock's `map.providers` / `map.keys` / `map.offline` (OpenStreetMap by default).
+- Visits: the location column and map use the server's `pinCheck` (near / far / no pin / no location, and new **uncertain** — "GPS too rough to tell", warning colour, `CircleHelp`) instead of reading a missing far-from-pin flag as near; an older server is worked out as before.
+- Collections: the drawer says it in words next to the distance (near / far from the pin / GPS too rough to tell / the customer has no pin); "far" no longer means only "over 300 m".
+- Tracking: a phone that allows only approximate location shows "Approximate location only" (warning) among GPS / permission / battery, in the row and the drawer (`TrackingStatusRow.precise`).
+- Inbox: new item "Pin set far from the phone" (`customer.pin_far`, `MapPinned`, "Check the pin").
+- Settings → Customers: "Staff pin: furthest from the phone" (`customers.mapPinAutoApplyMaxDistanceM`, metres, per branch; 0 = no limit).
+- Tests: `visit.test.ts` (pinCheck wins), `tracking.test.ts` (approximate), `tile-layer.test.ts`; the maps, field, tracking, collections, admin and inbox journeys pass.
 ### Fixed — the Collections total says what it adds up (CLAUDE.md §6; coordinator 2026-12-13)
 - The big number on `/collections` added money already in the ERP and money still on its way to it under a plain "Total". It now reads "Collected in the field (in the ERP and not yet)", with a line under it saying so and a button "Show only what is in the ERP" (`status=posted`); with a status filter the label says "In the ERP (posted)" or "Not in the ERP yet". field-api has been asked for `totalsByStage {posted, waiting, problem}`; when it lands the three numbers are shown apart. Test: `collection-changes.spec.ts`.
 ### Fixed — phone layouts from the page audit (390 px)

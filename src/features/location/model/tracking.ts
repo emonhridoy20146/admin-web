@@ -51,14 +51,14 @@ export function filterTracking(rows: TrackingRow[], states: readonly string[]): 
 
 export type CheckTone = 'ok' | 'warn' | 'danger' | 'unknown';
 export interface DeviceCheck {
-  key: 'gps' | 'permission' | 'battery';
+  key: 'gps' | 'permission' | 'battery' | 'precise';
   /** i18n value key under `tracking.device.<key>.` */
   value: string;
   tone: CheckTone;
 }
 
 /** GPS, permission and battery optimisation as the phone last reported them; null = never reported. */
-export function deviceChecks(r: Pick<TrackingRow, 'gpsOn' | 'permission' | 'batteryOptimized'>): DeviceCheck[] {
+export function deviceChecks(r: Pick<TrackingRow, 'gpsOn' | 'permission' | 'batteryOptimized'> & { precise?: boolean | null }): DeviceCheck[] {
   const gps: DeviceCheck = r.gpsOn == null ? { key: 'gps', value: 'unknown', tone: 'unknown' } : r.gpsOn ? { key: 'gps', value: 'on', tone: 'ok' } : { key: 'gps', value: 'off', tone: 'danger' };
   const permission: DeviceCheck =
     r.permission == null
@@ -69,7 +69,10 @@ export function deviceChecks(r: Pick<TrackingRow, 'gpsOn' | 'permission' | 'batt
           ? { key: 'permission', value: 'while_in_use', tone: 'warn' }
           : { key: 'permission', value: 'denied', tone: 'danger' };
   const battery: DeviceCheck = r.batteryOptimized == null ? { key: 'battery', value: 'unknown', tone: 'unknown' } : r.batteryOptimized ? { key: 'battery', value: 'on', tone: 'warn' } : { key: 'battery', value: 'off', tone: 'ok' };
-  return [gps, permission, battery];
+  // contract 1.96.0: only approximate location allowed — points are coarse, pins and distances unreliable. Said only when
+  // it is so (a phone that never reported it, or reports precise, adds nothing to the row)
+  const precise: DeviceCheck[] = r.precise === false ? [{ key: 'precise', value: 'approximate', tone: 'warn' }] : [];
+  return [gps, permission, ...precise, battery];
 }
 
 /** Intervals in time order (the server sends them so, but a nightly store need not). */

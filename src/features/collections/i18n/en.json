@@ -156,5 +156,12 @@
     "notInErp": "Not in the ERP yet",
     "mixed": "This total adds money already in the ERP and money still on its way to it.",
     "onlyInErp": "Show only what is in the ERP"
+  },
+  "pinCheck": {
+    "near": "near the pin",
+    "far": "far from the pin",
+    "uncertain": "GPS too rough to tell",
+    "no_pin": "The customer has no pin",
+    "no_location": "No location"
   }
 }

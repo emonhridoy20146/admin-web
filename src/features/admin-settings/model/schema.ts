@@ -85,6 +85,9 @@ export const SECTIONS: SectionDef[] = [
       { key: 'customers.staffVisibility', type: 'enum', options: ['branch', 'assigned'], branch: true },
       // FR-CUS-011: a staff pin for a customer without one applies at once, or always waits for a manager
       { key: 'customers.staffPinApproval', type: 'enum', options: ['when_missing', 'always'], branch: true },
+      // FR-CUS-027 (contract 1.96.0): a staff map pin set further than this from the phone (or with no phone location)
+      // waits for a manager; 0 = no limit (it applies, and the inbox gets "pin set far from the phone")
+      { key: 'customers.mapPinAutoApplyMaxDistanceM', type: 'int', min: 0, max: 5000, unit: 'm', branch: true },
     ],
   },
   {

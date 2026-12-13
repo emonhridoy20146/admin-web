@@ -53,6 +53,11 @@ describe('tracking board model', () => {
       { key: 'battery', value: 'on', tone: 'warn' },
     ]);
     expect(deviceChecks({ gpsOn: true, permission: 'always', batteryOptimized: false }).map((c) => c.tone)).toEqual(['ok', 'ok', 'ok']);
+    // contract 1.96.0: approximate location is a warning between permission and battery; precise or never reported adds nothing
+    expect(deviceChecks({ gpsOn: true, permission: 'always', batteryOptimized: false, precise: false }).map((c) => c.key)).toEqual(['gps', 'permission', 'precise', 'battery']);
+    expect(deviceChecks({ gpsOn: true, permission: 'always', batteryOptimized: false, precise: false })[2]).toEqual({ key: 'precise', value: 'approximate', tone: 'warn' });
+    expect(deviceChecks({ gpsOn: true, permission: 'always', batteryOptimized: false, precise: true })).toHaveLength(3);
+    expect(deviceChecks({ gpsOn: true, permission: 'always', batteryOptimized: false, precise: null })).toHaveLength(3);
     expect(deviceChecks({ gpsOn: null, permission: null, batteryOptimized: null }).map((c) => c.value)).toEqual(['unknown', 'unknown', 'unknown']);
     expect(deviceChecks({ gpsOn: true, permission: 'denied', batteryOptimized: false })[1]).toEqual({ key: 'permission', value: 'denied', tone: 'danger' });
   });

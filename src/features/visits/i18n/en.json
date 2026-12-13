@@ -38,7 +38,8 @@
     "far": "Far from pin",
     "mock": "Mock GPS",
     "none": "No location",
-    "nopin": "No customer pin"
+    "nopin": "No customer pin",
+    "uncertain": "GPS too rough to tell"
   },
   "geoReason": {
     "permission_denied": "Permission denied",

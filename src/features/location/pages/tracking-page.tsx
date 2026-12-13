@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { BatteryWarning, Coffee, LocateFixed, MapPin, MapPinOff, Navigation, RefreshCw, Satellite, ShieldCheck, Smartphone, type LucideIcon } from 'lucide-react';
+import { BatteryWarning, Coffee, LocateFixed, MapPin, MapPinOff, Navigation, RefreshCw, Satellite, ShieldCheck, Smartphone, type LucideIcon, Crosshair } from 'lucide-react';
 import { useBranches } from '@/features/shell';
 import { cn } from '@/shared/lib/cn';
 import { useUi } from '@/shared/lib/ui-store';
@@ -22,7 +22,7 @@ import { countTracking, deviceChecks, filterTracking, isOpen, sortTracking, trac
 import { TrackingGapsPanel } from '../components/tracking-gaps-panel';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const CHECK_ICON: Record<DeviceCheck['key'], LucideIcon> = { gps: Satellite, permission: ShieldCheck, battery: BatteryWarning };
+const CHECK_ICON: Record<DeviceCheck['key'], LucideIcon> = { gps: Satellite, permission: ShieldCheck, precise: Crosshair, battery: BatteryWarning };
 const CHECK_FG: Record<CheckTone, string> = { ok: 'text-success', warn: 'text-warning', danger: 'text-danger', unknown: 'text-fg-tertiary' };
 
 /**
@@ -223,7 +223,7 @@ export function TrackingPage() {
   );
 }
 
-function DeviceChecks({ r }: { r: Pick<TrackingRow, 'gpsOn' | 'permission' | 'batteryOptimized'> }) {
+function DeviceChecks({ r }: { r: Pick<TrackingRow, 'gpsOn' | 'permission' | 'batteryOptimized' | 'precise'> }) {
   const { t } = useTranslation('location');
   return (
     <span className="inline-flex flex-wrap gap-x-2.5 gap-y-1" data-testid="device-checks">

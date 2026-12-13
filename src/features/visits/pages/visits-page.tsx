@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Camera, MapPin, MapPinCheck, MapPinOff, Plus, ShieldAlert, TriangleAlert, Users, X, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Camera, CircleHelp, MapPin, MapPinCheck, MapPinOff, Plus, ShieldAlert, TriangleAlert, Users, X, type LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { useUi } from '@/shared/lib/ui-store';
 import { useGate } from '@/shared/feature/useGate';
@@ -30,6 +30,7 @@ const GEO: Record<GeoState, { icon: LucideIcon; cls: string }> = {
   ok: { icon: MapPinCheck, cls: 'text-success' },
   far: { icon: MapPin, cls: 'text-warning' },
   nopin: { icon: MapPin, cls: 'text-fg-secondary' },
+  uncertain: { icon: CircleHelp, cls: 'text-warning' },
   mock: { icon: ShieldAlert, cls: 'text-st-mock' },
   none: { icon: MapPinOff, cls: 'text-fg-tertiary' },
 };

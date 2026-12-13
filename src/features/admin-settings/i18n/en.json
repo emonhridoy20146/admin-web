@@ -247,6 +247,10 @@
     "microfinance.legalApproved": {
       "label": "Legal approval received",
       "help": "Turn on only after the MRA / legal approval for the cooperative is in hand. It unlocks the Microfinance module flag."
+    },
+    "customers.mapPinAutoApplyMaxDistanceM": {
+      "label": "Staff pin: furthest from the phone",
+      "help": "A staff map pin set further than this from where the phone is (or with no phone location) waits for a manager. 0 = no limit: it applies, and the inbox gets \"Pin set far from the phone\"."
     }
   },
   "units": {
