@@ -16,6 +16,8 @@ import { Select } from '@/shared/ui/form';
 import { Button } from '@/shared/ui/button';
 import { Drawer } from '@/shared/ui/overlay';
 import { useCan } from '@/shared/auth/session';
+import { autoRefreshState } from '@/shared/api/auto-refresh';
+import { UpdatedAt } from '@/shared/ui/updated-at';
 import { useVisits, type Visit } from '../api/visits';
 import { CreateVisitDialog } from '../components/create-visit-dialog';
 import { coWorkState, durationMin, geoState, KINDS, OUTCOMES, type GeoState } from '../model/visit';
@@ -48,6 +50,10 @@ export function VisitsPage() {
   const session = coworkOn ? url.get('session') : '';
   const [limit, setLimit] = useState(25);
   const pager = useCursorPager(cursor, (c) => url.set({ cursor: c }));
+  const openId = url.get('drawer');
+  const [createOpen, setCreateOpen] = useState(false);
+  // FR-W-088: the list reloads every minute; it waits while a visit is open or one is being recorded
+  const refresh = { paused: !!openId || createOpen };
   const q = useVisits({
     ...(session ? { coWorkSessionId: session } : { from: range.from, to: range.to }),
     outcome: outcome || undefined,
@@ -55,12 +61,10 @@ export function VisitsPage() {
     coWork: kind === 'joint' ? 'true' : kind === 'single' ? 'false' : undefined,
     cursor: cursor || undefined,
     limit,
-  });
-  const openId = url.get('drawer');
+  }, refresh);
   const open = q.data?.items.find((v) => v.id === openId) ?? null;
   const [photo, setPhoto] = useState<number | null>(null);
   const canRecord = useCan('visit.record');
-  const [createOpen, setCreateOpen] = useState(false);
 
   const geoCell = (v: Visit) => {
     const s = geoState(v);
@@ -133,6 +137,7 @@ export function VisitsPage() {
         }
       >
         <span>{t('subtitle')}</span>
+        <UpdatedAt at={q.dataUpdatedAt} fetching={q.isFetching} state={autoRefreshState(refresh)} onRefresh={() => void q.refetch()} />
       </PageHeader>
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

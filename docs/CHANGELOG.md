@@ -1,6 +1,11 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Attendance, Collections, Visits and Customers refresh by themselves (FR-W-088, ADR-W43)
+- Owner question: why does the panel not refresh by itself? These four pages only reloaded when the window got focus. Now Attendance (today or the current month), Collections and Visits reload every minute and Customers every two minutes (100-row page; the 500 and 1000 row pages reload on the button only).
+- The timer stops while the tab is hidden and waits while a drawer, a dialog or a form is open (on Customers also while rows are ticked or the search is being typed), so an open record is never moved or closed. A past attendance day has no timer.
+- Each page says "Updated 10:42 AM · refreshes by itself" (or "waiting while a record is open") with a "Refresh now" button. Shared: `shared/api/auto-refresh.ts`, `shared/ui/updated-at.tsx`; common i18n `updated.*` (bn + en).
+- No contract change. Tests: unit (`auto-refresh.test.tsx` with a fake clock, `updated-at.test.tsx`), e2e `auto-refresh.spec.ts` (reloads, waits with the drawer open, carries on; past day and 500 rows have no timer) and a 390 px check in `mobile.spec.ts`.
 ### Added — where a visit was recorded (field-api contract 1.81.0, FR-VIS-007)
 - API types regenerated from field-api 1.81.0 (was 1.77.0; 1.78.0–1.80.0 add nothing the panel needs for this change): `Visit.customerPin`, `geo.fixAt`, `geoUnavailableReason` on responses and the new reason `off_duty`.
 - `/visits` drawer: a small map with the visit point (coloured by the location verdict) and the customer pin (hollow) joined by a dashed line, the distance as text ("পিন থেকে দূরত্ব X মি"), a legend, and "বড় ম্যাপে দেখুন": the staff member's route of that day (`/routes/?user&date`, with `location.history.view`), else the customer map at the point with the customer open (`customer.view`). A visit without a point shows the pin and says so; the accuracy row says "ডিউটির বাইরে (লোকেশন রাখা হয়নি)" for a point the server dropped off duty.
