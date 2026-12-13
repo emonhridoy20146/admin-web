@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — a refused permission change says why (field-api 2026-12-12, FR-RBAC-003; no contract change)
+- field-api now limits someone who holds `rbac.manage` but is not a super admin: never their own permissions or role, never an office admin role, only keys they hold, only their own branches. The Save dialog on Permissions (role matrix and user overrides) says which rule refused it — "your own permissions", "only a super admin can change this role", "not yours: <keys>", "outside your branches" — instead of a bare "not allowed"; the request id stays. Model `model/refusal.ts`, test `refusal.test.ts`.
+- Checked: the panel never lists other people's sign-in sessions, so the new sessions rule (empty list / 404 for office admins unless super admin) needs no change here.
 ### Added — Attendance, Collections, Visits and Customers refresh by themselves (FR-W-088, ADR-W43)
 - Owner question: why does the panel not refresh by itself? These four pages only reloaded when the window got focus. Now Attendance (today or the current month), Collections and Visits reload every minute and Customers every two minutes (100-row page; the 500 and 1000 row pages reload on the button only).
 - The timer stops while the tab is hidden and waits while a drawer, a dialog or a form is open (on Customers also while rows are ticked or the search is being typed), so an open record is never moved or closed. A past attendance day has no timer.
