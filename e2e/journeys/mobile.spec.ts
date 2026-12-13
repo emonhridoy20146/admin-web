@@ -201,6 +201,15 @@ test('at 390 px an inbox item can be snoozed or marked resolved, with words and 
     const box = (await btn.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
   }
+  // every button of every row is whole on screen (page audit 2026-12-13: the main action was cut off at the edge);
+  // overflow is clipped by the page, so the page's own sideways check below does not catch it
+  const width = page.viewportSize()!.width;
+  for (const row of (await items.all()).slice(0, 8)) {
+    for (const b of await row.locator('a, button').all()) {
+      const box = await b.boundingBox();
+      if (box) expect(box.x + box.width, await b.innerText()).toBeLessThanOrEqual(width);
+    }
+  }
   // resolving asks for a reason first
   await first.getByRole('button', { name: inboxBn.markResolved }).click();
   await page.getByRole('dialog').locator('textarea').fill('ফোনে কথা বলে মিটিয়ে নেওয়া হয়েছে');
@@ -225,4 +234,39 @@ test('at 390 px the updated line fits on Visits, Collections, Attendance and Cus
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
+});
+
+/**
+ * Page audit 2026-12-13 at 390 px: conflict cards kept the name to a few letters, customer names were cut to 1–3
+ * letters by the tag chip, and collection cards hid the mock-GPS / no-location flags.
+ */
+test('390 px: conflict names, customer names and collection flags are readable on the cards', async ({ page }) => {
+  await login(page);
+  // conflicts: the amount sits under the text, so the name has the card's width
+  await page.goto('/collections/conflicts/');
+  const card = page.getByTestId('conflict-amount').first();
+  await expect(card).toBeVisible();
+  const name = page.locator('main').locator('a[href^="/customers/"]:visible').first();
+  const nameBox = (await name.boundingBox())!;
+  const amountBox = (await card.boundingBox())!;
+  expect(amountBox.y).toBeGreaterThan(nameBox.y + nameBox.height - 1);
+  expect(await name.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+
+  // customers: smaller pages for the phone, and every visible name fits beside or above its chip
+  await page.goto('/customers/?size=25&filter=tagged_bad');
+  await expect(page).toHaveURL(/size=25/);
+  // the phone shows cards; the desktop table is in the page but hidden, so only visible names count
+  const names = page.locator('main').locator('a[href^="/customers/"]:visible, [data-testid=customer-name]:visible');
+  await expect(names.first()).toBeVisible();
+  for (const n of (await names.all()).slice(0, 10)) {
+    const w = (await n.boundingBox())?.width ?? 0;
+    // a name cut to 1–3 letters was ~30 px wide; a whole short name is well over that
+    expect(w).toBeGreaterThan(48);
+  }
+
+  // collections: a flagged collection shows its flag on the phone card
+  await page.goto('/collections/?range=30d&flag=mock_location');
+  await expect(page.locator('main').getByText(commonBn.flags.mock_location).filter({ visible: true }).first()).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });

@@ -395,7 +395,7 @@ function MobileCard<T>({ row, columns, border, selected, onOpen, onToggle, inert
               ))}
             </div>
           )}
-          {by('badges').length > 0 && <div className="mt-2">{by('badges').map((c) => <span key={c.id}>{c.cell(row)}</span>)}</div>}
+          {by('badges').length > 0 && <div className="mt-2 flex flex-wrap items-center gap-1.5">{by('badges').map((c) => <span key={c.id} className="contents">{c.cell(row)}</span>)}</div>}
         </div>
         {onOpen && (
           <button

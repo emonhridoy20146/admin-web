@@ -140,9 +140,11 @@ function ConflictCard({ c }: { c: Collection }) {
           </p>
           <ConflictHint c={c} />
         </div>
-        <div className="text-end">
+        {/* on a phone the amount and badges go under the text: beside it they squeezed the name to a few letters and the
+            explanation to one word per line (page audit 2026-12-13) */}
+        <div className="text-end max-sm:flex max-sm:basis-full max-sm:flex-wrap max-sm:items-center max-sm:justify-between max-sm:gap-2 max-sm:ps-12 max-sm:text-start" data-testid="conflict-amount">
           <MoneyText poisha={c.amountPoisha} className="text-xl font-semibold" />
-          <div className="mt-1 flex justify-end gap-1.5">
+          <div className="mt-1 flex justify-end gap-1.5 max-sm:mt-0">
             <StatusBadge status={c.status ?? 'conflict'} />
             {waited != null && (
               <Badge tone={waited > 24 * 60 ? 'danger' : 'warning'} icon={false}>

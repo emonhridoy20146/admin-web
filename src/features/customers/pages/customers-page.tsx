@@ -75,9 +75,9 @@ export function CustomersPage() {
   const drawerId = drawer.startsWith('customer:') ? drawer.slice(9) : null;
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [assignOpen, setAssignOpen] = useState(false);
-  // FR-W-088: the 100-row page reloads every two minutes; it waits while a customer is open, rows are ticked or the
+  // FR-W-088: the 25 to 100 row pages reload every two minutes; it waits while a customer is open, rows are ticked or the
   // search box is being typed in. The 500 and 1000 row pages are too heavy to reload on a timer: the button does it.
-  const refresh = { live: size === 100, paused: !!drawerId || assignOpen || picked.size > 0 || q !== qParam };
+  const refresh = { live: size <= 100, paused: !!drawerId || assignOpen || picked.size > 0 || q !== qParam };
   const query = useCustomerPage(params, page, size, refresh);
   const total = query.data?.total;
   const pageCount = total != null ? pageCountOf(total, size) : undefined;
@@ -104,7 +104,8 @@ export function CustomersPage() {
         <div className="flex min-w-0 items-center gap-2.5">
           <span className={cn('h-8 w-[3px] shrink-0 rounded-full', PS_CLASS[r.payState].bar)} aria-hidden />
           <div className="min-w-0">
-            <span className="flex min-w-0 items-center gap-1.5">
+            {/* the tag chip wraps under the name when both do not fit (at 390 px it cut the name to 1–3 letters) */}
+            <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
               {opensCustomer(r.item) ? (
                 <Link href={`/customers/${r.id}/`} onClick={(e) => !(e.metaKey || e.ctrlKey) && e.preventDefault()} className="block max-w-[260px] min-w-0 truncate font-medium text-fg hover:text-primary" lang={locale}>
                   {r.name}
