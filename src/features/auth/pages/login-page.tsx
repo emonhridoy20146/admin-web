@@ -93,7 +93,7 @@ export function LoginPage() {
           <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
           <p className="mt-1.5 text-base text-fg-secondary">{t('subtitle')}</p>
 
-          {reason && <p className="mt-5 rounded-md border border-warning/30 bg-warning-bg px-3 py-2.5 text-sm text-warning">{tc(reason === 'reused' ? 'session.reused' : 'session.expired')}</p>}
+          {reason && <p className="mt-5 rounded-md border border-warning/30 bg-warning-bg px-3 py-2.5 text-sm text-warning">{tc(reason === 'reused' ? 'session.reused' : reason === 'signed_out' ? 'session.signedOut' : 'session.expired')}</p>}
 
           <form onSubmit={submit} className="mt-7 space-y-4" noValidate>
             <Segmented<Biz> label={t('business')} value={biz} onChange={setBiz} options={[{ value: 'fos', label: t('bizFos') }, { value: 'mf', label: t('bizMf') }]} />

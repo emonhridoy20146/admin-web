@@ -21,7 +21,7 @@ export const sections: SectionDef[] = [
   },
   {
     id: 'collections', title: 'shell:sections.collections', icon: Banknote, group: 'field', order: 20,
-    tabs: ['/collections', '/collections/conflicts', '/cash', '/handovers'],
+    tabs: ['/collections', '/collections/conflicts', '/cash', '/money-day', '/handovers'],
     badgeFrom: ['/collections/conflicts', '/handovers'],
   },
   {

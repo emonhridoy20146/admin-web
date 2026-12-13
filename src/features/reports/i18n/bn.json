@@ -302,5 +302,39 @@
       "selfie_upload_stuck": "হাজিরার ছবি আসেনি",
       "outbox_failed": "ERP-তে পাঠানো ব্যর্থ (সিস্টেম)"
     }
+  },
+  "md": {
+    "title": "দিনের টাকা",
+    "subtitle": "সেদিন আদায়ের প্রতিটি টাকা এখন কোথায়। মাঠের হিসাব; ERP-র নিজের হিসাব আলাদা দেখানো হয়েছে।",
+    "generated": "{{at}}-এ হিসাব করা",
+    "date": "দিন",
+    "disagree": "এই হিসাবগুলো মিলছে না (আদায় ≠ জমা + জমা হয়নি, বা ≠ ERP-র অবস্থা)। উপরের সময়সহ জানান।",
+    "collected": "আদায় (গোনা হয়)",
+    "cashNonCash": "নগদ {{cash}} · অন্য {{other}}",
+    "receipts": "{{n}}টি রসিদ",
+    "notHandedIn": "এখনও জমা হয়নি",
+    "handedIn": "জমা হয়েছে {{amount}}",
+    "handedInLabel": "জমা হয়েছে",
+    "inErp": "ERP-তে উঠেছে",
+    "waitingProblem": "অপেক্ষায় {{waiting}} · সমস্যা {{problem}}",
+    "notCounted": "গোনা হয় না",
+    "notCountedSub": "{{n}}টি বাতিল, ফেরত, ফিরিয়ে নেওয়া বা ERP থেকে সরানো",
+    "empty": "সেদিন কোনো আদায় নেই",
+    "balanced": "ERP-র সাথে মিলেছে",
+    "mismatches": "ERP-র সাথে {{n}}টি অমিল",
+    "field": "মাঠের সিস্টেমে",
+    "erpReported": "ERP যা জানিয়েছে",
+    "erpNone": "সেদিন ERP কোনো মাঠের পেমেন্ট জানায়নি।",
+    "erpApart": "ERP-র নিজের হিসাব। মাঠের হিসাবের সাথে যোগ করা হয়নি।",
+    "collectorsOf": "{{branch}}-এর আদায়কারী",
+    "col": {
+      "collector": "আদায়কারী",
+      "collected": "আদায়",
+      "notHandedIn": "জমা হয়নি",
+      "inErp": "ERP-তে",
+      "waiting": "ERP-র অপেক্ষায়",
+      "problem": "সমস্যা",
+      "notCounted": "গোনা হয় না"
+    }
   }
 }

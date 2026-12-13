@@ -185,6 +185,9 @@ const authed = (fn: Handler) => async ({ request, params }: { request: Request; 
   await lag();
   const c = auth(request);
   if (c instanceof Response) return c;
+  // e2e only: `window.__mockFail = ['/dashboard/overview']` makes those GET paths answer 500, to test error states
+  const failing = (globalThis as { __mockFail?: string[] }).__mockFail;
+  if (request.method === 'GET' && failing?.some((f) => new URL(request.url).pathname.endsWith(f))) return problem(500, 'INTERNAL', 'Mock failure for a test', undefined, undefined);
   const res = await fn({ request, params: params as Record<string, string>, ctx: c, url: new URL(request.url) });
   // Plain-string person names (e.g. assignee.name) follow Accept-Language, as field-api is expected to do.
   if (request.headers.get('Accept-Language') === 'bn' && res.headers.get('Content-Type')?.includes('application/json')) {
@@ -1977,7 +1980,7 @@ export const handlers = [
     const to = sp.get('to');
     if (from) all = all.filter((c) => c.recordedAt! >= new Date(`${from}T00:00:00+06:00`).toISOString());
     if (to) all = all.filter((c) => c.recordedAt! < new Date(new Date(`${to}T00:00:00+06:00`).getTime() + 86400000).toISOString());
-    for (const [k, f] of [['method', (c: S['Collection'], v: string) => c.method === v], ['status', (c: S['Collection'], v: string) => v.split(',').includes(c.status!)], ['collectorId', (c: S['Collection'], v: string) => c.collector?.id === v], ['customerId', (c: S['Collection'], v: string) => c.customer?.id === v], ['flag', (c: S['Collection'], v: string) => !!c.flags?.includes(v as never)]] as const) {
+    for (const [k, f] of [['method', (c: S['Collection'], v: string) => v.split(',').includes(c.method!)], ['nonCash', (c: S['Collection'], v: string) => v !== 'true' || c.method !== 'cash'], ['status', (c: S['Collection'], v: string) => v.split(',').includes(c.status!)], ['collectorId', (c: S['Collection'], v: string) => c.collector?.id === v], ['customerId', (c: S['Collection'], v: string) => c.customer?.id === v], ['flag', (c: S['Collection'], v: string) => !!c.flags?.includes(v as never)]] as const) {
       const v = sp.get(k);
       if (v) all = all.filter((c) => f(c, v));
     }
@@ -2443,6 +2446,40 @@ export const handlers = [
     const start = Number(url.searchParams.get('cursor') ?? 0);
     const pageItems = all.slice(start, start + lim);
     return HttpResponse.json({ items: pageItems, counts, nextCursor: start + lim < all.length ? String(start + lim) : null } satisfies S['StuckItemsPage']);
+  })),
+  // 1.90.0 (FR-REP-013): where the money of one day is now — field figures per branch and collector, ERP figures apart
+  http.get(`${BASE}/reports/money-day`, authed(({ ctx, url }) => {
+    const deny = need(ctx, 'report.view');
+    if (deny) return deny;
+    const sc = scope(ctx, url);
+    const date = url.searchParams.get('date') ?? '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return problem(400, 'VALIDATION_FAILED', 'date is required');
+    const day = (iso: string) => new Date(Date.parse(iso) + 6 * 3600_000).toISOString().slice(0, 10);
+    const mine = db.collections.filter((c) => day(c.recordedAt!) === date && sc.includes(db.collectionBranch(c) ?? ''));
+    const amt = (rows: S['Collection'][]) => ({ poisha: rows.reduce((a, c) => a + c.amountPoisha!, 0), count: rows.length });
+    const buckets = (rows: S['Collection'][]): S['MoneyBuckets'] => {
+      const counted = rows.filter((c) => countOf(c).counted);
+      return {
+        collected: { cashPoisha: amt(counted.filter((c) => c.method === 'cash')).poisha, nonCashPoisha: amt(counted.filter((c) => c.method !== 'cash')).poisha, count: counted.length },
+        notCounted: amt(rows.filter((c) => !countOf(c).counted)),
+        handedIn: amt(counted.filter((c) => !!c.depositId)),
+        notHandedIn: amt(counted.filter((c) => !c.depositId)),
+        erp: {
+          posted: amt(counted.filter((c) => c.status === 'posted' || c.status === 'resolved_posted')),
+          waiting: amt(counted.filter((c) => c.status === 'received' || c.status === 'posting')),
+          problem: amt(counted.filter((c) => c.status === 'conflict' || c.status === 'posting_failed')),
+        },
+      };
+    };
+    const branches = [...new Set(mine.map((c) => db.collectionBranch(c)!))].map((bid) => {
+      const rows = mine.filter((c) => db.collectionBranch(c) === bid);
+      const b = db.branches.find((x) => x.id === bid)!;
+      const bk = buckets(rows);
+      const people = [...new Set(rows.map((c) => c.collector!.id!))].map((uid) => ({ ...buckets(rows.filter((c) => c.collector?.id === uid)), collectorId: uid, name: rows.find((c) => c.collector?.id === uid)!.collector!.name ?? '' }));
+      const mismatchCount = bk.erp.waiting.count + bk.erp.problem.count;
+      return { ...bk, branch: { id: b.id!, code: b.code!, name: b.name! }, erpReported: { ...bk.erp.posted, erpFetchedAt: bk.erp.posted.count ? new Date(Date.now() - 4 * 60_000).toISOString() : null }, balanced: mismatchCount === 0, mismatchCount, collectors: people.sort((x, y) => y.collected.cashPoisha + y.collected.nonCashPoisha - (x.collected.cashPoisha + x.collected.nonCashPoisha)) };
+    });
+    return HttpResponse.json({ date, generatedAt: new Date().toISOString(), totals: buckets(mine), branches } satisfies S['MoneyDayReport']);
   })),
   http.get(`${BASE}/reports/reconciliation`, authed(({ ctx, url }) => {
     const deny = need(ctx, 'report.view');

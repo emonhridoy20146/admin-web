@@ -126,3 +126,19 @@ export function useStuckItems(kind: StuckKind | undefined, cursor: string | unde
     refetchIntervalInBackground: false,
   });
 }
+
+// ---------- 1.90.0 (FR-REP-013): where the money of one day is now ----------
+export type MoneyDay = components['schemas']['MoneyDayReport'];
+export type MoneyBuckets = components['schemas']['MoneyBuckets'];
+export type MoneyDayBranch = MoneyDay['branches'][number];
+
+/** Field figures per branch and collector; the ERP's own figure comes apart (`erpReported`) and is never added. */
+export function useMoneyDay(date: string) {
+  const branchId = useBranchId();
+  return useQuery({
+    queryKey: ['reports', 'money-day', { branchId, date }],
+    queryFn: () => unwrap(api.GET('/reports/money-day', { params: { query: { branchId, date } } })),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}

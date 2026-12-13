@@ -302,5 +302,39 @@
       "selfie_upload_stuck": "Attendance photo not arrived",
       "outbox_failed": "Sending to the ERP failed (system)"
     }
+  },
+  "md": {
+    "title": "Money of the day",
+    "subtitle": "Where every taka collected that day is now. Field figures; the ERP's own figure is shown apart.",
+    "generated": "Worked out {{at}}",
+    "date": "Day",
+    "disagree": "These figures do not add up (collected ≠ handed in + not handed in, or ≠ the ERP states). Please report it with the time shown above.",
+    "collected": "Collected (counts)",
+    "cashNonCash": "Cash {{cash}} · other {{other}}",
+    "receipts": "{{n}} receipts",
+    "notHandedIn": "Not handed in yet",
+    "handedIn": "Handed in {{amount}}",
+    "handedInLabel": "Handed in",
+    "inErp": "Posted in the ERP",
+    "waitingProblem": "Waiting {{waiting}} · problem {{problem}}",
+    "notCounted": "Does not count",
+    "notCountedSub": "{{n}} voided, refunded, withdrawn or removed in the ERP",
+    "empty": "No collections that day",
+    "balanced": "Matches the ERP",
+    "mismatches": "{{n}} differences with the ERP",
+    "field": "In the field system",
+    "erpReported": "The ERP reports",
+    "erpNone": "The ERP reported no field payment that day.",
+    "erpApart": "The ERP's own figure. Not added to the field figures.",
+    "collectorsOf": "Collectors of {{branch}}",
+    "col": {
+      "collector": "Collector",
+      "collected": "Collected",
+      "notHandedIn": "Not handed in",
+      "inErp": "In the ERP",
+      "waiting": "Waiting for the ERP",
+      "problem": "Problem",
+      "notCounted": "Does not count"
+    }
   }
 }
