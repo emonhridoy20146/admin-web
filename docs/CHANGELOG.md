@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — inbox items can be snoozed and resolved on a phone (study 2026-12-12)
+- Below 640 px the Snooze and Resolve buttons of an inbox item were hidden, with no other way to do either on a phone. They now sit on their own row under the item's text, with words ("১ দিন স্থগিত", "সমাধান হয়েছে") and 44 px targets; at 640 px and up they stay icon buttons with tooltips. Test: `mobile.spec.ts` (390 px: both visible, ≥ 44 px, resolve with a reason removes the item, no sideways scroll).
 ### Added — where a visit was recorded (field-api contract 1.81.0, FR-VIS-007)
 - API types regenerated from field-api 1.81.0 (was 1.77.0; 1.78.0–1.80.0 add nothing the panel needs for this change): `Visit.customerPin`, `geo.fixAt`, `geoUnavailableReason` on responses and the new reason `off_duty`.
 - `/visits` drawer: a small map with the visit point (coloured by the location verdict) and the customer pin (hollow) joined by a dashed line, the distance as text ("পিন থেকে দূরত্ব X মি"), a legend, and "বড় ম্যাপে দেখুন": the staff member's route of that day (`/routes/?user&date`, with `location.history.view`), else the customer map at the point with the customer open (`customer.view`). A visit without a point shows the pin and says so; the accuracy row says "ডিউটির বাইরে (লোকেশন রাখা হয়নি)" for a point the server dropped off duty.
