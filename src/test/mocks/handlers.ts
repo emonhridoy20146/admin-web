@@ -1373,7 +1373,7 @@ export const handlers = [
     const row: S['VisitListItem'] = {
       id: db.oid('6765'), clientId: b.clientId, customerId: b.customerId, userId: ctx.user.id, checkInAt: b.checkInAt, checkOutAt: b.checkInAt, outcome: b.outcome, geo: null,
       geoUnavailableReason: b.geoUnavailableReason, photoMediaIds: [], source: 'manual', distanceToPinM: null, flags: [], customerPin: null,
-      customer: { id: cust.item.id, name: cust.item.name, code: cust.item.code }, user: { id: ctx.user.id, name: ctx.user.name?.en },
+      customer: { id: cust.item.id, name: cust.item.name, code: cust.item.code }, user: { id: ctx.user.id, name: ctx.user.name?.en }, note: b.note?.trim() || null,
     };
     db.visits.push({ branchId: cust.branchId, row });
     return HttpResponse.json(row, { status: 201 });

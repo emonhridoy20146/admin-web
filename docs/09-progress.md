@@ -48,7 +48,7 @@ Status (2026-11-17): ◐ brought forward on owner request: leave approvals (`/at
 - ☑ ERP and second address labelled on the customer header, Contact card (page and drawer) and list rows / cards, with who · branch, when and Pending approval; Add / Edit / Remove / Request change / History by permission; approvals page `/address-requests` with nav badge; inbox `customer.address_request` with context text (FR-W-085, ADR-W41). Unit, component and e2e (390 / 1440 px, axe) green.
 
 ## Status notes (2026-12-12: record dialogs)
-- ☑ Collect dialog: one Idempotency-Key per payment (was one per dialog lifetime); Collect / New visit dialogs show server errors; Cancel labels; note box removed from New visit (not in the contract). Unit and e2e green.
+- ☑ Collect dialog: one Idempotency-Key per payment (was one per dialog lifetime); Collect / New visit dialogs show server errors; Cancel labels; the New visit note is saved and shown (contract 1.84.0). Unit and e2e green.
 
 ## Status notes (2026-12-02, contract 1.60.0: admin overrides an attendance day)
 - ☑ Contract **1.60.0** pinned (field-api branch `feat/attendance-override-1.60.0` 92845b4, PR #60; FR-ATT-017, ADR-079). Permission catalog 74 keys (`attendance.override`).

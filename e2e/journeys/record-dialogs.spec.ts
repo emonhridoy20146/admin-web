@@ -67,20 +67,27 @@ test('collections: two payments in a row are both recorded; a refused one says w
   await expect(dialog(page).getByRole('button', { name: commonBn.actions.cancel })).toBeVisible();
 });
 
-test('visits and promises: the dialogs say "Cancel" in words, the visit dialog has no note box it cannot save, and a visit is recorded', async ({ page }) => {
+test('visits and promises: the dialogs say "Cancel" in words, a visit is recorded with its note', async ({ page }) => {
   await login(page, 'manager');
   await page.goto('/visits/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(visitsBn.title);
   await page.getByRole('button', { name: visitsBn.create }).click();
   await expect(dialog(page).getByRole('button', { name: commonBn.actions.cancel, exact: true })).toBeVisible();
-  await expect(dialog(page).locator('textarea')).toHaveCount(0);
   await pickCustomer(page);
   await dialog(page).getByLabel(visitsBn.field.outcome).selectOption('not_home');
+  await dialog(page).getByLabel(visitsBn.field.note).fill('দোকান বন্ধ ছিল, কাল সকালে আবার যাব');
   const saved = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/visits'));
   await dialog(page).getByRole('button', { name: visitsBn.create, exact: true }).click();
-  expect((await saved).status()).toBe(201);
+  const savedRes = await saved;
+  expect(savedRes.status()).toBe(201);
   await expect(dialog(page)).toBeHidden();
   await expect(page.getByText(visitsBn.created)).toBeVisible();
+  // the note is saved with the visit (contract 1.84.0) and shown in the drawer
+  // (a page load would re-seed the in-browser mock, so the new visit is opened from the list: it is the newest row)
+  const visit = (await savedRes.json()) as { id: string };
+  await page.locator(`tbody tr[data-row-key="${visit.id}"]`).getByRole('button').first().click();
+  await expect(page.getByRole('dialog')).toContainText('দোকান বন্ধ ছিল, কাল সকালে আবার যাব');
+  await page.keyboard.press('Escape');
 
   await page.goto('/promises/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(promisesBn.title);

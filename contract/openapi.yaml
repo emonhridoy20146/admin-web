@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Howlader Field Operations API
-  version: 1.81.0
+  version: 1.84.0
   description: |
     Contract owned by field-api. Consumers (admin-web, staff-app) generate types from this file.
     Conventions (auth, pagination, idempotency, errors) are described in docs/05-api-contract.md.
@@ -1105,7 +1105,7 @@ paths:
       operationId: listLocationProposals
       parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected] } } ]
       responses:
-        '200': { description: 'OK. Plain array, newest first, max 200 (declared in 1.4.0)', content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/LocationProposal' } } } } }
+        '200': { description: 'OK. Plain array, newest first, max 200 (declared in 1.4.0). Since 1.84.0 the response header `X-Total-Count` is the number of proposals matching the filters (the array stays capped at 200).', headers: { X-Total-Count: { schema: { type: integer } } }, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/LocationProposal' } } } } }
   /location-proposals/mine:
     get:
       tags: [customers]
@@ -1318,7 +1318,8 @@ paths:
         - { name: customerId, in: query, schema: { type: string } }
         - { name: from, in: query, schema: { type: string, format: date } }
         - { name: to, in: query, schema: { type: string, format: date } }
-        - { name: method, in: query, schema: { $ref: '#/components/schemas/PaymentMethod' } }
+        - { name: method, in: query, schema: { type: string }, description: 'One PaymentMethod, or since 1.84.0 several separated by commas (`bkash,nagad,rocket`). An unknown method is 400.' }
+        - { name: nonCash, in: query, schema: { type: string, enum: ['true', 'false'] }, description: 'Added in 1.84.0. `true` = every method but cash (ignored when `method` is given). `totals` follow the same filter.' }
         - { name: status, in: query, schema: { $ref: '#/components/schemas/CollectionStatus' } }
         - { name: flag, in: query, schema: { type: string } }
         - $ref: '#/components/parameters/Limit'
@@ -1999,6 +2000,15 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/VisitCreate' } } } }
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Visit' } } } }
+  /visits/{id}:
+    get:
+      tags: [visits]
+      operationId: getVisit
+      description: 'Added in 1.84.0. One visit by id, in the read scope of the list (a shared link opens it whatever the page). Out of scope or unknown: 404.'
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Visit' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
   /visits/{id}/checkout:
     patch:
       tags: [visits]
@@ -2222,6 +2232,15 @@ paths:
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Promise' } } } }
         '422': { $ref: '#/components/responses/Problem' }
+  /promises/{id}:
+    get:
+      tags: [promises]
+      operationId: getPromise
+      description: 'Added in 1.84.0. One promise by id, in the read scope of the list. Out of scope or unknown: 404.'
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Promise' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
   /customers/{id}/promise-history:
     get:
       tags: [promises]
@@ -3108,7 +3127,7 @@ paths:
       tags: [inbox]
       operationId: listInbox
       description: '1.45.0: `from` / `to` (inclusive Asia/Dhaka business dates) narrow the items to those raised on those days; `counts` follow the same dates. Without them, unchanged.'
-      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: status, in: query, schema: { type: string, enum: [open, snoozed, resolved], default: open } }, { name: type, in: query, schema: { type: string } }, { $ref: '#/components/parameters/FromDate' }, { $ref: '#/components/parameters/ToDate' }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' } ]
+      parameters: [ { $ref: '#/components/parameters/BranchId' }, { name: status, in: query, schema: { type: string, enum: [open, snoozed, resolved], default: open } }, { name: type, in: query, schema: { type: string } }, { name: severity, in: query, schema: { type: string }, description: 'Added in 1.84.0. One of low, medium, high, critical, or several separated by commas (`high,critical`). `counts` are not narrowed by it.' }, { $ref: '#/components/parameters/FromDate' }, { $ref: '#/components/parameters/ToDate' }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' } ]
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/InboxItem' } }, counts: { type: object, additionalProperties: { type: integer } }, nextCursor: { type: [string, 'null'] } } } } } }
   /activity:
@@ -8857,6 +8876,7 @@ components:
     UserPage:
       type: object
       properties:
+        total: { type: integer, description: 'Added in 1.84.0. Users matching the filters in the scope of the caller, whatever the page.' }
         items: { type: array, items: { $ref: '#/components/schemas/User' } }
         nextCursor: { type: [string, 'null'] }
     Session:
@@ -9460,6 +9480,10 @@ components:
             previousAmountPoisha: { type: integer }
         flags: { type: array, items: { type: string, enum: [far_from_pin, mock_location, clock_skew, late_sync, duplicate_txn_ref, not_in_scope_at_record_time, no_location] } }
         distanceToPinM: { type: [integer, 'null'] }
+        counted: { type: boolean, description: 'Added in 1.82.0. THE rule for "this collection counts as money": false when it was withdrawn, voided, refunded, or the payment was removed in the ERP after posting (`erpReversed`). Cash in hand, deposits due, `totals` of GET /collections, dashboard, reports, boards and targets all count exactly the collections with `counted: true`. Clients must use this field, not a list of statuses.' }
+        notCountedReason: { type: [string, 'null'], enum: [withdrawn, voided, refunded, reversed_in_erp, null], description: 'Added in 1.82.0. Why `counted` is false (null when it counts): `withdrawn` (the collector deleted it before deposit), `voided` (the office voided it, or resolved a conflict as void), `refunded` (conflict resolved as refund), `reversed_in_erp` (the office removed the payment in the ERP after it was posted; `status` stays `posted` / `resolved_posted`). The record is never removed.' }
+        erpReversed: { type: boolean, description: 'Documented in 1.82.0 (sent since 1.0). Present and true when the ERP no longer has the payment (removed by the office after posting).' }
+        erpReversedAt: { type: [string, 'null'], description: 'Added in 1.82.0. When the ERP removed the payment (ERP time), present with `erpReversed`.' }
         depositId: { type: [string, 'null'], description: '1.35.0 (FR-CASH-010): the deposit that handed it in. Until then the collection is in the collector''s hand, is not in the ERP and may be edited or withdrawn; from then on it goes to the ERP and cannot be changed.' }
         depositedAt: { type: [string, 'null'], format: date-time, description: '1.35.0' }
         cashOnHand: { $ref: '#/components/schemas/CashPosition' }
@@ -9530,6 +9554,10 @@ components:
                   coveredPoisha: { type: integer, description: 'The part of this collection this deposit covered' }
                   method: { $ref: '#/components/schemas/PaymentMethod' }
                   erpReceiptNo: { type: [string, 'null'], description: '1.35.0: the ERP payment number once posted' }
+                  counted: { type: boolean, description: 'Added in 1.82.0 (lines of a `submitted` deposit). False when the collection was voided, refunded or removed in the ERP after the deposit; it stays on the deposit, marked.' }
+                  notCountedReason: { type: [string, 'null'], enum: [withdrawn, voided, refunded, reversed_in_erp, null], description: 'Added in 1.82.0, see Collection.notCountedReason.' }
+        notCountedPoisha: { type: integer, description: 'Added in 1.82.0 (`submitted` deposits). The amount this deposit handed in that no longer counts (its lines with `counted: false`). The deposit itself is unchanged: it records what was handed over.' }
+        notCountedCount: { type: integer, description: 'Added in 1.82.0. How many lines of this deposit no longer count.' }
         generatedAt: { type: string, format: date-time }
     DepositCreate:
       type: object
@@ -9589,6 +9617,7 @@ components:
         geo: { oneOf: [ { $ref: '#/components/schemas/GeoFix' }, { type: 'null' } ], description: 'null when no GPS fix could be taken (1.2.0); send geoUnavailableReason' }
         geoUnavailableReason: { $ref: '#/components/schemas/VisitGeoUnavailableReason', description: 'Required in practice when geo is null. On responses (1.81.0) present only when geo is null' }
         photoMediaIds: { type: array, items: { type: string } }
+        note: { type: [string, 'null'], maxLength: 500, description: 'Added in 1.84.0. A short note on the visit; returned on Visit and VisitListItem (null when none, and for visits recorded before 1.84.0).' }
         source: { type: string, enum: [manual, suggested] }
         coWorkSessionId: { type: string, description: 'Set when the visit was made together with co-work partners (1.9.0). The server works out who took part.' }
     LatLngPoint:
@@ -10578,13 +10607,17 @@ components:
       required: [mutationId, entity, op, payload]
       properties:
         mutationId: { type: string, format: uuid }
-        entity: { type: string, enum: [visit, collection, note, promise, promise_cancel, deposit, attendance_event, tag, location_proposal, visit_checkout, handover_decision, cash_closing, contact_attempt, broadcast_ack, task_resolve_request, attendance_selfie, customer_phone, customer_phone_edit, collection_withdraw, collection_edit, place, place_edit, place_move_request, prospect, request, request_comment, customer_secondary_address], description: 'customer_secondary_address (1.65.0, FR-CUS-025) payload { customerId, clientId, action: set|edit|remove, text? (set, edit), reason? (edit, remove; 5–500) }; needs customer.address.request and module.customers; see the payload description. request (1.48.0) payload RequestCreate (same as POST /requests; needs request.create and module.requests; idempotent by clientId). request_comment (1.48.0) payload RequestComment plus `requestId` (server id) or `requestClientId` (the clientId of a request sent before; send it after that request, dependsOn); needs module.requests; idempotent by the comment clientId. prospect (1.45.0) payload ProspectCreate (same as POST /prospects; needs prospect.create and module.prospects; idempotent by clientId). promise (1.45.0) may carry followUpOf. place, place_edit, place_move_request (1.38.0): see the payload description. collection_withdraw (1.32.0) payload { collectionId | clientId, reason? }: same as POST /collections/{id}/withdraw; needs collection.withdraw; send it after the collection (dependsOn). collection_edit (1.32.0) payload { collectionId | clientId, amountPoisha?, note?, payerName? }: same as PATCH /collections/{id}; needs collection.edit; a repeat with the same values is a replay. customer_phone_edit (1.70.0) payload { customerId, oldNumber, newNumber }: same as PATCH /customers/{id}/phones/{oldNumber}; needs customer.phone.manage; a repeat changes nothing. customer_phone (1.23.0) payload { customerId, phones: [{ number, label? }] }: same body as POST /customers/{id}/phones; needs permission customer.phone.manage; a repeat adds nothing. attendance_selfie (1.21.0) payload { eventClientId, selfieMediaId }: adds the photo to an attendance event that was sent before its photo uploaded; send it after that event (dependsOn). 1.57.0: attendance_event may carry `selfiePending: true` (photo taken, uploading); the attendance_selfie clears it.' }
+        entity: { type: string, enum: [visit, collection, note, promise, promise_cancel, deposit, attendance_event, tag, location_proposal, visit_checkout, visit_photo, handover_decision, cash_closing, contact_attempt, broadcast_ack, task_resolve_request, attendance_selfie, customer_phone, customer_phone_edit, collection_withdraw, collection_edit, place, place_edit, place_move_request, prospect, request, request_comment, customer_secondary_address], description: 'customer_secondary_address (1.65.0, FR-CUS-025) payload { customerId, clientId, action: set|edit|remove, text? (set, edit), reason? (edit, remove; 5–500) }; needs customer.address.request and module.customers; see the payload description. request (1.48.0) payload RequestCreate (same as POST /requests; needs request.create and module.requests; idempotent by clientId). request_comment (1.48.0) payload RequestComment plus `requestId` (server id) or `requestClientId` (the clientId of a request sent before; send it after that request, dependsOn); needs module.requests; idempotent by the comment clientId. prospect (1.45.0) payload ProspectCreate (same as POST /prospects; needs prospect.create and module.prospects; idempotent by clientId). promise (1.45.0) may carry followUpOf. place, place_edit, place_move_request (1.38.0): see the payload description. collection_withdraw (1.32.0) payload { collectionId | clientId, reason? }: same as POST /collections/{id}/withdraw; needs collection.withdraw; send it after the collection (dependsOn). collection_edit (1.32.0) payload { collectionId | clientId, amountPoisha?, note?, payerName? }: same as PATCH /collections/{id}; needs collection.edit; a repeat with the same values is a replay. customer_phone_edit (1.70.0) payload { customerId, oldNumber, newNumber }: same as PATCH /customers/{id}/phones/{oldNumber}; needs customer.phone.manage; a repeat changes nothing. customer_phone (1.23.0) payload { customerId, phones: [{ number, label? }] }: same body as POST /customers/{id}/phones; needs permission customer.phone.manage; a repeat adds nothing. attendance_selfie (1.21.0) payload { eventClientId, selfieMediaId }: adds the photo to an attendance event that was sent before its photo uploaded; send it after that event (dependsOn). 1.57.0: attendance_event may carry `selfiePending: true` (photo taken, uploading); the attendance_selfie clears it.' }
         op: { type: string, enum: [create, update] }
         payload:
           type: object
           additionalProperties: true
           description: |
             Same body as the matching REST call (1.2.0 documents the mapping):
+            visit_photo (1.83.0) → `{ visitClientId: uuid, photoMediaIds: string[1..5] }`: links photos to the caller's own visit once
+            their upload has finished; ids already linked are skipped (replay-safe), a visit holds 5 at most, each photo must be the
+            caller's own upload (400 VALIDATION_FAILED), unknown or someone else's visit → 404 NOT_FOUND. A `visit` item whose payload
+            is only `{ clientId, photoMediaIds }` (what app builds before 1.83.0 send as op `update`) is accepted as the same link ·
             collection → CollectionCreate (+ idempotencyKey) · visit → VisitCreate · note → POST /customers/{id}/notes body (+ customerId) ·
             promise → POST /promises body · deposit → DepositCreate · attendance_event → POST /attendance/events body ·
             tag → PUT /customers/{id}/tag body (+ customerId) · location_proposal → POST /customers/{id}/location-proposals body (+ customerId) ·
@@ -10624,6 +10657,7 @@ components:
       type: object
       properties:
         serverTime: { type: string, format: date-time }
+        cash: { allOf: [ { $ref: '#/components/schemas/CashPosition' } ], description: 'Added in 1.83.0. The cash position of the caller after this batch was applied (the same object GET /sync/pull returns), so cash in hand is right even when the following pull fails. Present for anyone who may record a deposit (`cash.deposit.record`) while `module.cash` is on. Display only.' }
         results:
           type: array
           items:

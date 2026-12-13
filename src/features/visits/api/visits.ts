@@ -27,13 +27,15 @@ export function useCreateVisit() {
   const qc = useQueryClient();
   return useMutation({
     // `clientId` comes from the dialog: the same on a retry, so a lost answer does not record the visit twice
-    mutationFn: (body: { clientId: string; customerId: string; outcome: VisitOutcome }) =>
+    mutationFn: (body: { clientId: string; customerId: string; outcome: VisitOutcome; note?: string }) =>
       unwrap(api.POST('/visits', {
         body: {
           clientId: body.clientId,
           customerId: body.customerId,
           checkInAt: new Date().toISOString(),
           outcome: body.outcome,
+          // contract 1.84.0: optional, max 500 characters
+          ...(body.note ? { note: body.note } : {}),
           geo: null,
           geoUnavailableReason: 'permission_denied',
         },

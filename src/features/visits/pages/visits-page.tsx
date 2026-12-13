@@ -236,6 +236,7 @@ export function VisitsPage() {
                 { label: t('accuracy'), value: open.geo ? t('metres', { n: formatNumber(Math.round(open.geo.accuracyM)) }) : open.geoUnavailableReason ? t(`geoReason.${open.geoUnavailableReason}`) : '—' },
                 { label: t('source'), value: t(`sourceOf.${open.source ?? 'manual'}`) },
                 { label: t('day'), value: formatDate(open.checkInAt) },
+                ...(open.note ? [{ label: t('visitNote'), value: <span lang={locale}>{open.note}</span>, full: true }] : []),
               ]}
             />
             <VisitMap visit={open} />

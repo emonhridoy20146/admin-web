@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Dialog } from '@/shared/ui/overlay';
 import { Button } from '@/shared/ui/button';
-import { Field, Select } from '@/shared/ui/form';
+import { Field, Select, Textarea } from '@/shared/ui/form';
 import { ErrorBanner } from '@/shared/ui/feedback';
 import { CustomerPicker } from '@/shared/ui/customer-picker';
 import { useCreateVisit, type VisitOutcome } from '../api/visits';
@@ -18,6 +18,7 @@ export function CreateVisitDialog({ open, onOpenChange, initialCustomer }: { ope
   const [customerId, setCustomerId] = useState(initialCustomer?.id ?? '');
   const [customerName, setCustomerName] = useState(initialCustomer?.name ?? '');
   const [outcome, setOutcome] = useState<VisitOutcome | ''>('');
+  const [note, setNote] = useState('');
   const [clientId, setClientId] = useState(() => crypto.randomUUID());
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -25,6 +26,7 @@ export function CreateVisitDialog({ open, onOpenChange, initialCustomer }: { ope
     setCustomerId(initialCustomer?.id ?? '');
     setCustomerName(initialCustomer?.name ?? '');
     setOutcome('');
+    setNote('');
     setErrors({});
     setClientId(crypto.randomUUID());
     create.reset();
@@ -41,7 +43,7 @@ export function CreateVisitDialog({ open, onOpenChange, initialCustomer }: { ope
   const submit = async () => {
     if (!validate()) return;
     try {
-      await create.mutateAsync({ clientId, customerId, outcome: outcome as VisitOutcome });
+      await create.mutateAsync({ clientId, customerId, outcome: outcome as VisitOutcome, note: note.trim() || undefined });
     } catch {
       return; // the dialog stays open with the error and its requestId
     }
@@ -98,6 +100,11 @@ export function CreateVisitDialog({ open, onOpenChange, initialCustomer }: { ope
               ))}
             </Select>
           )}
+        </Field>
+
+        {/* contract 1.84.0: the note is saved with the visit (it was thrown away before; the box was removed until then) */}
+        <Field label={t('field.note')}>
+          {(id) => <Textarea id={id} value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500} />}
         </Field>
       </div>
     </Dialog>
