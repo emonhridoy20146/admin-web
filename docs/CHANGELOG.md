@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — Money of the day (field-api contract 1.91.0, master FR-REP-013)
+- API types regenerated from field-api **1.91.0** (was 1.84.0). 1.85.0–1.89.0 (handover `skipped`, refresh grace + `REFRESH_RACE`, broadcast `clientId`, `/system/jobs`, `system.scheduler_stale`) and 1.91.0 (`/reports/stuck-items`) are used in later changes.
+- New page `/money-day` (Collections section, `report.view`, `module.reports`): for one day (in the link, Asia/Dhaka, never in the future) — collected money that counts (cash / other, receipts), not handed in yet, posted in the ERP (waiting / problem), and what does not count. Per branch: the same field figures and, apart, what the ERP reports with "as of" and "not added to the field figures" (CLAUDE.md §2.6), "matches the ERP" or "n differences" (opens the reconciliation of that day), and the collectors with their buckets. Every figure opens its list. If the parts do not add up to what was collected the page says so instead of showing figures that disagree.
+- Mock API: `GET /reports/money-day`. Tests: `money-day.test.ts`, e2e `money-day.spec.ts` (390 / 1440 px, axe).
 ### Fixed — list pages no longer keep a stale page after a branch switch or reload (study 2026-12-12)
 - Cursor-paged lists (visits, collections, promises, tasks, requests, places, co-work, notices, users, audit, data quality, deposits): the pager remembered the cursors it had passed in memory only, so after the header branch switch (or any filter that clears the cursor) it still said "Page 3" and Previous replayed the old branch's cursors; after a reload or a shared link on page 3 it said "Page 1" with no way back. The pager now starts over whenever the cursor changes without it, and a page opened from a bare cursor says "A later page / পরের কোনো পাতা" with Previous going back to the first page (`useCursorPager`).
 - The branch switch also drops `?page=` (Customers could show an empty page 5 of a smaller branch) and the deposits cursor. It builds the new link from the address bar, so a branch the shell has just put back into the link (remembered from the last visit) cannot bring the old page back.
