@@ -3096,6 +3096,35 @@ export const handlers = [
   // ---------- ERP HR (contract 1.59.0, field-api FR-HR-001..006; admin FR-W-081) ----------
   http.get(`${BASE}/hr/users/:id/attendance`, authed(({ ctx, url, params }) => hrPerson(ctx, url, params.id, 'attendance.view', (u, m) => HttpResponse.json(hr.hrMonth(u, m!)), true))),
   http.get(`${BASE}/users/:id/payslips`, authed(({ ctx, url, params }) => hrPerson(ctx, url, params.id, 'payroll.view', (u, m) => HttpResponse.json(hr.payslips(u, m!)), true))),
+  // 1.62.0 (FR-HR-012): every field staff, branch and area manager in scope, from one ERP call, next to the field month
+  http.get(`${BASE}/hr/performance`, authed(({ ctx, url }) => {
+    const deny = need(ctx, 'target.view');
+    if (deny) return deny;
+    if (!db.settings['erp.hrSync']) return hrOff();
+    const branchId = url.searchParams.get('branchId');
+    const sc = scope(ctx, url);
+    if (branchId && !sc.length) return problem(404, 'NOT_FOUND', 'Branch not found');
+    const month = url.searchParams.get('month') ?? '';
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return problem(400, 'VALIDATION_FAILED', 'month must be YYYY-MM');
+    const cur = db.today().slice(0, 7);
+    const lastDay = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+    const field = month > cur ? [] : perfRows(sc, true, month === cur ? db.today() : lastDay);
+    const people = db.users.filter((u) => u.active && ['field_staff', 'branch_manager', 'area_manager'].includes(u.role ?? '') && (u.role === 'area_manager' ? !branchId : sc.includes(u.branchIds?.[0] ?? '')));
+    const items = people.map((u) => {
+      const p = hr.performance(u, month);
+      const f = u.role === 'field_staff' ? field.find((r) => r.userId === u.id) : undefined;
+      const home = db.branches.find((b) => b.id === u.branchIds?.[0]);
+      return {
+        user: { id: u.id!, name: { bn: u.name?.bn ?? '', en: u.name?.en ?? '' }, employeeCode: u.employeeCode ?? '', role: u.role ?? 'field_staff', branchCode: home?.code ?? null },
+        linked: p.linked, salesTargetPoisha: p.salesTargetPoisha, collectionTargetPoisha: p.collectionTargetPoisha, salesPoisha: p.salesPoisha, collectionsPoisha: p.collectionsPoisha,
+        salesAchievementPct: p.salesAchievementPct, collectionAchievementPct: p.collectionAchievementPct,
+        fos: f ? { targetToDatePoisha: f.targetToDatePoisha ?? 0, collectedPoisha: f.collectedPoisha?.total ?? 0, amountAchievement: f.amountAchievement ?? null, visitAchievement: f.visitAchievement ?? null } : null,
+      };
+    });
+    const expectedToDatePct = month < cur ? 100 : month > cur ? 0 : Math.round((Number(db.today().slice(8, 10)) / Number(lastDay.slice(8, 10))) * 1000) / 10;
+    const body: S['HrTeamPerformance'] = { month, branchId, expectedToDatePct, erpFetchedAt: new Date(Date.now() - 4 * 60_000).toISOString(), stale: false, linked: items.filter((i) => i.linked).length, items };
+    return HttpResponse.json(body);
+  })),
   http.get(`${BASE}/hr/users/:id/performance`, authed(({ ctx, url, params }) => hrPerson(ctx, url, params.id, 'target.view', (u, m) => HttpResponse.json(hr.performance(u, m!)), true))),
   http.get(`${BASE}/hr/users/:id/rules`, authed(({ ctx, url, params }) =>
     hrPerson(ctx, url, params.id, 'attendance.manage', (u) => (hr.linked(u) ? HttpResponse.json(hr.rulesOf(u)) : notLinked())),

@@ -106,7 +106,7 @@ const toTaka = (p: number | null | undefined) => (p == null ? '' : String(Math.r
  * Set the month's totals. Two steps: the form, then a confirmation that names the person, the month and both
  * amounts (CLAUDE.md §3: money confirms name the amount). Not optimistic.
  */
-export function TargetDialog({ open, onOpenChange, userId, name, month, current }: { open: boolean; onOpenChange: (o: boolean) => void; userId: string; name: string; month: string; current?: HrPerformance }) {
+export function TargetDialog({ open, onOpenChange, userId, name, month, current }: { open: boolean; onOpenChange: (o: boolean) => void; userId: string; name: string; month: string; current?: Pick<HrPerformance, 'salesTargetPoisha' | 'collectionTargetPoisha'> & { notes?: string | null } }) {
   const { t } = useTranslation('hr');
   const { t: tc } = useTranslation();
   const [d, setD] = useState<TargetDraft>({ sales: '', collection: '', notes: '' });

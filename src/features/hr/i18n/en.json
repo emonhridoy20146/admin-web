@@ -170,7 +170,16 @@
   "targets": {
     "title": "ERP targets",
     "subtitle": "Each staff member's monthly sales and collection target from the ERP, with achievement.",
-    "empty": "No field staff in this branch"
+    "empty": "No staff in this branch",
+    "field": "Field collections (this app)",
+    "fieldOf": "{{pct}} of {{target}} target to date",
+    "fieldNone": "No field target",
+    "fieldHelp": "Field collections are this app's own figure and are never added to the ERP's.",
+    "expected": "Expected by today: {{pct}} of the month",
+    "linked": "{{n}} of {{total}} linked to the ERP",
+    "branch": "Branch {{code}}",
+    "open": "Open {{name}}'s target",
+    "drawerTitle": "{{name}} — ERP target"
   },
   "payroll": {
     "title": "Payroll",

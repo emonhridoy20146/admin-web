@@ -117,6 +117,13 @@ for (const width of [390, 1440]) {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.clock.setFixedTime(NOW);
       await login(page);
+      // FR-HR-012: the team targets are one request, never one per person
+      const calls = { team: 0, person: 0 };
+      page.on('request', (r) => {
+        const p = new URL(r.url()).pathname;
+        if (p.endsWith('/hr/performance')) calls.team += 1;
+        if (/\/hr\/users\/[^/]+\/performance$/.test(p)) calls.person += 1;
+      });
       if (width >= 640) {
         await nav(page, hrBn.targets.title, S.staff);
       } else {
@@ -125,6 +132,21 @@ for (const width of [390, 1440]) {
       }
       await expect(page.getByTestId('hr-month')).toHaveText('নভেম্বর ২০২৬');
       await expect(shown(page, 'a[href*="stab=hr-target"]').first()).toBeVisible();
+      // FR-HR-012: the field month sits next to the ERP's, with the share of the month gone and the ERP's "as of"
+      await expect(page.getByTestId('hr-expected')).toContainText(hrBn.targets.expected.split('{{')[0]!.trim());
+      await expect(page.getByTestId('hr-team-summary').getByTestId('hr-source')).toBeVisible();
+      expect(calls.team).toBeGreaterThanOrEqual(1);
+      expect(calls.person).toBe(0);
+      // a person's per-branch split stays one tap away on this page too (the target drawer, deep-linkable)
+      const href = (await shown(page, 'a[href*="stab=hr-target"]').first().getAttribute('href'))!;
+      const id = new URLSearchParams(href.split('?')[1]).get('drawer')!;
+      await page.goto(`/hr/targets/?drawer=${id}`);
+      const targetDrawer = page.getByRole('dialog');
+      await expect(targetDrawer.getByTestId('hr-target')).toBeVisible();
+      await expect(targetDrawer.getByText(hrBn.target.byBranch)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page).not.toHaveURL(/drawer=/);
+      if (width >= 640) await expect(page.getByTestId('hr-field-month').first()).toBeVisible();
       if (width >= 640) {
         await page.getByRole('button', { name: new RegExp(`^${hrBn.target.collections}`) }).click();
         await expect(page).toHaveURL(/sort=-collectionPct/);

@@ -5,7 +5,7 @@
  * day, 3 small lates = 1 day).
  */
 import { isApiError } from '@/shared/api/problem';
-import { getFormatPrefs, toBnDigits } from '@/shared/lib/format';
+import { getFormatPrefs, pickText, toBnDigits, type Locale } from '@/shared/lib/format';
 import type { components } from '@/shared/api/schema';
 
 type S = components['schemas'];
@@ -121,12 +121,20 @@ export function componentLabel(key: string): string | null {
 // ---------- targets ----------
 export const PERF_SORTS = ['name', 'salesPct', 'collectionPct', 'sales', 'collections'] as const;
 export type PerfSort = (typeof PERF_SORTS)[number];
-export interface PerfRow {
+/** GET /hr/performance (1.62.0): the whole team's ERP month from one ERP call, with the field month next to it. */
+export type TeamPerf = S['HrTeamPerformance'];
+export type TeamPerfItem = TeamPerf['items'][number];
+type PerfFigures = Pick<HrPerformance, 'salesAchievementPct' | 'collectionAchievementPct' | 'salesPoisha' | 'collectionsPoisha'>;
+export interface PerfRow<P extends PerfFigures = TeamPerfItem> {
   userId: string;
   name: string;
-  perf: HrPerformance | null;
+  perf: P | null;
   /** NOT_LINKED_TO_ERP, an error, or still loading */
   state: 'ok' | 'not_linked' | 'error' | 'loading';
+}
+/** One row per person of the team answer; a person without an ERP employee keeps their row, marked not linked. */
+export function teamRows(items: TeamPerfItem[] | undefined, locale: Locale): PerfRow[] {
+  return (items ?? []).map((i) => ({ userId: i.user.id, name: pickText(i.user.name, locale), perf: i.linked ? i : null, state: i.linked ? 'ok' : 'not_linked' }));
 }
 /** A table sort ("-salesPct" = highest first) → a known key and direction; unknown → highest sales % first. */
 export function parseSort(raw: string): { key: PerfSort; desc: boolean } {
@@ -138,15 +146,15 @@ export function parseSort(raw: string): { key: PerfSort; desc: boolean } {
  * Sort by a column. Rows without the number (no target, not linked, not loaded) always go last, whichever the
  * direction; ties and names by name.
  */
-export function sortPerf(rows: PerfRow[], sort: string, collator: Intl.Collator = new Intl.Collator('en')): PerfRow[] {
+export function sortPerf<R extends PerfRow<PerfFigures>>(rows: R[], sort: string, collator: Intl.Collator = new Intl.Collator('en')): R[] {
   const { key, desc } = parseSort(sort);
-  const val = (r: PerfRow): number | null => {
+  const val = (r: R): number | null => {
     const p = r.perf;
     if (!p) return null;
     const v = { name: 0, salesPct: p.salesAchievementPct, collectionPct: p.collectionAchievementPct, sales: p.salesPoisha, collections: p.collectionsPoisha }[key];
     return v ?? null;
   };
-  const byName = (a: PerfRow, b: PerfRow) => collator.compare(a.name, b.name);
+  const byName = (a: R, b: R) => collator.compare(a.name, b.name);
   return [...rows].sort((a, b) => {
     if (key === 'name') return desc ? byName(b, a) : byName(a, b);
     const x = val(a);

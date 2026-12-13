@@ -1,6 +1,11 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — ERP targets: the team in one request, with the field month beside the ERP's (FR-HR-012, contract 1.62.0; ADR-W38 update)
+- `/hr/targets` read each field staff member's month separately (one request per person, up to 100 on a branch, and on "All branches" every person). It now makes **one** request, `GET /hr/performance`, which field-api answers from one ERP call.
+- The list now also shows branch and area managers (the people the ERP gives targets), each person's branch code, and a separate column "Field collections (this app)" (collected against the daily targets summed to date), which is never added to the ERP's figures. Above the table: the share of the month gone ("expected by today"), how many people are linked to the ERP, and the ERP's "as of" / stale mark.
+- A manager's name opens their target and per-branch split in a drawer on this page (`?drawer=`); field staff still open the staff drawer's Target tab. "Set target" reads the person's month first, so the dialog opens with their note.
+- Mock: `GET /hr/performance`. Tests: `teamRows` unit test; e2e `hr-erp.spec.ts` checks one team request and no per-person request, the summary line, the field column and the deep-linked target drawer.
 ### Added — Settings → Maps (FR-W-091, master FR-SET-005, contract 1.95.0; ADR-W47)
 - `/admin/settings/maps` (`settings.manage`; in the Admin section and linked from Settings): the map service of this panel and of the staff app (OpenStreetMap, Barikoi, Google Map Tiles, MapTiler or a custom tile address, with credit line and zooms under "More options"), what each draws now and why it fell back, the keys (saved / no key, enter or replace in a password field, "Test key" with the answer in words, remove; a saved key is never shown), offline maps for the app, and a preview of the panel's map. Saved with a reason; the dialog lists the changes in words, never a key. The page names the hosts the hosting must allow (`TILE_ORIGIN`).
 - Settings: the raw `map.providers` / `map.keys` / `map.offline` values are no longer listed among "other settings" (a key would have shown there); a "Maps" card links to the new page.
