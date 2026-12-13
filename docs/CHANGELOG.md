@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — two tabs refreshing the sign-in at once no longer sign the user out (field-api 1.86.0)
+- Each tab refreshed its access token on its own; when two did it at the same moment, the loser's refresh token had just been rotated and the server answered as if it were stolen, signing the user out. Now the tabs of a browser take turns (Web Locks API, `fos-admin-refresh`), and field-api's new `409 REFRESH_RACE` ("another refresh won") is waited out and retried once — never a sign-out. `REFRESH_REUSED` still signs out with its own reason. No new contract fields (the code is in field-api 1.86.0's description of `POST /auth/refresh`).
+- Test: `src/shared/auth/__tests__/refresh.test.ts`.
 ### Added — Attendance, Collections, Visits and Customers refresh by themselves (FR-W-088, ADR-W43)
 - Owner question: why does the panel not refresh by itself? These four pages only reloaded when the window got focus. Now Attendance (today or the current month), Collections and Visits reload every minute and Customers every two minutes (100-row page; the 500 and 1000 row pages reload on the button only).
 - The timer stops while the tab is hidden and waits while a drawer, a dialog or a form is open (on Customers also while rows are ticked or the search is being typed), so an open record is never moved or closed. A past attendance day has no timer.
