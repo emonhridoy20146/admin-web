@@ -1,6 +1,11 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — scheduled work on the System page, in plain words (field-api contracts 1.88.0 / 1.89.0, FR-SYS-001/002)
+- API types regenerated from field-api **1.91.0** (was 1.84.0).
+- System page (`/admin/system`, `settings.manage`) gains **Scheduled work**: one sentence first — "all scheduled jobs are running on time", "some scheduled work needs a look", or, when the scheduler has stopped, "nothing has run for over 20 minutes (last …); reports, reminders and ERP sending wait until it runs again". Then each job, what needs a look first: on time / running now / late / failed (with the error) / never ran, when it last finished and how many runs; and what waits to be sent to the ERP (waiting, failed, paused, next try). Reloads every minute (not in a hidden tab).
+- Inbox: the new `system.scheduler_stale` alert has a label and icon and opens this card (`/admin/system/#jobs`; the server links the API path `/system/jobs`).
+- Mock API: `GET /system/jobs`. Tests: `system.test.ts`, `inbox-href.test.ts`, e2e `system-jobs.spec.ts` (390 / 1440 px, axe).
 ### Added — Attendance, Collections, Visits and Customers refresh by themselves (FR-W-088, ADR-W43)
 - Owner question: why does the panel not refresh by itself? These four pages only reloaded when the window got focus. Now Attendance (today or the current month), Collections and Visits reload every minute and Customers every two minutes (100-row page; the 500 and 1000 row pages reload on the button only).
 - The timer stops while the tab is hidden and waits while a drawer, a dialog or a form is open (on Customers also while rows are ticked or the search is being typed), so an open record is never moved or closed. A past attendance day has no timer.

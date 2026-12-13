@@ -623,6 +623,24 @@ export const handlers = [
     return HttpResponse.json(body);
   })),
   http.get(`${BASE}/system/erp-employees`, authed(({ ctx }) => need(ctx, 'user.manage') ?? HttpResponse.json({ items: db.erpEmployees }))),
+  // 1.88.0 (FR-SYS-001): scheduled jobs and the outbox; `?mockJobs=stale` on the page URL is not seen here, so a test sets window.__mockJobsStale
+  http.get(`${BASE}/system/jobs`, authed(({ ctx }) => {
+    const deny = need(ctx, 'settings.manage');
+    if (deny) return deny;
+    const now = Date.now();
+    const ago = (m: number) => new Date(now - m * 60_000).toISOString();
+    const stale = typeof window !== 'undefined' && !!(window as unknown as { __mockJobsStale?: boolean }).__mockJobsStale;
+    return HttpResponse.json({
+      serverTime: ago(0),
+      scheduler: { lastTickAt: stale ? ago(47) : ago(1), stale, staleAfterMin: 20 },
+      jobs: [
+        { name: 'erp.customerRefresh', module: 'erp', schedule: '*/10 * * * *', state: 'ok', lastSlotAt: ago(4), lastStartedAt: ago(4), lastFinishedAt: ago(3), lastError: null, runs: 412 },
+        { name: 'promises.markBroken', module: 'promises', schedule: '5 0 * * *', state: 'ok', lastSlotAt: ago(600), lastStartedAt: ago(600), lastFinishedAt: ago(599), lastError: null, runs: 31 },
+        { name: 'reports.dailyDigest', module: 'reports', schedule: '0 21 * * *', state: 'failed', lastSlotAt: ago(180), lastStartedAt: ago(180), lastFinishedAt: ago(179), lastError: 'ERP timeout after 30 s', runs: 30 },
+      ],
+      outbox: [{ type: 'collection.post', pending: 3, failed: 1, oldestDueAt: ago(-5), paused: false }],
+    } satisfies S['SystemJobs']);
+  })),
   http.get(`${BASE}/system/health`, () => HttpResponse.json({ status: 'ok', version: '1.6.0', mongo: 'ok', erp: 'ok', storage: 'db', cloudStorage: 'cloudinary', erpWebhook: { enabled: true, lastReceivedAt: erpLastWebhookAt } })),
   // FR-MED-003: photos of previous months; the mock keeps counts per month (no files)
   http.get(`${BASE}/media/purge/preview`, authed(({ ctx, url }) => {

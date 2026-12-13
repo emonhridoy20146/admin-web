@@ -32,3 +32,23 @@ describe('system health', () => {
     expect(syncCounts(rows, now)).toEqual({ ok: 1, warn: 1, bad: 1, pending: 5 });
   });
 });
+
+import { jobLabel, jobsLevel, sortJobs } from '../model/system';
+
+/** FR-SYS-001 (1.88.0 / 1.89.0): scheduled work in plain words. */
+describe('scheduled jobs', () => {
+  const job = (name: string, state: 'ok' | 'running' | 'late' | 'failed' | 'never') => ({ name, module: 'm', schedule: '* * * * *', state, lastSlotAt: null, lastStartedAt: null, lastFinishedAt: null, lastError: null, runs: 0 });
+  const base = { serverTime: '2026-12-13T00:00:00Z', scheduler: { lastTickAt: null, stale: false, staleAfterMin: 20 }, jobs: [job('a', 'ok')], outbox: [] };
+  it('a stopped scheduler is the worst, then failures, then late or paused', () => {
+    expect(jobsLevel(base)).toBe('ok');
+    expect(jobsLevel({ ...base, scheduler: { ...base.scheduler, stale: true } })).toBe('bad');
+    expect(jobsLevel({ ...base, jobs: [job('a', 'failed')] })).toBe('bad');
+    expect(jobsLevel({ ...base, outbox: [{ type: 't', pending: 1, failed: 2, oldestDueAt: null, paused: false }] })).toBe('bad');
+    expect(jobsLevel({ ...base, jobs: [job('a', 'late')] })).toBe('warn');
+    expect(jobsLevel(undefined)).toBe('warn');
+  });
+  it('what needs a look comes first', () => {
+    expect(sortJobs([job('z', 'ok'), job('b', 'failed'), job('a', 'late')]).map((j) => j.name)).toEqual(['b', 'a', 'z']);
+  });
+  it('job names are readable', () => expect(jobLabel('erp.customerRefresh')).toBe('Erp customer refresh'));
+});
