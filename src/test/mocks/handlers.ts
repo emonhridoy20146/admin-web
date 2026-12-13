@@ -2142,7 +2142,7 @@ export const handlers = [
     if (from && to && from > to) return problem(400, 'VALIDATION_FAILED', 'from is after to');
     const inScope = db.inbox.filter((i) => (!i.branchId || sc.includes(i.branchId)) && (!from || dayOf(i.createdAt!) >= from) && (!to || dayOf(i.createdAt!) <= to));
     const sev = { critical: 0, high: 1, medium: 2, low: 3 } as const;
-    const all = inScope.filter((i) => i.status === st).filter((i) => !type || i.type?.startsWith(type)).sort((a, b) => sev[a.severity!] - sev[b.severity!] || (a.createdAt! < b.createdAt! ? -1 : 1));
+    const all = inScope.filter((i) => i.status === st).filter((i) => !type || i.type?.startsWith(type)).filter((i) => !url.searchParams.get('severity') || url.searchParams.get('severity')!.split(',').includes(i.severity!)).sort((a, b) => sev[a.severity!] - sev[b.severity!] || (a.createdAt! < b.createdAt! ? -1 : 1));
     const counts: Record<string, number> = { open: 0, critical: 0, high: 0, medium: 0, low: 0 };
     for (const i of inScope.filter((x) => x.status === 'open')) {
       counts.open!++;

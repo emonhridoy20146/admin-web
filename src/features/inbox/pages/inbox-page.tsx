@@ -1,16 +1,17 @@
 'use client';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { CheckCheck } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/page';
 import { Card } from '@/shared/ui/card';
+import { Button } from '@/shared/ui/button';
 import { EmptyState, ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { FilterChip } from '@/shared/ui/primitives';
 import { ReasonDialog } from '@/shared/ui/reason-dialog';
 import { formatNumber } from '@/shared/lib/format';
 import { oneOf, useUrlState } from '@/shared/lib/url-state';
-import { useInbox, useResolveInbox, useSnooze, type InboxItem } from '../api/inbox';
+import { useInboxPages, useResolveInbox, useSnooze, type InboxItem } from '../api/inbox';
 import { InboxRow } from '../components/inbox-item';
 import { DateRangeFilter, useDateRange } from '@/shared/ui/date-range-filter';
 import { FEED_PRESETS } from '@/shared/lib/date-range';
@@ -23,14 +24,14 @@ export function InboxPage() {
   const { t: tc } = useTranslation();
   const url = useUrlState();
   const status = oneOf(url.get('status'), STATUSES, 'open');
-  const sev = url.get('severity');
+  const sev = oneOf(url.get('severity'), ['', ...SEV] as const, '');
   const range = useDateRange({ presets: FEED_PRESETS, fallback: 'all', reset: [] });
-  const q = useInbox(status, 100, range);
+  const q = useInboxPages(status, status === 'open' && sev ? sev : undefined, range);
   const snooze = useSnooze();
   const resolve = useResolveInbox();
   const [resolving, setResolving] = useState<InboxItem | null>(null);
-  const items = (q.data?.items ?? []).filter((i) => !sev || i.severity === sev);
-  const counts = q.data?.counts ?? {};
+  const items = useMemo(() => (q.data?.pages ?? []).flatMap((p) => p.items ?? []), [q.data]);
+  const counts = q.data?.pages[0]?.counts ?? {};
 
   return (
     <>
@@ -88,7 +89,8 @@ export function InboxPage() {
             <section key={s} aria-label={tc(`severity.${s}`)}>
               <h2 className="flex items-center gap-2 border-b border-line bg-surface-subtle px-5 py-2 text-xs font-semibold text-fg-secondary">
                 {tc(`severity.${s}`)}
-                <span className="tabular text-fg-tertiary">{formatNumber(items.filter((i) => i.severity === s).length)}</span>
+                {/* the server's count of this severity, not only the loaded rows */}
+                <span className="tabular text-fg-tertiary">{formatNumber(status === 'open' && counts[s] != null ? counts[s]! : items.filter((i) => i.severity === s).length)}</span>
               </h2>
               <ul className="divide-y divide-line">
                 {items.filter((i) => i.severity === s).map((i) => (
@@ -104,6 +106,13 @@ export function InboxPage() {
           ))
         )}
       </Card>
+      {q.hasNextPage && (
+        <div className="mt-4 flex justify-center">
+          <Button variant="secondary" loading={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()} data-testid="inbox-more">
+            {t('more', { n: formatNumber(items.length) })}
+          </Button>
+        </div>
+      )}
       <ReasonDialog
         open={!!resolving}
         onOpenChange={(o) => !o && setResolving(null)}

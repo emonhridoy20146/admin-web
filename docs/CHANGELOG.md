@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — the inbox shows every item, and a severity chip shows what it promises (study 2026-12-12; contract 1.84.0)
+- `/inbox` stopped at the first 100 items and filtered the severity in the browser, so with many items a chip could say "Low 30" over an empty list, and item 101 onward was unreachable. The severity is now the server's filter (`severity`, field-api 1.84.0), the list loads 50 at a time with "Load more (showing n)", and each severity heading shows the server's count, not only the loaded rows. Reloads every minute (not in a hidden tab).
+- Mock API: `severity` on GET /inbox. Test: e2e `inbox-pages.spec.ts`.
 ### Added — Attendance, Collections, Visits and Customers refresh by themselves (FR-W-088, ADR-W43)
 - Owner question: why does the panel not refresh by itself? These four pages only reloaded when the window got focus. Now Attendance (today or the current month), Collections and Visits reload every minute and Customers every two minutes (100-row page; the 500 and 1000 row pages reload on the button only).
 - The timer stops while the tab is hidden and waits while a drawer, a dialog or a form is open (on Customers also while rows are ticked or the search is being typed), so an open record is never moved or closed. A past attendance day has no timer.

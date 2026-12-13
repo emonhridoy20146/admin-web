@@ -62,5 +62,6 @@
     "breakCount": "Broken {{n}} times",
     "requestedBy": "Requested by",
     "askedText": "New address"
-  }
+  },
+  "more": "Load more (showing {{n}})"
 }
