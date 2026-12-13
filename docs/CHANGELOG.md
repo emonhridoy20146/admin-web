@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — inbox items can be snoozed and resolved on a phone (study 2026-12-12)
+- Below 640 px the Snooze and Resolve buttons of an inbox item were hidden, with no other way to do either on a phone. They now sit on their own row under the item's text, with words ("১ দিন স্থগিত", "সমাধান হয়েছে") and 44 px targets; at 640 px and up they stay icon buttons with tooltips. Test: `mobile.spec.ts` (390 px: both visible, ≥ 44 px, resolve with a reason removes the item, no sideways scroll).
 ### Fixed — the dashboard's mobile-money figure opens its own list (field-api contract 1.84.0)
 - "Every KPI links to its list": on the Overview, the bKash · Nagad · Rocket row of today's payment-method card opened all of today's collections, cash included. It now opens `/collections/?method=non_cash`, which asks field-api for `nonCash=true` (contract **1.84.0**, API types regenerated, was 1.81.0); the list's total is the figure that was clicked. The Collections method filter gains "All but cash / নগদ ছাড়া সব".
 - Mock API: `method` takes a comma list and `nonCash=true`. Test: e2e `dashboard-links.spec.ts`.
