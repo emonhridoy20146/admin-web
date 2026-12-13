@@ -247,8 +247,15 @@ export function CollectionsPage() {
       <Card className="mb-4 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <div className="text-sm text-fg-tertiary">
-              {t('total')} · {t('excludesVoided')}
+            {/* CLAUDE.md §6: never one unlabelled sum of ERP and field money. The server gives totals by method only, so
+                the label says what is in the number (coordinator 2026-12-13); a split by ERP stage follows from field-api */}
+            <div className="text-sm text-fg-tertiary" data-testid="collections-total-label">
+              {status === 'posted' || status === 'resolved_posted'
+                ? t('totalLabel.inErp')
+                : status === 'received' || status === 'posting' || status === 'conflict' || status === 'posting_failed'
+                  ? t('totalLabel.notInErp')
+                  : t('totalLabel.field')}{' '}
+              · {t('excludesVoided')}
             </div>
             {q.isLoading ? (
               <Skeleton className="mt-1 h-8 w-40" />
@@ -262,6 +269,14 @@ export function CollectionsPage() {
             {range.choice !== 'custom' ? tc(`range.${range.choice}`) : rangeLabel(range)}
           </div>
         </div>
+        {!status && (
+          <p className="mt-1 text-sm text-fg-secondary" data-testid="collections-total-split">
+            {t('totalLabel.mixed')}{' '}
+            <button type="button" className="font-medium text-primary hover:underline" onClick={() => (reset(), url.set({ status: 'posted', cursor: null }))}>
+              {t('totalLabel.onlyInErp')}
+            </button>
+          </p>
+        )}
         {sum > 0 && (
           <>
             <div

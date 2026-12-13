@@ -149,5 +149,12 @@
     "question": "Record {{amount}} from {{name}}?",
     "confirm": "Record {{amount}}",
     "note": "Check the amount and the receipt number: once saved, a collection can only be voided with a reason."
+  },
+  "totalLabel": {
+    "field": "Collected in the field (in the ERP and not yet)",
+    "inErp": "In the ERP (posted)",
+    "notInErp": "Not in the ERP yet",
+    "mixed": "This total adds money already in the ERP and money still on its way to it.",
+    "onlyInErp": "Show only what is in the ERP"
   }
 }
