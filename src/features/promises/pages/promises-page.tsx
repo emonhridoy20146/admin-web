@@ -12,7 +12,7 @@ import { addDays, todayDhaka } from '@/shared/lib/time';
 import { oneOf, useUrlState } from '@/shared/lib/url-state';
 import { PageHeader, DescList } from '@/shared/ui/page';
 import { DataTable, useCursorPager, type Column } from '@/shared/ui/data-table';
-import { EmptyState } from '@/shared/ui/feedback';
+import { EmptyState, ErrorBanner } from '@/shared/ui/feedback';
 import { Badge } from '@/shared/ui/badge';
 import { DateRangeFilter, useDateRange } from '@/shared/ui/date-range-filter';
 import { StaffSelect } from '@/shared/ui/staff-select';
@@ -23,7 +23,7 @@ import { MoneyText } from '@/shared/ui/money';
 import { Button } from '@/shared/ui/button';
 import { Drawer } from '@/shared/ui/overlay';
 import { ReasonDialog } from '@/shared/ui/reason-dialog';
-import { useCancelPromise, useCustomerPromises, usePromiseCount, usePromises, type PromiseItem } from '../api/promises';
+import { useCancelPromise, useCustomerPromises, usePromise, usePromiseCount, usePromises, type PromiseItem } from '../api/promises';
 import { AttemptBadge, PromiseChain, PROMISE_TONE } from '../components/promise-chain';
 import type { FollowUpOf } from '../components/create-promise-dialog';
 import { FilterChip, Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/primitives';
@@ -119,11 +119,15 @@ function PromiseList({ mode }: { mode: 'all' | 'today' | 'upcoming' }) {
   const inList = q.data?.items.find((p) => p.id === openId) ?? null;
   // a chain step can be a promise outside this page of the list: it is found among the customer's promises
   const [drawerCustomer, setDrawerCustomer] = useState<string | null>(null);
+  // a link to a promise that is not on this page (inbox, customer page, shared link) asks for that one promise; the
+  // customer's promises then give the names and the chain
+  const one = usePromise(openId || null, !!openId && !inList && !q.isPending && !drawerCustomer);
+  const customerOf = inList?.customerId ?? one.data?.customerId;
   useEffect(() => {
-    if (inList?.customerId) setDrawerCustomer(inList.customerId);
-  }, [inList?.customerId]);
-  const custPromises = useCustomerPromises(openId ? (inList?.customerId ?? drawerCustomer) : null);
-  const open = inList ?? custPromises.data?.find((p) => p.id === openId) ?? null;
+    if (customerOf) setDrawerCustomer(customerOf);
+  }, [customerOf]);
+  const custPromises = useCustomerPromises(openId ? (customerOf ?? drawerCustomer) : null);
+  const open = inList ?? custPromises.data?.find((p) => p.id === openId) ?? (one.data?.id === openId ? one.data : null) ?? null;
   const chain = open?.id ? chainOf(open.id, custPromises.data ?? [open]) : [];
   const [follow, setFollow] = useState<FollowUpOf | null>(null);
   const followOf = (p: Pick<PromiseItem, 'id' | 'promisedDate' | 'promisedAmountPoisha' | 'paidTowardsPoisha' | 'attempt' | 'erpPlanId'>): FollowUpOf | null =>
@@ -207,6 +211,7 @@ function PromiseList({ mode }: { mode: 'all' | 'today' | 'upcoming' }) {
         </div>
       </div>
 
+      {one.isError && <ErrorBanner error={one.error} message={t('openFailed')} className="mb-3" />}
       <DataTable
         tableId={`promises-${mode}`}
         caption={t(`tabs.${mode}`)}

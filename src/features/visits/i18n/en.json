@@ -113,5 +113,7 @@
     "legendPoint": "Visit point",
     "legendPin": "Customer pin"
   },
-  "visitNote": "Note"
+  "visitNote": "Note",
+  "openFailed": "This visit can't be opened: it doesn't exist or is outside your branches.",
+  "drawerTitle": "Visit"
 }

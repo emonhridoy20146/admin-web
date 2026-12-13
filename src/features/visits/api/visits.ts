@@ -26,6 +26,20 @@ export function useVisits(params: Omit<VisitQuery, 'branchId'>, refresh: AutoRef
   });
 }
 
+/**
+ * One visit by id (contract 1.84.0), for a link whose visit is not on the loaded page (inbox, customer timeline,
+ * a shared link). Only asked when `enabled`; 404 = unknown or outside the caller's branches.
+ */
+export function useVisit(id: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ['visits', 'one', id],
+    queryFn: () => unwrap(api.GET('/visits/{id}', { params: { path: { id: id! } } })) as Promise<Visit>,
+    enabled: !!id && enabled,
+    retry: false,
+    staleTime: 30_000,
+  });
+}
+
 export function useCreateVisit() {
   const qc = useQueryClient();
   return useMutation({
