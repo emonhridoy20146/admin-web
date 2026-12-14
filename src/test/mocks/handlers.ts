@@ -80,6 +80,19 @@ function flagsFor(u: db.MockUser): Record<string, boolean> {
   return out;
 }
 type Ctx = { user: db.MockUser };
+/**
+ * 1.102.0: a plain-array list answered page by page, `X-Next-Cursor` / `X-Truncated` on every page but the last. The
+ * mock's lists are small, so e2e can shrink the page with `localStorage['fos-mock-page']` to exercise the paging.
+ */
+function headerPaged<T>(rows: T[], url: URL, max: number): Response {
+  const demo = typeof localStorage !== 'undefined' ? Number(localStorage.getItem('fos-mock-page')) || 0 : 0;
+  const limit = Math.min(Number(url.searchParams.get('limit')) || demo || max, max);
+  const start = Number(url.searchParams.get('cursor') ?? 0) || 0;
+  const page = rows.slice(start, start + limit);
+  const more = start + limit < rows.length;
+  return HttpResponse.json(page, { headers: more ? { 'X-Next-Cursor': String(start + limit), 'X-Truncated': 'true' } : {} });
+}
+
 type StaffDayT = paths['/staff/{id}/day']['get']['responses'][200]['content']['application/json'];
 function auth(request: Request): Ctx | Response {
   const h = request.headers.get('Authorization') ?? '';
@@ -751,7 +764,7 @@ export const handlers = [
     if (deny) return deny;
     const sc = scope(ctx, url);
     const userId = url.searchParams.get('userId');
-    return HttpResponse.json(db.devices.filter((d) => sc.includes(db.deviceBranch(d)) && (!userId || d.userId === userId)));
+    return headerPaged(db.devices.filter((d) => sc.includes(db.deviceBranch(d)) && (!userId || d.userId === userId)), url, 500);
   })),
   http.post(`${BASE}/devices/:id/approve`, authed(({ ctx, params }) => {
     const deny = need(ctx, 'device.manage');
@@ -1622,7 +1635,7 @@ export const handlers = [
     const customerId = url.searchParams.get('customerId');
     const out: S['Assignment'][] = db.areas.filter((a) => sc.includes(a.branchId!)).flatMap((a) => (a.assignees ?? []).map((u) => ({ id: `${a.id}~${u}`, userId: u, type: 'area' as const, areaId: a.id, effectiveFrom: '2026-01-01', effectiveTo: null, source: 'manual' })));
     const direct = directAssignments.filter((d) => d.effectiveTo === null && sc.includes(db.customerById(d.customerId!)?.branchId ?? '')).map(({ fallback: _f, ...d }) => d);
-    return HttpResponse.json([...(customerId ? [] : out), ...direct].filter((x) => (!userId || x.userId === userId) && (!customerId || x.customerId === customerId)));
+    return headerPaged([...(customerId ? [] : out), ...direct].filter((x) => (!userId || x.userId === userId) && (!customerId || x.customerId === customerId)), url, 2000);
   })),
   http.post(`${BASE}/assignments`, authed(async ({ request, ctx }) => {
     const deny = need(ctx, 'assignment.manage');
@@ -1702,7 +1715,7 @@ export const handlers = [
     if (deny) return deny;
     const sc = scope(ctx, url);
     const status = url.searchParams.get('status');
-    return HttpResponse.json(db.handovers.filter((h) => sc.some((b) => db.userById(h.fromUserId)?.branchIds?.includes(b))).filter((h) => !status || h.status === status));
+    return headerPaged(db.handovers.filter((h) => sc.some((b) => db.userById(h.fromUserId)?.branchIds?.includes(b))).filter((h) => !status || h.status === status), url, 500);
   })),
   http.post(`${BASE}/handovers`, authed(async ({ request, ctx }) => {
     const deny = need(ctx, 'handover.create');
@@ -2843,7 +2856,19 @@ export const handlers = [
       .filter((r) => (!g('from') || r.to! >= g('from')!) && (!g('to') || r.from! <= g('to')!))
       .sort((a, b) => ((a.createdAt ?? '') < (b.createdAt ?? '') ? 1 : -1))
       .slice(0, 300);
-    return HttpResponse.json({ items });
+    if (!manager) return HttpResponse.json({ items });
+    // 1.100.0 (FR-ATT-020), approvers only: other pending / approved leave in the same branch on overlapping dates, and
+    // the person's other approved leave days in the calendar year of `from`
+    const days = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000) + 1;
+    const withOverlap = items.map((r) => {
+      const overlapsWith = db.leaveRequests
+        .filter((o) => o.id !== r.id && o.userId !== r.userId && o.branchId === r.branchId && (o.status === 'pending' || o.status === 'approved') && o.from! <= r.to! && o.to! >= r.from!)
+        .map((o) => ({ id: o.id!, userId: o.userId!, userName: o.userName ?? '', from: o.from!, to: o.to!, status: o.status as 'pending' | 'approved' }));
+      const year = r.from!.slice(0, 4);
+      const takenDaysThisYear = db.leaveRequests.filter((o) => o.id !== r.id && o.userId === r.userId && o.status === 'approved' && o.from!.startsWith(year)).reduce((n, o) => n + days(o.from!, o.to!), 0);
+      return { ...r, overlapsWith, takenDaysThisYear };
+    });
+    return HttpResponse.json({ items: withOverlap });
   })),
   http.post(`${BASE}/leave-requests/:id/decision`, authed(async ({ request, params, ctx }) => {
     const deny = need(ctx, 'attendance.manage');

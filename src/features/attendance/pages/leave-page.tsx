@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { CalendarDays, CalendarRange, Check, Clock, OctagonX, TriangleAlert, Undo2, X, type LucideIcon } from 'lucide-react';
 import { useCan } from '@/shared/auth/session';
 import { useUi } from '@/shared/lib/ui-store';
-import { formatDate, formatDateTime, formatNumber, formatRelative } from '@/shared/lib/format';
+import { formatDate, formatDateTime, formatNumber, formatRelative, toBnDigits } from '@/shared/lib/format';
 import { todayDhaka } from '@/shared/lib/time';
 import { oneOf, useUrlState } from '@/shared/lib/url-state';
 import { PageHeader, DescList } from '@/shared/ui/page';
@@ -80,7 +80,18 @@ export function LeavePage() {
     },
     { id: 'status', header: t('leave.col.status'), priority: 1, mobile: 'badges', cell: (r) => <LeaveStatusBadge status={r.status!} /> },
     { id: 'dates', header: t('leave.col.dates'), priority: 1, mobile: 'subtitle', cell: (r) => <span className="tabular whitespace-nowrap">{range(r)}</span> },
-    { id: 'days', header: t('leave.col.days'), align: 'end', priority: 2, mobile: 'meta', cell: (r) => <span className="tabular">{t('leave.daysN', { count: leaveDays(r), n: formatNumber(leaveDays(r)) })}</span> },
+    {
+      id: 'days', header: t('leave.col.days'), align: 'end', priority: 2, mobile: 'meta',
+      cell: (r) => (
+        <span className="inline-flex flex-col items-end">
+          <span className="tabular">{t('leave.daysN', { count: leaveDays(r), n: formatNumber(leaveDays(r)) })}</span>
+          {/* 1.100.0: others of the branch off on these days, said before deciding */}
+          {r.status === 'pending' && (r.overlapsWith?.length ?? 0) > 0 && (
+            <span className="text-xs text-warning" data-testid="leave-overlap-count">{t('leave.othersOff', { count: r.overlapsWith!.length, n: formatNumber(r.overlapsWith!.length) })}</span>
+          )}
+        </span>
+      ),
+    },
     { id: 'type', header: t('leave.col.type'), priority: 2, cell: (r) => t(`leave.type.${r.type}`) },
     { id: 'reason', header: t('leave.col.reason'), priority: 4, cell: (r) => (r.reason ? <span className="block max-w-[260px] truncate" lang="bn">{r.reason}</span> : <span className="text-fg-tertiary">—</span>) },
     { id: 'asked', header: t('leave.col.asked'), priority: 5, cell: (r) => <span className="whitespace-nowrap text-fg-secondary">{formatRelative(r.createdAt!)}</span> },
@@ -198,6 +209,7 @@ export function LeavePage() {
 function LeaveDrawer({ r, all, canDecide, onClose, onApprove, onReject }: { r: LeaveRequest | null; all: LeaveRequest[]; canDecide: boolean; onClose: () => void; onApprove: (r: LeaveRequest) => void; onReject: (r: LeaveRequest) => void }) {
   const { t } = useTranslation('attendance');
   const locale = useUi((s) => s.locale);
+  const bnDigits = useUi((st) => st.bnDigits);
   const clash = r ? overlapping(r, all) : [];
   const history = r ? all.filter((o) => o.userId === r.userId && o.id !== r.id).slice(0, 5) : [];
   return (
@@ -229,6 +241,8 @@ function LeaveDrawer({ r, all, canDecide, onClose, onApprove, onReject }: { r: L
               { label: t('leave.col.dates'), value: <span className="tabular">{range(r)}</span> },
               { label: t('leave.col.days'), value: t('leave.daysN', { count: leaveDays(r), n: formatNumber(leaveDays(r)) }) },
               { label: t('leave.col.reason'), value: r.reason ? <span lang="bn">{r.reason}</span> : <span className="text-fg-tertiary">{t('leave.noReason')}</span>, full: true },
+              // 1.100.0 (FR-ATT-020): a count, not a balance (FOS has no leave allowance)
+              ...(r.takenDaysThisYear != null ? [{ label: t('leave.takenThisYear', { year: bnDigits ? toBnDigits(r.from!.slice(0, 4)) : r.from!.slice(0, 4) }), value: <span data-testid="leave-taken-year">{t('leave.daysN', { count: r.takenDaysThisYear, n: formatNumber(r.takenDaysThisYear) })}</span> }] : []),
               { label: t('leave.col.asked'), value: formatDateTime(r.createdAt!) },
               ...(r.decidedAt ? [{ label: t('leave.decidedAt'), value: formatDateTime(r.decidedAt) }] : []),
               ...(r.decisionReason ? [{ label: t('leave.decisionReason'), value: <span lang="bn">{r.decisionReason}</span>, full: true }] : []),
@@ -240,6 +254,19 @@ function LeaveDrawer({ r, all, canDecide, onClose, onApprove, onReject }: { r: L
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
               {t('leave.overlapWarn', { dates: clash.map(range).join(', ') })}
             </p>
+          )}
+          {(r.overlapsWith?.length ?? 0) > 0 && (
+            <section data-testid="leave-overlaps">
+              <h3 className="mb-2 text-sm font-semibold text-fg">{t('leave.othersOffTitle')}</h3>
+              <ul className="space-y-2">
+                {r.overlapsWith!.map((o) => (
+                  <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span className="min-w-0"><span className="font-medium text-fg" lang={locale}>{o.userName}</span> <span className="tabular text-fg-secondary">· {range(o)}</span></span>
+                    <LeaveStatusBadge status={o.status} />
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
           {history.length > 0 && (
             <section>

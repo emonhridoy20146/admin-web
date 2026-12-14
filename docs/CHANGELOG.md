@@ -1,6 +1,11 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — every page of large lists, what happens next with a stopped collection, overlapping leave (contract 1.100–1.102)
+- **Devices, handovers, assignments:** since 1.102.0 these lists come 500 (assignments 2,000) rows a page with `X-Next-Cursor`; the panel read only the first answer, so a larger list would have stopped there with no hint. They now read every page (`collectHeaderPages`, the cursor header readable since field-api #171); an older server without the header still answers in one go.
+- **Stopped collections** (conflicts page and the collection drawer): "What happens next" from `conflict.resolutionHint` — the manager decides after checking with the customer / the office fixes an ERP setup problem / the change waits for a manager — always with "keep the receipt; do not collect again", and "Office alerted …" from `notifiedAt` (FR-SYNC-007). An unknown hint is shown as its code.
+- **Leave requests** (approvers): a pending request says how many others of the branch are off then; its drawer lists them (name, dates, pending / approved) and shows the person's other approved leave in that year — a count, not a balance (FR-ATT-020).
+- Mock: pages by header (`fos-mock-page` shrinks the page for e2e), conflict hints, `overlapsWith` / `takenDaysThisYear` for approvers, one overlapping approved leave. Tests: unit `header-pages.test.ts`; e2e `contract-1100.spec.ts` (devices read to the end across 7 pages with the same rows; the hint and alert time; overlap count, list and year total).
 ### Changed — Settings: one section at a time from a row of chips (page audit "Settings split")
 - `/admin/settings` was every section on one long page, with its section list only on wide screens. A row of chips on every screen (`All`, Duty hours, Cash, Collections, …, Maps, Branch points, Other) opens one section at a time; the choice is in the link (`s`). "All" (no `s`) keeps the old single page, so existing links still work.
 - Unsaved changes follow you between sections; a section with changes has a dot, a section with a mistake a red dot; saving with a mistake opens the first section that has it. Changing the branch scope goes back to "All".

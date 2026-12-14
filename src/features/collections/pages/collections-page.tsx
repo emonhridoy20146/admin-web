@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
+import { ConflictNext } from '../components/conflict-next';
 import { toast } from 'sonner';
 import { GitMerge, Receipt, ArrowRight, Ban, MapPin, MapPinOff, Clock, Plus } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
@@ -452,6 +453,7 @@ function CollectionDrawer({ id, onClose }: { id: string | null; onClose: () => v
                   <p className="mt-1 text-fg" lang={locale}>
                     {pickText(c.conflict.message, locale)}
                   </p>
+                  <ConflictNext hint={c.conflict.resolutionHint} notifiedAt={c.conflict.notifiedAt} />
                 </div>
               )}
               {c.resolution && (
