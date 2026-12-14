@@ -86,5 +86,6 @@
     "ROLE_ABOVE_YOURS": "Only a super admin can change the permissions of this role ({{role}}).",
     "PERMISSION_NOT_HELD": "You can only give or take away permissions you have yourself. Not yours: {{keys}}.",
     "OUT_OF_SCOPE": "This user or branch is outside your branches."
-  }
+  },
+  "filter": {"search": "Find a permission…", "module": "Module", "allModules": "All modules", "all": "{{n}} permissions", "some": "{{n}} of {{total}} permissions", "clear": "Clear", "none": "No permission matches", "noneBody": "Try other words or all modules."}
 }

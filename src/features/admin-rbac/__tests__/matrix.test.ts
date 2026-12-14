@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PermissionDef } from '../api/rbac';
-import { neverFor, overridesForRole, currentOverrides, groupByModule, resolve, stageModule, toChanges } from '../model/matrix';
+import { neverFor, overridesForRole, currentOverrides, groupByModule, resolve, stageModule, toChanges, filterGroups } from '../model/matrix';
 
 const catalog: PermissionDef[] = [
   { key: 'tag.view', module: 'tags', defaults: { branch_manager: true } },
@@ -60,5 +60,25 @@ describe('neverFor (contract 1.48.0)', () => {
     expect(neverFor(p, 'branch_manager')).toBe(false);
     expect(neverFor({}, 'area_manager')).toBe(false);
     expect(neverFor(p, undefined)).toBe(false);
+  });
+});
+
+describe('narrowing the matrix (page audit)', () => {
+  const g = groupByModule([
+    { key: 'user.view', module: 'users', description: 'List/view users in scope' },
+    { key: 'user.manage', module: 'users', description: 'Create, edit and deactivate users' },
+    { key: 'cash.view', module: 'cash', description: { en: 'View cash positions', bn: 'হাতে নগদ দেখুন' } },
+  ] as never);
+  it('keeps every key without a query or module', () => {
+    expect(filterGroups(g, '', '').flatMap((x) => x.perms.map((p) => p.key))).toEqual(['user.view', 'user.manage', 'cash.view']);
+  });
+  it('matches the key or the description, every word, either language, any case', () => {
+    expect(filterGroups(g, 'USER deactivate', '').flatMap((x) => x.perms.map((p) => p.key))).toEqual(['user.manage']);
+    expect(filterGroups(g, 'নগদ', '').map((x) => x.module)).toEqual(['cash']);
+    expect(filterGroups(g, 'nothing-like-this', '')).toEqual([]);
+  });
+  it('narrows to one module, and both together', () => {
+    expect(filterGroups(g, '', 'cash').map((x) => x.module)).toEqual(['cash']);
+    expect(filterGroups(g, 'view', 'users').flatMap((x) => x.perms.map((p) => p.key))).toEqual(['user.view']);
   });
 });

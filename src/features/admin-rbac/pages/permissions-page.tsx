@@ -1,5 +1,5 @@
 'use client';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Info, Lock, Search, ShieldCheck, Users } from 'lucide-react';
@@ -19,7 +19,7 @@ import { Button } from '@/shared/ui/button';
 import { ReasonDialog } from '@/shared/ui/reason-dialog';
 import { refusalOf } from '../model/refusal';
 import { useBranchOverrides, useCatalog, useEffective, useRoleHolders, useSetBranchOverrides, useSetUserOverrides, useUserPick, useUserSearch, type PermissionDef, type Role } from '../api/rbac';
-import { currentOverrides, groupByModule, neverFor, overridesForRole, ROLES, stageModule, toChanges, type Effect, type ModuleGroup } from '../model/matrix';
+import { currentOverrides, filterGroups, groupByModule, neverFor, overridesForRole, ROLES, stageModule, toChanges, type Effect, type ModuleGroup } from '../model/matrix';
 import { Allowed, OverrideTable, StagedBar } from '../components/override-table';
 
 const TABS = ['roles', 'branch', 'user'] as const;
@@ -32,7 +32,13 @@ export function PermissionsPage() {
   const userParam = url.get('user');
   const tab = oneOf(url.get('tab'), TABS, userParam ? 'user' : 'roles');
   const catalog = useCatalog();
-  const groups = useMemo(() => groupByModule(catalog.data ?? []), [catalog.data]);
+  const all = useMemo(() => groupByModule(catalog.data ?? []), [catalog.data]);
+  // page audit: narrow the long matrix by words and/or one module (in the link, for every tab)
+  const q = url.get('q');
+  const mod = url.get('mod');
+  const groups = useMemo(() => filterGroups(all, q, mod), [all, q, mod]);
+  const shown = groups.reduce((n, g) => n + g.perms.length, 0);
+  const total = all.reduce((n, g) => n + g.perms.length, 0);
 
   return (
     <>
@@ -41,9 +47,13 @@ export function PermissionsPage() {
       </PageHeader>
       {catalog.error ? <ErrorBanner error={catalog.error} onRetry={() => catalog.refetch()} /> : null}
       <Tabs value={tab} onValueChange={(v) => url.set({ tab: v === 'roles' ? null : v })}>
-        <TabsList className="mb-5">
+        <TabsList className="mb-4">
           {TABS.map((x) => <TabsTrigger key={x} value={x}>{t(`tabs.${x}`)}</TabsTrigger>)}
         </TabsList>
+        <MatrixFilter modules={all.map((g) => g.module)} q={q} mod={mod} shown={shown} total={total} />
+        {!catalog.isLoading && !groups.length ? (
+          <Card className="mb-4"><EmptyState icon={Search} title={t('filter.none')} body={t('filter.noneBody')} /></Card>
+        ) : null}
         {/* contents always mounted so each trigger's aria-controls points at a real panel */}
         <TabsContent value="roles">{catalog.isLoading ? <Skeleton className="h-96 w-full rounded-md" /> : <RoleDefaults groups={groups} />}</TabsContent>
         <TabsContent value="branch">{catalog.isLoading ? <Skeleton className="h-96 w-full rounded-md" /> : <BranchOverrides groups={groups} catalog={catalog.data ?? []} />}</TabsContent>
@@ -57,16 +67,27 @@ function RoleDefaults({ groups }: { groups: ModuleGroup[] }) {
   const { t } = useTranslation('admin-rbac');
   const { t: tc } = useTranslation();
   const locale = useUi((s) => s.locale);
+  const url = useUrlState();
+  // page audit: on a phone the five role columns did not fit; one role at a time, chosen here
+  const one = oneOf(url.get('r'), ROLES, 'branch_manager');
+  const hide = (r: string) => (r === one ? '' : 'max-sm:hidden');
+  if (!groups.length) return null;
   return (
     <>
       <p className="mb-3 flex items-start gap-2 text-sm text-fg-secondary"><Info className="mt-0.5 size-4 shrink-0" aria-hidden />{t('rolesHint')}</p>
+      <label className="mb-3 flex flex-col gap-1.5 text-sm font-medium sm:hidden">
+        {t('role')}
+        <Select value={one} onChange={(e) => url.set({ r: e.target.value === 'branch_manager' ? null : e.target.value })} data-testid="rbac-role-one">
+          {ROLES.map((r) => <option key={r} value={r}>{tc(`role.${r}`)}</option>)}
+        </Select>
+      </label>
       <div className="scrollbar-thin overflow-x-auto rounded-md border border-line bg-surface shadow-e1">
-        <table className="w-full min-w-[760px] text-sm">
+        <table className="w-full text-sm sm:min-w-[760px]" data-testid="rbac-role-table">
           <caption className="sr-only">{t('tabs.roles')}</caption>
           <thead className="bg-surface-subtle text-xs text-fg-secondary">
             <tr className="border-b border-line">
               <th scope="col" className="px-4 py-2.5 text-start font-medium">{t('col.permission')}</th>
-              {ROLES.map((r) => <th key={r} scope="col" className="w-36 px-3 py-2.5 text-start font-medium">{tc(`role.${r}`)}</th>)}
+              {ROLES.map((r) => <th key={r} scope="col" className={cn('w-36 px-3 py-2.5 text-start font-medium', hide(r))}>{tc(`role.${r}`)}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -78,11 +99,11 @@ function RoleDefaults({ groups }: { groups: ModuleGroup[] }) {
                 {g.perms.map((p) => (
                   <tr key={p.key} className="border-b border-line last:border-0">
                     <th scope="row" className="px-4 py-2.5 text-start font-normal">
-                      <span className="block font-mono text-xs text-fg">{p.key}</span>
-                      <span className="block text-xs text-fg-tertiary" lang={locale}>{pickText(p.description, locale)}</span>
+                      <span className="block text-sm text-fg" lang={locale}>{pickText(p.description, locale)}</span>
+                      <span className="block font-mono text-xs text-fg-tertiary">{p.key}</span>
                     </th>
                     {ROLES.map((r) => (
-                      <td key={r} className="px-3 py-2.5">
+                      <td key={r} className={cn('px-3 py-2.5', hide(r))}>
                         {p.reserved ? (
                           <span className="inline-flex items-center gap-1 text-xs text-fg-tertiary"><Lock className="size-3.5" aria-hidden />{t('reserved')}</span>
                         ) : neverFor(p, r) ? (
@@ -302,5 +323,38 @@ function UserPicker({ onPick }: { onPick: (id: string) => void }) {
         </ul>
       )}
     </Card>
+  );
+}
+
+/** Page audit: words and a module narrow every tab's list; the count says how much is shown. */
+function MatrixFilter({ modules, q, mod, shown, total }: { modules: string[]; q: string; mod: string; shown: number; total: number }) {
+  const { t } = useTranslation('admin-rbac');
+  const url = useUrlState();
+  const [text, setText] = useState(q);
+  // the latest q from the link: a typed word is sent once, never again after it (or a clear) has reached the link
+  const latest = useRef(q);
+  latest.current = q;
+  useEffect(() => setText(q), [q]);
+  useEffect(() => {
+    const id = setTimeout(() => text.trim() !== latest.current && url.set({ q: text.trim() || null }), 250);
+    return () => clearTimeout(id);
+    // the URL follows what is typed, a moment later
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text]);
+  return (
+    <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center" data-testid="rbac-filter">
+      <div className="relative sm:w-80">
+        <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-fg-tertiary" aria-hidden />
+        <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={t('filter.search')} aria-label={t('filter.search')} className="ps-9" type="search" />
+      </div>
+      <Select value={mod} onChange={(e) => url.set({ mod: e.target.value || null })} aria-label={t('filter.module')} className="sm:w-56">
+        <option value="">{t('filter.allModules')}</option>
+        {modules.map((m) => <option key={m} value={m}>{t(`modules.${m}`, { defaultValue: m })}</option>)}
+      </Select>
+      <span className="text-sm text-fg-tertiary sm:ms-auto" data-testid="rbac-count">{shown === total ? t('filter.all', { n: formatNumber(total) }) : t('filter.some', { n: formatNumber(shown), total: formatNumber(total) })}</span>
+      {(q || mod) && (
+        <Button variant="ghost" size="sm" onClick={() => (setText(''), url.set({ q: null, mod: null }))} className="max-sm:h-11">{t('filter.clear')}</Button>
+      )}
+    </div>
   );
 }

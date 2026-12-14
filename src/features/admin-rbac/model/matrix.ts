@@ -59,3 +59,22 @@ export function stageModule(staged: Record<string, Effect>, group: ModuleGroup, 
   for (const p of group.perms) if (!p.reserved && p.key) next[p.key] = effect;
   return next;
 }
+
+type Described = { key?: string; description?: string | { bn?: string; en?: string } | null };
+const words = (p: Described) => {
+  const d = p.description;
+  const text = typeof d === 'string' ? d : [d?.en, d?.bn].filter(Boolean).join(' ');
+  return `${p.key ?? ''} ${text}`.toLowerCase();
+};
+
+/**
+ * Page audit (Permissions): the matrix is long, so it can be narrowed to one module and/or the keys whose name or
+ * description holds the typed words (every word, any order, either language). Modules with no match are left out.
+ */
+export function filterGroups(groups: ModuleGroup[], query: string, module: string): ModuleGroup[] {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return groups
+    .filter((g) => !module || g.module === module)
+    .map((g) => ({ module: g.module, perms: terms.length ? g.perms.filter((p) => { const w = words(p); return terms.every((x) => w.includes(x)); }) : g.perms }))
+    .filter((g) => g.perms.length > 0);
+}

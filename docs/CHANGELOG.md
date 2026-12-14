@@ -1,6 +1,19 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Permissions: find a permission, one module at a time, one role column on a phone (page audit)
+- **Filter bar:** the permission matrix (130 keys, a 6,400 px page) has a filter bar on every tab:
+  - words find keys by name or description (every word, either language);
+  - a module picker shows one module;
+  - the count reads "n of 130";
+  - "Clear" resets the filter, and "No permission matches" shows when nothing fits.
+  - The filter is in the link (`q`, `mod`) and stays across the Role defaults, Branch overrides and One user tabs.
+- **Rows:** the description leads and the key sits under it.
+- **At 390 px:** the role-defaults table shows one role column, chosen above it (`r`, default branch manager), instead of a 760 px table with four columns off screen.
+- **Fix:** a search typed just before switching tab could put the old tab back a moment later. The typed words now reach the link only once.
+- **Tests:**
+  - unit: `filterGroups`;
+  - e2e `permissions-page.spec.ts` covers words, module, tabs, link, the no-match state, and at 390 px one column, no side scroll and axe. It passed 5 runs in a row.
 ### Changed — contract 1.103.0: each Collections figure opens exactly its rows; approximate location on Devices
 - API types regenerated from field-api **1.103.0** (was 1.101.0; 1.102.0 `precise` on Device rows and tracking-day states, optional list cursors on /handovers, /assignments, /devices; 1.103.0 `stage` and comma `status` on GET /collections).
 - **Collections:** the posted / on the way / stopped figures under the total open the list with `stage=…` (1.103.0), so the list holds exactly the rows the figure counts and its total is the figure — before, "on the way" opened only `received` (not `posting`) and "stopped" only `conflict` (not `posting_failed`). The stage shows as a chip that clears it. The overview's "waiting for the ERP" figure and attention line open `stage=waiting` too.
