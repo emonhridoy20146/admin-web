@@ -34,6 +34,8 @@ const LIST_MAX = 60;
 const RETURNED_CORNER = { fill: '--st-returned-fg', edge: '--neutral-0' } as const;
 const KINDS = ['all', 'installment', 'credit'] as const;
 type Start = MapViewpoint;
+/** The zoom a few branches of one region fit at before the exact fit (district level). */
+const ALL_ZOOM = 10;
 
 /** Keeps the map's place in the address bar without a router round trip (it changes on every pan). */
 function writeViewpoint(at: string) {
@@ -82,9 +84,11 @@ export function CustomerMapPage() {
     const home = branchPoint(branches.data, branchId);
     lastBranch.current = branchId;
     const kept = parseViewpoint(url.get('at'));
-    setStart(kept ?? (home ? { center: home, zoom: PIN_ZOOM } : DEFAULT_VIEW));
-    // all branches: open on every branch's point, not on one town (the audit found an empty map with every count at 0)
+    // all branches: open on every branch's point, not on one town (the audit found an empty map with every count at 0).
+    // The map starts there already (centre of the branches, district zoom) and then fits them exactly, so the first view
+    // written to the link is never the default town it would leave a moment later.
     const all = !kept && !home ? boundsOf(branchPoints(branches.data), 0.03) : null;
+    setStart(kept ?? (home ? { center: home, zoom: PIN_ZOOM } : all ? { center: centerOf(all), zoom: ALL_ZOOM } : DEFAULT_VIEW));
     if (all) setFit(all);
   }, [start, hydrated, branches.isPending, branches.data, branchId, url]);
   // The user moves the map wherever they like; it only moves by itself when they pick another branch.

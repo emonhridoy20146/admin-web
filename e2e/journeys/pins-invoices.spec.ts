@@ -17,14 +17,17 @@ async function waitForRows(page: Page) {
   await expect(page.locator('tbody tr a').first()).toBeVisible();
 }
 
-test('map: opens on Patuakhali district, keeps the place the user moved to, colour legend filters', async ({ page }) => {
+test('map: on all branches opens with every branch in sight, keeps the place the user moved to, colour legend filters', async ({ page }) => {
   await login(page);
   await nav(page, custBn.map.title, S.customers);
   await expect(page).toHaveURL(/[?&]at=/);
   const first = atOf(page.url());
-  // Patuakhali district (not Barishal city at 22.70, 90.37)
-  expect(first.lat).toBeGreaterThan(21.9);
-  expect(first.lat).toBeLessThan(22.5);
+  // all branches (super admin): every branch in sight from the first view (ADR-W46: before, the map opened on one
+  // town with every count at 0) — Patuakhali 22.36 / 90.33, Barishal 22.70 / 90.37, Bhola 22.69 / 90.65
+  expect(first.lat).toBeGreaterThan(22.36);
+  expect(first.lat).toBeLessThan(22.70);
+  expect(first.lng).toBeGreaterThan(90.33);
+  expect(first.lng).toBeLessThan(90.65);
   expect(first.zoom).toBeLessThan(13);
 
   // the user drags the map; it stays where they left it
