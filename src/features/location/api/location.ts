@@ -79,3 +79,24 @@ export function useTrackingGaps(userId: string | null, date: string, enabled = t
     retry: false,
   });
 }
+
+export type StaffDay = NonNullable<Awaited<ReturnType<typeof fetchStaffDay>>>;
+export type StaffDayItem = StaffDay['items'][number];
+const fetchStaffDay = (id: string, date: string) => unwrap(api.GET('/staff/{id}/day', { params: { path: { id }, query: { date } } }));
+
+/**
+ * FR-LOC-020 (contract 1.101.0): one person's day as one ordered list — attendance, visits, collections, stops and
+ * tracking gaps — from one request. Today keeps refreshing like the board; a past day is fixed.
+ */
+export function useStaffDay(userId: string | null, date: string, today: boolean) {
+  return useQuery({
+    queryKey: ['location', 'staff-day', { userId, date }],
+    queryFn: () => fetchStaffDay(userId!, date),
+    enabled: !!userId && !!date,
+    placeholderData: keepPreviousData,
+    staleTime: today ? 0 : 5 * 60_000,
+    refetchInterval: today ? LIVE_REFRESH_MS : false,
+    refetchIntervalInBackground: false,
+    retry: false,
+  });
+}

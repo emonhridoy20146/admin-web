@@ -191,5 +191,6 @@
       "battery_saver_off": "Battery saver off",
       "mock_detected": "Mock GPS found"
     }
-  }
+  },
+  "day": {"tab": "Day", "openRoute": "Route on the map", "distance": "Distance", "km": "{{n}} km", "visits": "Visits", "stops": "Stops", "stopsAt": "{{n}} ({{c}} at customers)", "noLocation": "No location", "minutes": "{{n}} min", "stillOpen": "still going on", "noPoint": "no location", "fieldMoney": "field figure", "empty": "Nothing on this day", "emptyBody": "No work, visit, collection or location for {{date}}.", "onDutyOnly": "Only what happened on duty: the app keeps no location outside work hours."}
 }

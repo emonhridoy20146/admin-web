@@ -5,7 +5,7 @@
  */
 import { http, HttpResponse, delay } from 'msw';
 import { DateTime } from 'luxon';
-import type { components } from '@/shared/api/schema';
+import type { components, paths } from '@/shared/api/schema';
 import * as db from './db';
 import * as hr from './hr';
 import { mfHandlers } from './mf';
@@ -80,6 +80,7 @@ function flagsFor(u: db.MockUser): Record<string, boolean> {
   return out;
 }
 type Ctx = { user: db.MockUser };
+type StaffDayT = paths['/staff/{id}/day']['get']['responses'][200]['content']['application/json'];
 function auth(request: Request): Ctx | Response {
   const h = request.headers.get('Authorization') ?? '';
   const t = tokens.get(h.replace(/^Bearer /, ''));
@@ -943,6 +944,40 @@ export const handlers = [
     const date = url.searchParams.get('date');
     if (!userId || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return problem(400, 'VALIDATION_FAILED', 'userId and date (YYYY-MM-DD) are required');
     return HttpResponse.json(db.routeHistory(userId, date));
+  })),
+  // 1.101.0 (FR-LOC-020): one person's day as one ordered list, each part only with its own view permission
+  http.get(`${BASE}/staff/:id/day`, authed(({ ctx, url, params }) => {
+    const deny = need(ctx, 'location.history.view');
+    if (deny) return deny;
+    const date = url.searchParams.get('date') ?? '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return problem(400, 'VALIDATION_FAILED', 'date (YYYY-MM-DD) is required');
+    const u = db.userById(String(params.id));
+    if (!u || u.role !== 'field_staff' || !scope(ctx, new URL(url.origin)).includes(u.branchIds?.[0] ?? '')) return problem(404, 'NOT_FOUND', 'User not found');
+    const p = perms(ctx.user);
+    const route = db.routeHistory(u.id!, date);
+    const gaps = db.trackingGaps(u, date);
+    type Item = StaffDayT['items'][number];
+    const items: Item[] = [];
+    if (p.has('attendance.view'))
+      for (const e of db.attendanceEvents(u, date)) {
+        const label = { work_in: ['কাজ শুরু', 'Work started'], work_out: ['কাজ শেষ', 'Work ended'], break_start: ['বিরতি শুরু', 'Break started'], break_end: ['বিরতি শেষ', 'Break ended'] }[e.type as string] ?? [e.type, e.type];
+        items.push({ kind: 'attendance', at: e.at!, end: null, refId: e.id ?? null, summary: { bn: label[0]!, en: label[1]! }, data: { type: e.type, hasLocation: !!e.geo, selfieState: e.selfieState ?? null, source: e.source ?? 'app' } });
+      }
+    for (const ev of route.events) {
+      if (ev.kind === 'visit' && !p.has('visit.view')) continue;
+      if (ev.kind === 'collection' && !p.has('collection.view')) continue;
+      items.push({ kind: ev.kind as Item['kind'], at: ev.at!, end: null, refId: ev.refId ?? null, summary: ev.summary as Item['summary'], data: ev.data ?? {} });
+    }
+    for (const st of route.stops) {
+      const cust = st.customerId ? db.customerById(st.customerId)?.item.name : null;
+      items.push({ kind: 'stop', at: st.start!, end: st.end ?? null, refId: null, summary: cust ? { bn: `থেমেছিলেন: ${cust.bn ?? ''}`, en: `Stopped at ${cust.en ?? cust.bn ?? ''}` } : { bn: 'থেমেছিলেন (কোনো গ্রাহক নয়)', en: 'Stopped (not at a customer)' }, data: { dwellMin: st.dwellMin, lat: st.lat, lng: st.lng, customerId: st.customerId, distanceToPinM: st.distanceToPinM } });
+    }
+    for (const g of gaps.intervals) {
+      items.push({ kind: g.kind, at: g.from, end: g.to, refId: null, summary: g.kind === 'gps_off' ? { bn: 'GPS বন্ধ ছিল', en: 'GPS was off' } : { bn: 'ফোন থেকে কোনো অবস্থান আসেনি', en: 'No location from the phone' }, data: { minutes: g.minutes, open: g.open, reason: g.reason } });
+    }
+    items.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+    const body: StaffDayT = { userId: u.id!, date, summary: route.events.length || route.stops.length ? (route.summary as Record<string, unknown>) : null, gpsOffMin: gaps.gpsOffMin, silentMin: gaps.silentMin, items };
+    return HttpResponse.json(body);
   })),
   http.get(`${BASE}/location/stops`, authed(({ ctx, url }) => {
     const deny = need(ctx, 'location.history.view');
