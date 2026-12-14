@@ -372,7 +372,8 @@ collections.filter((c) => c.recordedAt! > isoAt(now().minus({ days: 3 }))).slice
   const [code, bn, en] = CONFLICTS[i % CONFLICTS.length]!;
   c.status = 'conflict';
   c.erpReceiptNo = null;
-  c.conflict = { code, message: { bn, en }, raisedAt: c.receivedAt };
+  // 1.100.0 (FR-SYNC-007): what happens next, and when the office was alerted
+  c.conflict = { code, message: { bn, en }, raisedAt: c.receivedAt, resolutionHint: code === 'COLLECTOR_NOT_LINKED' || code === 'METHOD_NOT_AVAILABLE' ? 'office_fix' : 'manager_review', notifiedAt: c.receivedAt };
   if (code === 'METHOD_NOT_AVAILABLE') {
     c.method = 'bkash';
     c.transactionRef = 'BK7G3K2Q9P';
@@ -1741,6 +1742,8 @@ function addLeave(u: MockUser, type: MockLeave['type'], fromIn: number, days: nu
   addLeave(b0[1]!, 'casual', 6, 3, 'বোনের বিয়ে', 'pending', 20);
   addLeave(b0[2]!, 'casual', 3, 1, 'জমির কাগজের কাজে উপজেলা অফিসে যেতে হবে', 'pending', 26);
   addLeave(b0[4]!, 'other', -5, 2, 'পরিবারের অসুস্থতা', 'approved', 140);
+  // 1.100.0: someone of the same branch already off on the first pending request's dates (approver sees the overlap)
+  addLeave(b0[3]!, 'casual', 1, 1, 'ছেলের স্কুলের অনুষ্ঠান', 'approved', 96);
   addLeave(b0[5]!, 'casual', 2, 4, 'গ্রামের বাড়ি যাব', 'rejected', 50, 'সাপ্তাহিক কালেকশন ড্রাইভ চলছে, পরের সপ্তাহে নিন');
   addLeave(b0[6]!, 'sick', 12, 1, '', 'cancelled', 30);
   addLeave(b1[0]!, 'sick', 0, 1, 'পেটের সমস্যা', 'pending', 2);

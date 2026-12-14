@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchAllUsers } from '@/shared/api/all-users';
 import { api, unwrap } from '@/shared/api/client';
+import { collectHeaderPages } from '@/shared/api/list';
 import { useBranchId } from '@/shared/lib/ui-store';
 import type { components } from '@/shared/api/schema';
 
@@ -11,7 +12,8 @@ export function useDevices(enabled = true) {
   const branchId = useBranchId();
   return useQuery({
     queryKey: ['admin-devices', 'list', { branchId }],
-    queryFn: () => unwrap(api.GET('/devices', { params: { query: { branchId } } })),
+    // every page (contract 1.102.0: 500 a page, X-Next-Cursor)
+    queryFn: () => collectHeaderPages(async (cursor) => { const r = await api.GET('/devices', { params: { query: { branchId, cursor } } }); await unwrap(Promise.resolve(r)); return r; }),
     staleTime: 30_000,
     enabled,
   });

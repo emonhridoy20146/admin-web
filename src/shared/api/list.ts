@@ -21,3 +21,22 @@ export async function collectPages<T>(fetchPage: (cursor: string | undefined) =>
   }
   return out;
 }
+
+/**
+ * Contract 1.102.0: /devices, /handovers and /assignments answer a plain array, at most 500 (2000) rows a page; a page
+ * that is not the last carries `X-Next-Cursor` (and `X-Truncated: true`). Without following it, a large list stopped at
+ * the first page with no hint (audit 2026-12-13). Reads every page; a server older than 1.102.0 sends no header, so
+ * it stops after the one answer it always gave. The browser can read the headers since field-api #171 (CORS expose).
+ */
+export async function collectHeaderPages<T>(fetchPage: (cursor: string | undefined) => Promise<{ data?: T[]; response: Response }>, maxPages = 50): Promise<T[]> {
+  const out: T[] = [];
+  let cursor: string | undefined;
+  for (let i = 0; i < maxPages; i++) {
+    const page = await fetchPage(cursor);
+    out.push(...(page.data ?? []));
+    const next = page.response.headers.get('X-Next-Cursor');
+    if (!next || next === cursor) break;
+    cursor = next;
+  }
+  return out;
+}

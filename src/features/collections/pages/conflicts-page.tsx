@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
+import { ConflictNext } from '../components/conflict-next';
 import { toast } from 'sonner';
 import { AlertTriangle, ArrowRight, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
@@ -139,6 +140,7 @@ function ConflictCard({ c }: { c: Collection }) {
             <span className="font-mono text-xs text-fg-tertiary">· {c.conflict?.code}</span>
           </p>
           <ConflictHint c={c} />
+          <ConflictNext hint={c.conflict?.resolutionHint} notifiedAt={c.conflict?.notifiedAt} />
         </div>
         {/* on a phone the amount and badges go under the text: beside it they squeezed the name to a few letters and the
             explanation to one word per line (page audit 2026-12-13) */}

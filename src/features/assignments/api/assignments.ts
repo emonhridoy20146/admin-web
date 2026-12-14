@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchAllUsers } from '@/shared/api/all-users';
 import { api, unwrap } from '@/shared/api/client';
+import { collectHeaderPages } from '@/shared/api/list';
 import { useBranchId } from '@/shared/lib/ui-store';
 import { emit, EV } from '@/shared/feature/events';
 import type { components } from '@/shared/api/schema';
@@ -17,7 +18,7 @@ export function useAreas() {
 /** Active assignments: gives the assignment id needed to end one (Area.assignees only has user ids). */
 export function useAssignments() {
   const branchId = useBranchId();
-  return useQuery({ queryKey: ['assignments', 'active', branchId], queryFn: () => unwrap(api.GET('/assignments', { params: { query: { branchId, active: true } } })), staleTime: 60_000 });
+  return useQuery({ queryKey: ['assignments', 'active', branchId], queryFn: () => collectHeaderPages(async (cursor) => { const r = await api.GET('/assignments', { params: { query: { branchId, active: true, cursor } } }); await unwrap(Promise.resolve(r)); return r; }), staleTime: 60_000 });
 }
 
 export function useStaff() {

@@ -165,5 +165,6 @@
     "uncertain": "GPS too rough to tell",
     "no_pin": "The customer has no pin",
     "no_location": "No location"
-  }
+  },
+  "conflictNext": {"label": "What happens next:", "manager_review": "the manager decides after checking with the customer. Keep the receipt; do not collect again.", "office_fix": "the office fixes an ERP setup problem, then it is posted. Keep the receipt; do not collect again.", "sent_for_approval": "the change waits for a manager. Keep the receipt; do not collect again.", "notified": "Office alerted {{time}}"}
 }

@@ -146,6 +146,10 @@
     "summaryDeleted": "An admin deleted {{n}} photos."
   },
   "leave": {
+    "othersOff_one": "{{n}} other off then",
+    "othersOff_other": "{{n}} others off then",
+    "othersOffTitle": "Others in the branch off on these days",
+    "takenThisYear": "Other approved leave in {{year}}",
     "title": "Leave requests",
     "subtitle": "Staff ask for leave from the app. Approve or reject; the staff member sees the answer at once.",
     "filter": "Status",
