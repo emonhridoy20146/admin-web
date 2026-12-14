@@ -5,7 +5,7 @@ import { Building2, Footprints, PencilLine, Target, Undo2, UsersRound, Wallet } 
 import { cn } from '@/shared/lib/cn';
 import { useSession, useCan } from '@/shared/auth/session';
 import { useBranchId, useUi } from '@/shared/lib/ui-store';
-import { formatDate, formatDateTime, formatMoney, formatNumber } from '@/shared/lib/format';
+import { formatDate, formatDateTime, formatMoney, formatNumber, pickText } from '@/shared/lib/format';
 import { todayDhaka } from '@/shared/lib/time';
 import { useUrlState } from '@/shared/lib/url-state';
 import { toast } from 'sonner';
@@ -24,6 +24,7 @@ import { PrintButton, PrintOnly } from '@/shared/ui/print';
 import { useClearUserTarget, useSetBranchTarget, useSetUserTarget, useTargetHistory, useTargets, type StaffTarget } from '../api/targets';
 import { totals } from '../model/targets';
 import { TargetDialog } from '../components/target-dialog';
+import { useBranches } from '@/features/shell';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -111,7 +112,7 @@ export function TargetsPage() {
       </PageHeader>
 
       {!branchId ? (
-        <EmptyState icon={Building2} title={t('pickBranch')} body={t('pickBranchBody')} />
+        <BranchPicker />
       ) : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -261,5 +262,51 @@ function History({ r }: { r: StaffTarget }) {
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * A7: targets are set per branch. On "All branches" the page lists the branches to open one here; the choice is the
+ * same as the branch switcher at the top (it stays for the other pages too).
+ */
+function BranchPicker() {
+  const { t } = useTranslation('targets');
+  const locale = useUi((s) => s.locale);
+  const set = useUi((s) => s.set);
+  const branches = useBranches();
+  const list = branches.data ?? [];
+  return (
+    <Card className="p-5" data-testid="targets-branch-picker">
+      <div className="flex items-start gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary-subtle text-primary-subtle-fg">
+          <Building2 className="size-4" aria-hidden />
+        </span>
+        <div>
+          <h2 className="text-md font-semibold text-fg">{t('pickBranch')}</h2>
+          <p className="mt-0.5 text-sm text-fg-secondary">{t('pickBranchHere')}</p>
+        </div>
+      </div>
+      {branches.error ? <ErrorBanner error={branches.error} onRetry={() => branches.refetch()} className="mt-4" /> : null}
+      {branches.isLoading ? (
+        <Skeleton className="mt-4 h-11 w-full" />
+      ) : list.length ? (
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {list.map((b) => (
+            <li key={b.id}>
+              <button
+                type="button"
+                onClick={() => set({ branchId: b.id! })}
+                className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md border border-line px-3 py-2 text-start hover:border-primary hover:bg-surface-hover"
+              >
+                <span className="min-w-0 truncate font-medium text-fg" lang={locale}>{pickText(b.name, locale)}</span>
+                {b.code && <span className="tabular shrink-0 text-xs text-fg-tertiary">{b.code}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState icon={Building2} title={t('pickBranch')} body={t('pickBranchBody')} className="mt-2" />
+      )}
+    </Card>
   );
 }

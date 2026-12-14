@@ -4,6 +4,7 @@
   "date": "Targets for",
   "today": "Today",
   "pickBranch": "Choose a branch",
+  "pickBranchHere": "Open a branch here — the same as choosing it in the branch switcher at the top.",
   "pickBranchBody": "Targets are set per branch. Pick a branch in the branch switcher at the top.",
   "branch": {
     "title": "Branch daily target",

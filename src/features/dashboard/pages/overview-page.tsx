@@ -58,6 +58,7 @@ export function OverviewPage() {
   const att = d?.attendance;
   const v145 = !!d?.collections;
   const attAll = (att?.present ?? 0) + (att?.absent ?? 0);
+  const on = { collections: gate.flag('module.collections'), cash: gate.flag('module.cash'), customers: gate.flag('module.customers'), promises: gate.flag('module.promises'), attendance: gate.flag('module.attendance'), tags: gate.flag('module.tags') };
 
   return (
     <>
@@ -69,106 +70,132 @@ export function OverviewPage() {
 
       <ModulesOffCard />
 
+      {/* A6: a KPI shows only when its module is on (CLAUDE.md §2.5: every feature is hidden when OFF) */}
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-4" data-testid="kpi-strip">
-        <KpiCard
-          loading={q.isLoading}
-          failed={!!q.error && !d}
-          label={t('collectedToday')}
-          icon={Wallet}
-          href={`/collections/?from=${todayIso}&to=${todayIso}`}
-          value={<MoneyText poisha={d?.collected?.totalPoisha ?? 0} />}
-          sub={progress != null ? t('ofTarget', { pct: formatPercent(progress), target: formatMoneyCompact(target) }) : undefined}
-          progress={progress}
-          trend={trend.map((p) => p.collectedPoisha ?? 0)}
-          footer={
-            visitTarget
-              ? `${t('receipts', { n: formatNumber(d?.collected?.count ?? 0) })} · ${t('visitTarget', { credit: num(visitCredit), target: num(visitTarget) })}`
-              : t('receipts', { n: formatNumber(d?.collected?.count ?? 0) })
-          }
-        />
-        <KpiCard
-          loading={daysQ.isLoading}
-          failed={!!daysQ.error && !days.length}
-          label={t('monthToDate')}
-          icon={CalendarRange}
-          href="/collections/?range=month"
-          value={<MoneyText poisha={month?.monthToDate ?? 0} />}
-          sub={month ? t('vsLastMonth', { amount: formatMoneyCompact(month.lastMonthSameDays) }) : undefined}
-          delta={month?.delta ?? null}
-          deltaLabel={t('sameDaysLastMonth')}
-          trend={days.slice(-14).map((x) => x.total)}
-        />
-        <KpiCard
-          loading={q.isLoading}
-          failed={!!q.error && !d}
-          label={t('pendingErp')}
-          icon={CloudUpload}
-          href="/collections/?status=received&range=30d"
-          value={formatNumber(d?.erp?.outboxPending ?? 0)}
-          sub={t('pendingErpSub')}
-          tone={(d?.erp?.outboxFailed ?? 0) > 0 ? 'attention' : 'default'}
-          footer={(d?.erp?.outboxFailed ?? 0) > 0 ? <span className="font-medium text-danger">{t('failedN', { n: formatNumber(d?.erp?.outboxFailed ?? 0) })}</span> : <AsOfText at={d?.erp?.lastSuccessAt} />}
-        />
-        <KpiCard
-          loading={q.isLoading}
-          failed={!!q.error && !d}
-          label={t('cashOnHand')}
-          icon={Banknote}
-          href="/cash/"
-          value={<MoneyText poisha={d?.cash?.onHandPoisha ?? 0} />}
-          sub={t('cashOnHandSub')}
-          tone={(d?.cash?.overLimitStaff ?? 0) > 0 ? 'attention' : 'default'}
-          footer={(d?.cash?.overLimitStaff ?? 0) > 0 ? <span className="font-medium text-danger">{t('overLimit', { n: formatNumber(d?.cash?.overLimitStaff ?? 0) })}</span> : undefined}
-        />
-        <KpiCard
-          loading={q.isLoading}
-          failed={!!q.error && !d}
-          label={t('overdue')}
-          icon={AlarmClock}
-          href="/customers/?filter=overdue"
-          value={formatNumber(d?.overdue?.customers ?? 0)}
-          sub={t('overdueAmount', { amount: formatMoneyCompact(d?.overdue?.amountPoisha ?? 0) })}
-          footer={<AsOfText at={d?.erp?.lastSuccessAt} />}
-        />
-        <KpiCard
-          loading={q.isLoading}
-          failed={!!q.error && !d}
-          label={t('promisedToday')}
-          icon={Handshake}
-          href="/customers/?filter=promised_today"
-          value={formatNumber(d?.promises?.dueToday ?? 0)}
-          sub={t('promisedSub', { n: formatNumber(d?.promises?.brokenYesterday ?? 0) })}
-        />
-        <KpiCard
-          loading={q.isLoading}
-          failed={!!q.error && !d}
-          label={t('attendance')}
-          icon={UserCheck}
-          href="/attendance/"
-          value={attAll ? `${formatNumber(att?.present ?? 0)}/${formatNumber(attAll)}` : formatNumber(att?.present ?? 0)}
-          sub={t('attendanceSub', { late: formatNumber(att?.late ?? 0), absent: formatNumber(att?.absent ?? 0) })}
-          progress={attAll ? (att?.present ?? 0) / attAll : null}
-          tone={(att?.absent ?? 0) > 0 && attAll && (att?.absent ?? 0) / attAll > 0.2 ? 'attention' : 'default'}
-        />
-        <KpiCard
-          loading={q.isLoading}
-          failed={!!q.error && !d}
-          label={t('badSuggested')}
-          icon={Flag}
-          href="/customers/?filter=bad_suggested"
-          value={formatNumber(d?.overdue?.badSuggested ?? 0)}
-          sub={t('badSub', { n: formatNumber(d?.overdue?.tagged ?? 0) })}
-        />
+        {on.collections && (
+          <KpiCard
+            kpi="collected"
+            loading={q.isLoading}
+            failed={!!q.error && !d}
+            label={t('collectedToday')}
+            icon={Wallet}
+            href={`/collections/?from=${todayIso}&to=${todayIso}`}
+            value={<MoneyText poisha={d?.collected?.totalPoisha ?? 0} />}
+            sub={progress != null ? t('ofTarget', { pct: formatPercent(progress), target: formatMoneyCompact(target) }) : undefined}
+            progress={progress}
+            trend={trend.map((p) => p.collectedPoisha ?? 0)}
+            footer={
+              visitTarget
+                ? `${t('receipts', { n: formatNumber(d?.collected?.count ?? 0) })} · ${t('visitTarget', { credit: num(visitCredit), target: num(visitTarget) })}`
+                : t('receipts', { n: formatNumber(d?.collected?.count ?? 0) })
+            }
+          />
+        )}
+        {on.collections && (
+          <KpiCard
+            kpi="month"
+            loading={daysQ.isLoading}
+            failed={!!daysQ.error && !days.length}
+            label={t('monthToDate')}
+            icon={CalendarRange}
+            href="/collections/?range=month"
+            value={<MoneyText poisha={month?.monthToDate ?? 0} />}
+            sub={month ? t('vsLastMonth', { amount: formatMoneyCompact(month.lastMonthSameDays) }) : undefined}
+            delta={month?.delta ?? null}
+            deltaLabel={t('sameDaysLastMonth')}
+            trend={days.slice(-14).map((x) => x.total)}
+          />
+        )}
+        {on.collections && (
+          <KpiCard
+            kpi="pendingErp"
+            loading={q.isLoading}
+            failed={!!q.error && !d}
+            label={t('pendingErp')}
+            icon={CloudUpload}
+            href="/collections/?status=received&range=30d"
+            value={formatNumber(d?.erp?.outboxPending ?? 0)}
+            sub={t('pendingErpSub')}
+            tone={(d?.erp?.outboxFailed ?? 0) > 0 ? 'attention' : 'default'}
+            footer={(d?.erp?.outboxFailed ?? 0) > 0 ? <span className="font-medium text-danger">{t('failedN', { n: formatNumber(d?.erp?.outboxFailed ?? 0) })}</span> : <AsOfText at={d?.erp?.lastSuccessAt} />}
+          />
+        )}
+        {on.cash && (
+          <KpiCard
+            kpi="cash"
+            loading={q.isLoading}
+            failed={!!q.error && !d}
+            label={t('cashOnHand')}
+            icon={Banknote}
+            href="/cash/"
+            value={<MoneyText poisha={d?.cash?.onHandPoisha ?? 0} />}
+            sub={t('cashOnHandSub')}
+            tone={(d?.cash?.overLimitStaff ?? 0) > 0 ? 'attention' : 'default'}
+            footer={(d?.cash?.overLimitStaff ?? 0) > 0 ? <span className="font-medium text-danger">{t('overLimit', { n: formatNumber(d?.cash?.overLimitStaff ?? 0) })}</span> : undefined}
+          />
+        )}
+        {on.customers && (
+          <KpiCard
+            kpi="overdue"
+            loading={q.isLoading}
+            failed={!!q.error && !d}
+            label={t('overdue')}
+            icon={AlarmClock}
+            href="/customers/?filter=overdue"
+            value={formatNumber(d?.overdue?.customers ?? 0)}
+            sub={t('overdueAmount', { amount: formatMoneyCompact(d?.overdue?.amountPoisha ?? 0) })}
+            footer={<AsOfText at={d?.erp?.lastSuccessAt} />}
+          />
+        )}
+        {on.promises && (
+          <KpiCard
+            kpi="promised"
+            loading={q.isLoading}
+            failed={!!q.error && !d}
+            label={t('promisedToday')}
+            icon={Handshake}
+            href="/customers/?filter=promised_today"
+            value={formatNumber(d?.promises?.dueToday ?? 0)}
+            sub={t('promisedSub', { n: formatNumber(d?.promises?.brokenYesterday ?? 0) })}
+          />
+        )}
+        {on.attendance && (
+          <KpiCard
+            kpi="attendance"
+            loading={q.isLoading}
+            failed={!!q.error && !d}
+            label={t('attendance')}
+            icon={UserCheck}
+            href="/attendance/"
+            value={attAll ? `${formatNumber(att?.present ?? 0)}/${formatNumber(attAll)}` : formatNumber(att?.present ?? 0)}
+            sub={t('attendanceSub', { late: formatNumber(att?.late ?? 0), absent: formatNumber(att?.absent ?? 0) })}
+            progress={attAll ? (att?.present ?? 0) / attAll : null}
+            tone={(att?.absent ?? 0) > 0 && attAll && (att?.absent ?? 0) / attAll > 0.2 ? 'attention' : 'default'}
+          />
+        )}
+        {on.customers && on.tags && (
+          <KpiCard
+            kpi="bad"
+            loading={q.isLoading}
+            failed={!!q.error && !d}
+            label={t('badSuggested')}
+            icon={Flag}
+            href="/customers/?filter=bad_suggested"
+            value={formatNumber(d?.overdue?.badSuggested ?? 0)}
+            sub={t('badSub', { n: formatNumber(d?.overdue?.tagged ?? 0) })}
+          />
+        )}
+      </div>
+
+      {/* A6: what needs a look comes right after the figures, before the charts */}
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <AlertsCard className="xl:col-span-5" pinsNow={d?.pinApprovals?.count} conflicts={conflicts} overLimit={d?.cash?.overLimitStaff ?? 0} erpFailed={d?.erp?.outboxFailed ?? 0} erpPending={d?.erp?.outboxPending ?? 0} />
+        <MonthCard className="xl:col-span-7" m={month} loading={daysQ.isLoading} failed={!!daysQ.error} />
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
         <TrendCard className="xl:col-span-8" days={days} loading={daysQ.isLoading} error={daysQ.error} onRetry={() => daysQ.refetch()} />
         <MethodMix loading={q.isLoading} total={d?.collected?.totalPoisha ?? 0} cash={d?.collected?.cashPoisha ?? 0} mobile={d?.collected?.mobilePoisha ?? 0} date={todayIso} erp={d?.erp} />
-      </div>
-
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <MonthCard className="xl:col-span-7" m={month} loading={daysQ.isLoading} failed={!!daysQ.error} />
-        <AlertsCard className="xl:col-span-5" pinsNow={d?.pinApprovals?.count} conflicts={conflicts} overLimit={d?.cash?.overLimitStaff ?? 0} erpFailed={d?.erp?.outboxFailed ?? 0} erpPending={d?.erp?.outboxPending ?? 0} />
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
