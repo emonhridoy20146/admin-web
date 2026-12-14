@@ -5,13 +5,13 @@
   "filters": {
     "overdue": "বকেয়া",
     "due_today": "আজ কিস্তি",
-    "promised_today": "আজ প্রতিশ্রুতি",
+    "promised_today": "আজ promise",
     "bad_suggested": "সম্ভাব্য খারাপ",
     "tagged_bad": "খারাপ ট্যাগ",
     "no_location": "লোকেশন নেই",
     "unassigned": "দায়িত্বহীন",
     "paid_up": "পরিশোধিত",
-    "promise_broken": "প্রতিশ্রুতি ভঙ্গ"
+    "promise_broken": "Promise ভঙ্গ"
   },
   "sort": {
     "label": "সাজান",
@@ -19,7 +19,7 @@
     "-totalOutstanding": "সবচেয়ে বেশি বকেয়া",
     "nextDueDate": "পরবর্তী কিস্তির তারিখ",
     "name": "নাম (ক–ঝ)",
-    "-promiseBrokenDate": "সর্বশেষ ভাঙা প্রতিশ্রুতি আগে"
+    "-promiseBrokenDate": "সর্বশেষ ভাঙা promise আগে"
   },
   "col": {
     "customer": "গ্রাহক",
@@ -31,7 +31,7 @@
     "nextDue": "পরবর্তী কিস্তি",
     "status": "অবস্থা",
     "lastVisit": "শেষ ভিজিট",
-    "promise": "খোলা প্রতিশ্রুতি",
+    "promise": "খোলা promise",
     "pending": "ERP-তে অপেক্ষমাণ",
     "installment": "কিস্তি",
     "invoices": "খোলা ইনভয়েস"
@@ -422,7 +422,7 @@
   },
   "action": {
     "collectCash": "নগদ আদায়",
-    "newPromise": "নতুন প্রতিশ্রুতি",
+    "newPromise": "নতুন promise",
     "recordVisit": "ভিজিট রেকর্ড"
   },
   "phone": {
@@ -472,21 +472,21 @@
     "paid": "এ মাসে ERP-তে জমা {{amount}}",
     "pending": "আদায় {{amount}}, ERP-তে অপেক্ষমাণ",
     "paidNone": "এ মাসে কোনো টাকা জমা হয়নি",
-    "promiseOpen": "প্রতিশ্রুতি আছে: {{date}}",
-    "promiseBroken": "এ মাসে প্রতিশ্রুতি ভেঙেছে",
-    "promiseKept": "এ মাসে প্রতিশ্রুতি রেখেছে",
-    "promiseNone": "এ মাসে প্রতিশ্রুতি নেই",
-    "promiseBrokenSince": "{{days}} আগে প্রতিশ্রুতি ভেঙেছে, তারপর টাকা আসেনি (মোট {{n}} বার)",
+    "promiseOpen": "Promise আছে: {{date}}",
+    "promiseBroken": "এ মাসে promise ভেঙেছে",
+    "promiseKept": "এ মাসে promise রেখেছে",
+    "promiseNone": "এ মাসে promise নেই",
+    "promiseBrokenSince": "{{days}} আগে promise ভেঙেছে, তারপর টাকা আসেনি (মোট {{n}} বার)",
     "promisePartial": "{{days}} আগে আংশিক রক্ষা, বাকি টাকা আসেনি (মোট {{n}} বার ভাঙা বা আংশিক)",
-    "promisePaidAfter": "প্রতিশ্রুতি ভাঙার পরে টাকা দিয়েছেন",
-    "paidBeforePromise": "নতুন প্রতিশ্রুতির আগে দেওয়া; প্রতিশ্রুতি এখনো চলছে",
+    "promisePaidAfter": "Promise ভাঙার পরে টাকা দিয়েছেন",
+    "paidBeforePromise": "নতুন promise-এর আগে দেওয়া; promise এখনো চলছে",
     "pinSet": "ম্যাপে পিন আছে",
     "pinMissing": "ম্যাপে পিন নেই",
     "legend": {
       "title": "চিহ্ন (এ মাস):",
       "visit": "ভিজিট",
       "paid": "টাকা জমা",
-      "promise": "প্রতিশ্রুতি",
+      "promise": "Promise",
       "pin": "ম্যাপ পিন"
     }
   },
@@ -499,7 +499,7 @@
     "paid": "ERP-তে জমা",
     "pending": "ERP-তে অপেক্ষমাণ",
     "pendingNote": "মাঠে আদায়, এখনো ERP-তে ওঠেনি",
-    "promises": "প্রতিশ্রুতি",
+    "promises": "Promise",
     "promiseOpen": "চলমান",
     "promisesN": "নতুন {{n}}টি",
     "kept": "রেখেছে {{n}}টি",
@@ -511,7 +511,7 @@
   "invTotal": "মোট {{n}}",
   "who": {
     "by": "করেছেন {{name}}",
-    "promisedBy": "প্রতিশ্রুতি নিয়েছেন {{name}}",
+    "promisedBy": "Promise নিয়েছেন {{name}}",
     "office": "অফিস",
     "removed": "সাবেক ব্যবহারকারী",
     "notInErp": "এখনো ERP-তে নেই"

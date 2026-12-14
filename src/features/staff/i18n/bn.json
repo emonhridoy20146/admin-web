@@ -10,14 +10,14 @@
     "label": "সাজান",
     "collected": "আদায় অনুযায়ী",
     "visits": "ভিজিট ক্রেডিট অনুযায়ী",
-    "promises": "প্রতিশ্রুতি রক্ষা অনুযায়ী",
+    "promises": "Promise রক্ষা অনুযায়ী",
     "name": "নাম অনুযায়ী"
   },
   "kpi": {
     "collected": "মোট আদায়",
     "visits": "মোট ভিজিট",
     "collections": "{{n}}টি আদায়",
-    "promises": "প্রতিশ্রুতি রক্ষা",
+    "promises": "Promise রক্ষা",
     "staff": "সক্রিয় কর্মী"
   },
   "col": {
@@ -26,7 +26,7 @@
     "target": "লক্ষ্য",
     "count": "আদায় সংখ্যা",
     "visits": "ভিজিট",
-    "promises": "প্রতিশ্রুতি",
+    "promises": "Promise",
     "days": "উপস্থিত দিন",
     "late": "দেরি",
     "field": "মাঠে সময়",

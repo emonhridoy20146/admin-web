@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Bangla wording (owner, 2026-12-14): "promise" for প্রতিশ্রুতি (Promise at the start, "promise-এর"), "হাজিরা" for উপস্থিতি, as in the staff app (bn.json of Howlader features; MF untouched).
+
 ### Added — every page of large lists, what happens next with a stopped collection, overlapping leave (contract 1.100–1.102)
 - **Devices, handovers, assignments:** since 1.102.0 these lists come 500 (assignments 2,000) rows a page with `X-Next-Cursor`; the panel read only the first answer, so a larger list would have stopped there with no hint. They now read every page (`collectHeaderPages`, the cursor header readable since field-api #171); an older server without the header still answers in one go.
 - **Stopped collections** (conflicts page and the collection drawer): "What happens next" from `conflict.resolutionHint` — the manager decides after checking with the customer / the office fixes an ERP setup problem / the change waits for a manager — always with "keep the receipt; do not collect again", and "Office alerted …" from `notifiedAt` (FR-SYNC-007). An unknown hint is shown as its code.

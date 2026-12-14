@@ -26,7 +26,7 @@
     "fraud.mock_location": "নকল লোকেশন",
     "device.pending_approval": "নতুন ডিভাইস",
     "location.proposal": "পিন সংশোধন",
-    "promise.broken": "প্রতিশ্রুতি ভঙ্গ",
+    "promise.broken": "Promise ভঙ্গ",
     "attendance.selfie_upload_stuck": "ছবি আপলোড আটকে",
     "tracking.lost": "ডিউটিতে লোকেশন আসছে না",
     "tracking.gps_off": "ডিউটিতে GPS বন্ধ",
@@ -57,7 +57,7 @@
   "ctx": {
     "customer": "কাস্টমার",
     "unknownStaff": "অজানা স্টাফ",
-    "promisedBy": "প্রতিশ্রুতি নিয়েছেন",
+    "promisedBy": "Promise নিয়েছেন",
     "staff": "স্টাফ",
     "promisedAmount": "প্রতিশ্রুত",
     "amount": "টাকা",
