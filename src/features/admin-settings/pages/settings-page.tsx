@@ -16,6 +16,7 @@ import { Switch } from '@/shared/ui/primitives';
 import { StagedBar } from '@/shared/ui/staged-bar';
 import { ReasonDialog } from '@/shared/ui/reason-dialog';
 import { useBranches } from '@/features/shell';
+import { useUrlState } from '@/shared/lib/url-state';
 import { useSaveSettings, useSettings } from '../api/settings';
 import { BranchLocations } from '../components/branch-locations';
 import { BreakWindows } from '../components/break-windows';
@@ -42,6 +43,15 @@ export function SettingsPage() {
   const sections = SECTIONS.map((sec) => ({ ...sec, fields: sec.fields.filter((f) => !branchId || f.branch) })).filter((sec) => sec.fields.length > 0);
   const branchName = pickText(branches.data?.find((b) => b.id === branchId)?.name, locale) || branchId;
 
+  // page audit (Settings split): one section at a time, chosen from a row of chips on every screen (`s` in the link);
+  // no `s` = every section on one page, as before. Unsaved changes and errors follow you across sections.
+  const url = useUrlState();
+  const extra = branchId ? [] : ['maps', 'branches', ...(others.length ? ['other'] : [])];
+  const ids = [...sections.map((x) => x.id), ...extra];
+  const only = ids.includes(url.get('s')) ? url.get('s') : '';
+  const shows = (id: string) => !only || only === id;
+  const dirty = (id: string) => sections.find((x) => x.id === id)?.fields.some((f) => f.key in fieldChanges) ?? false;
+  const bad = (id: string) => sections.find((x) => x.id === id)?.fields.some((f) => f.key in errors && (showErrors || f.key in draft)) ?? false;
   const value = (f: FieldDef) => (f.key in draft ? draft[f.key] : toDraft(f, read(f, current)));
   const set = (key: string, v: unknown) => setDraft((d) => ({ ...d, [key]: v }));
 
@@ -56,7 +66,7 @@ export function SettingsPage() {
           <Select
             id="set-scope"
             value={branchId}
-            onChange={(e) => (setBranchId(e.target.value), setDraft({}), setShowErrors(false))}
+            onChange={(e) => (setBranchId(e.target.value), setDraft({}), setShowErrors(false), url.set({ s: null }))}
             className="w-full sm:w-72"
             aria-describedby="set-scope-d"
           >
@@ -67,20 +77,29 @@ export function SettingsPage() {
         </Card>
       )}
       {q.error ? <ErrorBanner error={q.error} onRetry={() => q.refetch()} /> : null}
-      <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
-        <nav aria-label={t('title')} className="hidden lg:block">
-          <ul className="sticky top-20 space-y-0.5 text-sm">
-            {[...sections.map((s) => s.id), ...(branchId ? [] : ['branches', ...(others.length ? ['other'] : [])])].map((id) => (
-              <li key={id}>
-                <a href={`#set-${id}`} className="block rounded-sm px-3 py-1.5 text-fg-secondary hover:bg-surface-hover hover:text-fg">{t(`sections.${id}.title`)}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+      <nav aria-label={t('sectionsNav')} className="scrollbar-thin -mx-4 mb-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" data-testid="settings-sections">
+        <ul className="flex gap-1.5 pb-1 text-sm">
+          {['', ...ids].map((id) => (
+            <li key={id || 'all'} className="shrink-0">
+              <button
+                type="button"
+                aria-current={only === id ? 'true' : undefined}
+                data-section={id || 'all'}
+                onClick={() => url.set({ s: id || null })}
+                className={cn('inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 sm:min-h-9', only === id ? 'border-primary bg-primary-subtle font-medium text-primary-subtle-fg' : 'border-line text-fg-secondary hover:bg-surface-hover hover:text-fg')}
+              >
+                {id ? t(`sections.${id}.title`) : t('allSections')}
+                {id && bad(id) ? <span className="size-2 rounded-full bg-danger" aria-label={t('sectionHasError')} /> : id && dirty(id) ? <span className="size-2 rounded-full bg-primary" aria-label={t('sectionChanged')} /> : null}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="grid gap-6">
         <div className="min-w-0 space-y-5">
           {q.isLoading
             ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-56 w-full rounded-md" />)
-            : sections.map((sec) => (
+            : sections.filter((sec) => shows(sec.id)).map((sec) => (
                 <Card key={sec.id} id={`set-${sec.id}`} className="scroll-mt-20 p-0">
                   <div className="border-b border-line px-5 py-4">
                     <h2 className="text-md font-semibold text-fg">{t(`sections.${sec.id}.title`)}</h2>
@@ -93,8 +112,8 @@ export function SettingsPage() {
                   </div>
                 </Card>
               ))}
-          {!branchId && (
-            <Card className="flex flex-wrap items-center justify-between gap-3 px-5 py-4" data-testid="settings-maps-link">
+          {!branchId && shows('maps') && (
+            <Card id="set-maps" className="flex flex-wrap items-center justify-between gap-3 px-5 py-4" data-testid="settings-maps-link">
               <div className="min-w-0">
                 <h2 className="text-md font-semibold text-fg">{t('maps.title')}</h2>
                 <p className="mt-0.5 text-sm text-fg-secondary">{t('maps.linkDesc')}</p>
@@ -102,8 +121,8 @@ export function SettingsPage() {
               <Link href="/admin/settings/maps/" className="inline-flex h-9 items-center rounded-sm border border-line px-3 text-sm font-medium text-primary hover:bg-surface-hover">{t('maps.open')}</Link>
             </Card>
           )}
-          {!branchId && <BranchLocations canManage={canManage} />}
-          {!branchId && others.length > 0 && (
+          {!branchId && shows('branches') && <BranchLocations canManage={canManage} />}
+          {!branchId && others.length > 0 && shows('other') && (
             <Card id="set-other" className="scroll-mt-20 p-0">
               <div className="border-b border-line px-5 py-4">
                 <h2 className="text-md font-semibold text-fg">{t('sections.other.title')}</h2>
@@ -128,6 +147,9 @@ export function SettingsPage() {
               if (Object.keys(errors).length) {
                 setShowErrors(true);
                 toast.error(t('fixErrors'));
+                // the first section with a problem, so it is in view even when another section is open
+                const first = sections.find((x) => x.fields.some((f) => f.key in errors));
+                if (only && first && first.id !== only) url.set({ s: first.id });
                 return;
               }
               if (nChanges) setOpen(true);

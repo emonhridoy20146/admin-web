@@ -1,7 +1,12 @@
 {
+  "sectionsNav": "Settings sections",
+  "allSections": "All",
+  "sectionChanged": "changed, not saved yet",
+  "sectionHasError": "needs a fix",
   "title": "Settings",
   "subtitle": "Organisation-wide rules. Every save needs a reason and is recorded in the audit log.",
   "sections": {
+    "maps": { "title": "Maps", "desc": "Which map the panel and the staff app show, map keys and offline maps." },
     "duty": {
       "title": "Duty hours",
       "desc": "When staff are on duty, their weekly days off and breaks. Staff with a shift of their own (Calendar) follow that shift instead."
