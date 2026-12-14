@@ -3220,6 +3220,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/{id}/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One person's day as one ordered list (1.101.0)
+         * @description location.history.view (FR-LOC-020); out of scope → 404. Merges, in time order, what the separate reads give:
+         *     attendance punches (kind `attendance`, only with attendance.view; replaced punches left out), visits and
+         *     collections (as GET /location/history `events`, each only with its view permission), stops (kind `stop`, with
+         *     `end`) and tracking gaps (kind `gps_off` / `silent`, with `end`, as GET /tracking/gaps). `summary` is the day
+         *     summary of GET /location/history. Clients must ignore an unknown `kind`.
+         */
+        get: operations["staffDay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/location/history": {
         parameters: {
             query?: never;
@@ -8760,6 +8784,16 @@ export interface components {
                 code?: string;
                 message?: components["schemas"]["I18nText"];
                 raisedAt?: string;
+                /**
+                 * @description Added in 1.100.0 (FR-SYNC-007). What to expect, a stable code the app translates: manager_review = the manager decides after checking with the customer; office_fix = an ERP setup or ERP-side problem the office fixes; sent_for_approval = your change waits for a manager. In every case keep the receipt and do not collect again. Show an unknown value as its raw key.
+                 * @enum {string}
+                 */
+                resolutionHint?: "manager_review" | "office_fix" | "sent_for_approval";
+                /**
+                 * Format: date-time
+                 * @description Added in 1.100.0. When the office was alerted (its inbox item is raised with the conflict)
+                 */
+                notifiedAt?: string | null;
             } | null;
             resolution?: {
                 action?: string;
@@ -10094,6 +10128,20 @@ export interface components {
             cancelledAt?: string;
             /** Format: date-time */
             createdAt?: string;
+            /** @description Added in 1.100.0 (FR-ATT-020), only for attendance.manage callers: other pending or approved leave in the same branch on overlapping dates */
+            overlapsWith?: {
+                id: string;
+                userId: string;
+                userName: string;
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+                /** @enum {string} */
+                status: "pending" | "approved";
+            }[];
+            /** @description Added in 1.100.0 (FR-ATT-020), only for attendance.manage callers: calendar days of the person's other approved leave in the calendar year of `from`. A count, not a balance: FOS has no leave allowance. */
+            takenDaysThisYear?: number;
         };
         /** @description Declared in 1.5.0. `data` holds ids for deep links only. */
         Notification: {
@@ -10589,6 +10637,16 @@ export interface components {
                 conflict?: {
                     code?: string;
                     message?: components["schemas"]["I18nText"];
+                    /**
+                     * @description Added in 1.100.0 (FR-SYNC-007). What to expect, a stable code the app translates: manager_review = the manager decides after checking with the customer; office_fix = an ERP setup or ERP-side problem the office fixes; sent_for_approval = your change waits for a manager. In every case keep the receipt and do not collect again. Show an unknown value as its raw key.
+                     * @enum {string}
+                     */
+                    resolutionHint?: "manager_review" | "office_fix" | "sent_for_approval";
+                    /**
+                     * Format: date-time
+                     * @description Added in 1.100.0. When the office was alerted (its inbox item is raised with the conflict)
+                     */
+                    notifiedAt?: string | null;
                 };
                 error?: components["schemas"]["Problem"];
                 /** @description Only on rejected: true means a transient server failure, keep the item queued (1.5.0) */
@@ -11570,6 +11628,16 @@ export interface components {
                 allowed: boolean;
                 maxAreaKm2: number;
                 maxZoom: number;
+                /** @description Added in 1.101.0. The only URL that may be saved in bulk (the raster tile template, {z}/{x}/{y}); null when saving is not allowed or the provider has no raster tiles */
+                downloadUrl?: string | null;
+                /** @description Added in 1.101.0. Most tiles one saved area may hold (owner setting map.offline.maxTiles, default 20000) */
+                maxTiles?: number;
+                /** @description Added in 1.101.0. Download rate limit while saving (default 2) */
+                maxRequestsPerSecond?: number;
+                /** @description Added in 1.101.0. Re-download (or drop) a saved area older than this (default 30) */
+                refreshDays?: number;
+                /** @description Added in 1.101.0. A short note on the drawn provider's terms for offline use */
+                termsNote?: components["schemas"]["I18nText"];
             };
             /** @description OpenStreetMap: draw this when the provider cannot be used or its tiles fail */
             fallback: {
@@ -19027,6 +19095,65 @@ export interface operations {
                     "application/json": components["schemas"]["LatestLocation"][];
                 };
             };
+        };
+    };
+    staffDay: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        userId: string;
+                        /** Format: date */
+                        date: string;
+                        /** @description As GET /location/history `summary` */
+                        summary: {
+                            [key: string]: unknown;
+                        } | null;
+                        gpsOffMin: number;
+                        silentMin: number;
+                        items: {
+                            /**
+                             * @description Clients must ignore an unknown value
+                             * @enum {string}
+                             */
+                            kind: "attendance" | "visit" | "collection" | "stop" | "gps_off" | "silent";
+                            /** Format: date-time */
+                            at: string;
+                            /**
+                             * Format: date-time
+                             * @description stop and gap items only
+                             */
+                            end: string | null;
+                            summary: components["schemas"]["I18nText"];
+                            /** @description Attendance event, visit or collection id */
+                            refId: string | null;
+                            /** @description attendance: {type, hasLocation, selfieState, source}; visit / collection: as /location/history events; stop: {dwellMin, lat, lng, customerId, distanceToPinM}; gap: {minutes, open, reason} */
+                            data: {
+                                [key: string]: unknown;
+                            };
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     locationHistory: {

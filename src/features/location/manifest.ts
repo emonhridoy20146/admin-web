@@ -4,6 +4,7 @@ import bn from './i18n/bn.json';
 import en from './i18n/en.json';
 import { useTrackingStatus } from './api/location';
 import { openIncidentCount } from './model/tracking';
+import { StaffDayTab } from './components/staff-day-tab';
 
 /** FR-W-080 nav badge: staff with an open tracking alert (GPS off, permission denied or nothing arriving). */
 function useOpenTrackingIncidents(): number | undefined {
@@ -27,5 +28,9 @@ export const locationManifest: FeatureManifest = {
     { id: 'location.tracking', title: 'location:tracking.title', icon: SatelliteDish, href: '/tracking/', permission: TRACKING_PERMISSION, keywords: ['gps', 'tracking'] },
     { id: 'location.routes', title: 'location:routes.title', icon: Route, href: '/routes/', permission: 'location.history.view' },
   ],
+  widgets: {
+    // FR-LOC-020 (1.101.0, coordinator C4): the person's day in the staff drawer; on-duty data only
+    staffTabs: [{ id: 'day', title: 'location:day.tab', order: 5, permission: 'location.history.view', component: StaffDayTab }],
+  },
   messages: { bn, en },
 };
