@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Settings: one section at a time from a row of chips (page audit "Settings split")
+- `/admin/settings` was every section on one long page, with its section list only on wide screens. A row of chips on every screen (`All`, Duty hours, Cash, Collections, …, Maps, Branch points, Other) opens one section at a time; the choice is in the link (`s`). "All" (no `s`) keeps the old single page, so existing links still work.
+- Unsaved changes follow you between sections; a section with changes has a dot, a section with a mistake a red dot; saving with a mistake opens the first section that has it. Changing the branch scope goes back to "All".
+- Tests: e2e `settings-split.spec.ts` (390 / 1440 px: sections, change dot, mistake opens its section, link reload, Maps as a section, no side scroll, axe); every journey on the Settings page re-run (52 passed).
 ### Changed — Permissions: find a permission, one module at a time, one role column on a phone (page audit)
 - **Filter bar:** the permission matrix (130 keys, a 6,400 px page) has a filter bar on every tab:
   - words find keys by name or description (every word, either language);
