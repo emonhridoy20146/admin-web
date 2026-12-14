@@ -10,7 +10,9 @@ import { DateTime } from 'luxon';
 type S = components['schemas'];
 export type Role = S['Role'];
 
-const ZONE = 'Asia/Dhaka';
+// Dhaka is UTC+6 all year (no DST since 2009). A fixed zone gives the same dates as 'Asia/Dhaka' without an Intl lookup
+// per date, which made the seed (rebuilt on every full page load) slow enough to time out e2e steps on a busy CI runner.
+const ZONE = 'UTC+6';
 
 function mulberry32(a: number) {
   return () => {
@@ -568,7 +570,7 @@ export const settings: Record<string, unknown> = {
   'collections.geofenceM': 300, 'collections.photoRequiredAbovePoisha': 0, 'tags.requireApproval': false,
   'promises.graceDays': 1, 'attendance.selfieRequired': true, 'attendance.selfieEvents': ['work_in', 'break_start', 'break_end', 'work_out'], 'cowork.visitCredit': 1, 'cowork.maxMembers': 5, 'app.minVersion': '1.0.2',
   // contract 1.95.0 (FR-SET-005): map service per client, keys (sensitive), offline areas
-  'map.providers': { admin: { provider: 'osm' }, app: { provider: 'osm' } }, 'map.keys': {}, 'map.offline': { allowed: false, maxAreaKm2: 100, maxZoom: 16 }, 'attendance.selfiePendingAlertHours': 6,
+  'map.providers': { admin: { provider: 'osm' }, app: { provider: 'osm' } }, 'map.keys': {}, 'map.offline': { allowed: false, maxAreaKm2: 100, maxZoom: 16 }, 'map.reverseGeocode': true, 'attendance.selfiePendingAlertHours': 6,
   'reports.leaderboardVisibleToStaff': false, 'reports.leaderboardScope': 'all', 'reports.leaderboardMinPresentDays': 1, 'reports.dataQualityMaxBranchKm': 30,
   'customers.staffVisibility': 'branch', 'customers.staffPinApproval': 'when_missing', 'customers.mapPinAutoApplyMaxDistanceM': 0,
   'erp.customerScope': 'all',
@@ -887,7 +889,7 @@ export function applyOverride(day: S['AttendanceDay'], o: DayOverride | undefine
   return { ...base, ...noLate, status: ov.status, overtimeMin: 0, countedPresent: false, flags };
 }
 function attendanceDayBase(u: MockUser, date: string): S['AttendanceDay'] {
-  const d = DateTime.fromISO(date, { zone: 'Asia/Dhaka' });
+  const d = DateTime.fromISO(date, { zone: ZONE });
   const base = { userId: u.id, businessDate: date, lateMin: 0, breakMin: 0, dutyMin: 0, overBreakMin: 0, overtimeMin: 0, breaks: [], autoClosed: false, corrected: false, flags: [] };
   if (d.weekday === 5) return { ...base, status: 'weekly_off', firstIn: null, lastOut: null };
   const h = hash(`${u.id}:${date}`);
@@ -903,8 +905,8 @@ function attendanceDayBase(u: MockUser, date: string): S['AttendanceDay'] {
   let outAt = d.set({ hour: 18, minute: 0 }).plus({ minutes: (h >> 12) % 35 });
   const cin = corr?.findLast((c) => c.type === 'work_in');
   const cout = corr?.findLast((c) => c.type === 'work_out');
-  if (cin) inAt = DateTime.fromISO(cin.at, { zone: 'Asia/Dhaka' });
-  if (cout) outAt = DateTime.fromISO(cout.at, { zone: 'Asia/Dhaka' });
+  if (cin) inAt = DateTime.fromISO(cin.at, { zone: ZONE });
+  if (cout) outAt = DateTime.fromISO(cout.at, { zone: ZONE });
   const late = Math.max(0, Math.round(inAt.diff(d.set({ hour: 9, minute: 15 }), 'minutes').minutes)) > 0 ? Math.max(0, Math.round(inAt.diff(d.set({ hour: 9, minute: 0 }), 'minutes').minutes)) : 0;
   const breakMin = 25 + ((h >> 16) % 50);
   const bStart = d.set({ hour: 13, minute: (h >> 20) % 30 });
@@ -1904,7 +1906,7 @@ export const prospects: S['Prospect'][] = [];
       id: oid('6770'), clientId: crypto.randomUUID(), name: `${p3(FIRST)} ${p3(LAST)}`,
       phones: [{ number: `+8801${7 + Math.floor(r3() * 3)}${String(Math.floor(r3() * 1e8)).padStart(8, '0')}`, label: null }],
       address: p3(PLACES), note: p3(NOTES_P) || null, location: r3() < 0.6 ? { lat: 22.16 + r3() * 0.05, lng: 90.42 + r3() * 0.05, accuracyM: 12 } : null,
-      branchId: by.branchIds?.[0] ?? branches[0]!.id!, createdBy: byRef, createdAt: isoAt(created), createdDate: created.setZone('Asia/Dhaka').toISODate()!,
+      branchId: by.branchIds?.[0] ?? branches[0]!.id!, createdBy: byRef, createdAt: isoAt(created), createdDate: created.setZone(ZONE).toISODate()!,
       status, statusChangedAt: last.at, convertedCustomerId: conv?.item.id ?? null, convertedErpCustomerId: conv?.item.code ?? null, convertedAt: status === 'converted' ? last.at : null,
       convertedBy: status === 'converted' ? office : null, fromProspectId: null, history, updatedAt: last.at, version: history.length,
     });

@@ -581,6 +581,9 @@ test('map pin: from the data-quality list, set a missing pin by moving the map a
   await dialog.getByLabel(custBn.setPin.paste).fill('90.36002, 22.71001');
   await dialog.getByRole('button', { name: custBn.setPin.go }).click();
   await expect(readout).toHaveText('22.71001, 90.36002');
+  // no Barikoi key in the mock: no address suggestion, and nothing in its place (FR-SET-006)
+  await page.waitForLoadState('networkidle');
+  await expect(dialog.getByTestId('address-hint')).toHaveCount(0);
   await dialog.getByLabel(custBn.setPin.note).fill('দোকানের সাইনবোর্ড থেকে');
   await dialog.getByRole('button', { name: custBn.setPin.save }).click();
   await expect(dialog).toBeHidden();
@@ -593,6 +596,27 @@ test('map pin: from the data-quality list, set a missing pin by moving the map a
   await nav(page, custBn.pins.title, S.customers);
   await page.getByRole('button', { name: custBn.pins.tab.approved, exact: true }).click();
   await expect(page.locator('main ul > li').first().getByText(custBn.pins.direct)).toBeVisible();
+});
+
+test('map pin: with a Barikoi key the dialog suggests the address at the pin, in Bangla, and follows the pin (FR-SET-006, 1.97.0)', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('fos-mock-barikoi', '1'));
+  await login(page, 'manager');
+  await nav(page, repBn.dq.title, S.customers);
+  await page.locator('tbody tr').first().getByRole('link').click();
+  const dialog = page.getByRole('dialog', { name: tail(custBn.setPin.titleNew) });
+  await expect(dialog).toBeVisible();
+  const hint = dialog.getByTestId('address-hint');
+  await expect(hint).toContainText(commonBn.map.addressHere);
+  await expect(hint.locator('[lang=bn]')).toContainText('গলাচিপা');
+  const first = await hint.innerText();
+  await dialog.getByLabel(custBn.setPin.paste).fill('22.71001, 90.36002');
+  await dialog.getByRole('button', { name: custBn.setPin.go }).click();
+  await expect(hint).not.toHaveText(first);
+  // a point outside Bangladesh asks nothing and shows no suggestion
+  await dialog.getByLabel(custBn.setPin.paste).fill('27.70000, 85.30000');
+  await dialog.getByRole('button', { name: custBn.setPin.go }).click();
+  await expect(dialog.getByText(custBn.setPin.outside)).toBeVisible();
+  await expect(hint).toHaveCount(0);
 });
 
 test('assign one customer: give an unassigned customer to a staff member, then end the direct assignment (FR-ASG-002)', async ({ page }) => {

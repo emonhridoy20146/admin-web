@@ -183,6 +183,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/geocode/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The address at a point, for pin suggestions (1.97.0)
+         * @description customer.location.propose (FR-SET-006, ADR-088). Asks Barikoi server-side with the owner's key (`map.keys.barikoi`),
+         *     which is never returned. `available: false` (problem KEY_MISSING or TURNED_OFF) when there is no Barikoi key or the
+         *     owner turned `map.reverseGeocode` off: show no suggestion. A provider failure answers 200 with `address: null` and a
+         *     `problem` (KEY_REFUSED, PROVIDER_ERROR, UNREACHABLE). Answers are cached by the point rounded to 4 decimals
+         *     (~11 m) for 30 days (`cached: true`). The address is a suggestion only: nothing is stored on a customer. 30 requests
+         *     per minute per user (429). A point outside Bangladesh is 400 (`details.rule: OUTSIDE_BANGLADESH`).
+         */
+        get: operations["reverseGeocode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/meta/app-config": {
         parameters: {
             query?: never;
@@ -4224,6 +4249,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/hr/payroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Added in 1.99.0 (FR-HR-013). payroll.view; branch scope (a `branchId` outside it → 404). The payslips and advances
+         *     of every field staff, branch and area manager in scope for one month, in one call; each item is GET
+         *     /users/{id}/payslips plus `user`. The ERP answers payslips per employee, so the server reads each linked person
+         *     through the same cache (5 at a time); a person the ERP cannot answer comes back with what is cached (or empty)
+         *     and `stale: true`, the others still arrive. `linked: false` = no ERP employee. Amounts are the ERP's; nothing is
+         *     summed. ETag / 304. 403 FEATURE_DISABLED while `erp.hrSync` is off.
+         */
+        get: operations["hrTeamPayroll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/hr/performance": {
         parameters: {
             query?: never;
@@ -7266,6 +7315,28 @@ export interface components {
                     notes: string | null;
                 }[];
             };
+        };
+        /** @description GET /hr/payroll (1.99.0, FR-HR-013) */
+        HrTeamPayroll: {
+            month: string;
+            branchId: string | null;
+            /**
+             * Format: date-time
+             * @description Oldest ERP answer among the items
+             */
+            erpFetchedAt: string | null;
+            /** @description At least one person could not be read from the ERP now; their last answer (or nothing) is shown */
+            stale: boolean;
+            linked: number;
+            items: (components["schemas"]["HrPayslips"] & {
+                user: {
+                    id: string;
+                    name: components["schemas"]["I18nText"];
+                    employeeCode: string;
+                    role: string;
+                    branchCode: string | null;
+                };
+            })[];
         };
         /** @description GET /hr/performance (1.62.0, FR-HR-012) */
         HrTeamPerformance: {
@@ -13423,6 +13494,54 @@ export interface operations {
             403: components["responses"]["Problem"];
         };
     };
+    reverseGeocode: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggestion, or why there is none */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description false = address suggestions are off (no key or turned off); hide the feature */
+                        available: boolean;
+                        /** @enum {string|null} */
+                        provider: "barikoi" | null;
+                        address: {
+                            /** @description Full address line (English / Latin) */
+                            line: string | null;
+                            /** @description Full address line in Bangla, when the provider has it */
+                            lineBn: string | null;
+                            area: string | null;
+                            city: string | null;
+                            district: string | null;
+                            postCode: string | null;
+                        } | null;
+                        cached: boolean;
+                        /**
+                         * @description Clients must show an unknown value as its raw key
+                         * @enum {string|null}
+                         */
+                        problem: "KEY_MISSING" | "TURNED_OFF" | "KEY_REFUSED" | "PROVIDER_ERROR" | "UNREACHABLE" | null;
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+        };
+    };
     appConfig: {
         parameters: {
             query?: never;
@@ -15426,6 +15545,12 @@ export interface operations {
                         /** @description poisha by method */
                         totals?: {
                             [key: string]: number;
+                        };
+                        /** @description Added in 1.98.0: counted collections of the whole filter (not only this page) by ERP stage, the same three as GET /reports/money-day: posted = in the ERP (posted, resolved_posted); waiting = on the way (received, posting); problem = stopped (conflict, posting_failed). Withdrawn, voided, refunded and removed-in-the-ERP collections are in none. These are field figures, never an ERP balance. */
+                        totalsByStage?: {
+                            posted: components["schemas"]["MoneyAmount"];
+                            waiting: components["schemas"]["MoneyAmount"];
+                            problem: components["schemas"]["MoneyAmount"];
                         };
                     };
                 };
@@ -20604,6 +20729,45 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    hrTeamPayroll: {
+        parameters: {
+            query: {
+                branchId?: components["parameters"]["BranchId"];
+                /** @description An Asia/Dhaka calendar month YYYY-MM (1.59.0) */
+                month: components["parameters"]["Month"];
+            };
+            header?: {
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrTeamPayroll"];
+                };
+            };
+            /** @description Not modified (If-None-Match matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
         };
     };

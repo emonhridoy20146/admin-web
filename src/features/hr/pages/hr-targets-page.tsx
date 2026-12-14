@@ -92,7 +92,7 @@ export function HrTargetsPage() {
                 <button type="button" onClick={() => url.set({ drawer: r.userId })} className="max-w-[200px] truncate text-start font-medium text-fg hover:text-primary" lang={locale} aria-label={t('targets.open', { name: r.name })} data-testid="hr-open-target">{r.name}</button>
               )}
               {u && (
-                <span className="truncate text-xs text-fg-tertiary">
+                <span className="truncate text-xs text-fg-secondary">
                   {[u.branchCode ? t('targets.branch', { code: u.branchCode }) : null, u.role !== 'field_staff' ? tc(`role.${u.role}`, { defaultValue: u.role }) : null].filter(Boolean).join(' · ')}
                 </span>
               )}
