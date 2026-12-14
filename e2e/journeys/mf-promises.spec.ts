@@ -53,8 +53,9 @@ test('promises: the drawer shows the chain; a broken promise gets a follow-up, w
   await expect(page).toHaveURL(/nofollow=1/);
   // the list keeps the old rows until the new ones arrive: wait for the narrowed list
   await expect(page.locator('tbody tr').getByTestId('promise-status-open')).toHaveCount(0);
-  const first = page.locator('tbody tr').first();
+  const first = page.locator('tbody tr[data-row-key]').first();
   await first.click();
+  await expect(page).toHaveURL(/drawer=/);
   const drawer = page.getByRole('dialog');
   await expect(drawer.getByTestId('promise-follow-up')).toBeVisible();
   await drawer.getByTestId('promise-follow-up').click();
