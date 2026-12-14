@@ -50,7 +50,7 @@ describe('inbox row context (FR-W-083, contract 1.62.0)', () => {
     useUi.setState({ locale: 'bn' });
     wrap(broken);
     expect(screen.getByRole('link', { name: 'রহিম উদ্দিন' })).toBeInTheDocument();
-    expect(screen.getByTestId('inbox-ctx-staff')).toHaveTextContent('প্রতিশ্রুতি নিয়েছেন করিম · BRL01');
+    expect(screen.getByTestId('inbox-ctx-staff')).toHaveTextContent('Promise নিয়েছেন করিম · BRL01');
     useUi.setState({ locale: 'en' });
     await i18n.changeLanguage('en');
   });

@@ -14,7 +14,7 @@
   "sev": { "watch": "নজরে রাখুন", "bad": "খারাপ", "legal": "আইনি ব্যবস্থা" },
   "codes": {
     "plan_ended_unpaid": "পরিকল্পনা শেষ, বকেয়া অপরিশোধিত",
-    "repeated_broken_promise": "বারবার প্রতিশ্রুতি ভঙ্গ",
+    "repeated_broken_promise": "বারবার promise ভঙ্গ",
     "absconded": "গ্রাহক পলাতক",
     "refused_to_pay": "পরিশোধে অস্বীকৃতি",
     "fraud_suspected": "প্রতারণার সন্দেহ",
