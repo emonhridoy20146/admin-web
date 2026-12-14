@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — the customer map on "All branches" no longer opens on Galachipa for a moment
+- With all branches it fits every branch's point (ADR-W46), but it first wrote the default town (Galachipa) to the link and then jumped; whichever view a reload or a shared link caught depended on timing (the `pins-invoices` journey failed at some hours of the day). It now starts at the branches' centre at district zoom and then fits them exactly. The journey checks that every branch is in sight from the first view (it passed at 4 fixed times of day).
 ### Changed — contract 1.99.0: payroll in one request, the Collections total by ERP stage, address suggestions at a pin
 - API types regenerated from field-api **1.99.0** (was 1.96.0; includes 1.97.0 `GET /geocode/reverse` and 1.98.0 `totalsByStage`).
 - **Payroll** (`/hr/payroll`, FR-HR-013): one request (`GET /hr/payroll`) instead of one per field staff member. It now lists branch and area managers too, with branch codes, the linked count and the ERP's "as of". A person the ERP could not answer now keeps their last payslip with a "Last ERP data" mark, and the page says the totals may be out of date. A manager's name opens their payslip in a drawer on the page (`?drawer=`).
