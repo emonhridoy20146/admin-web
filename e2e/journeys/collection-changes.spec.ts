@@ -104,7 +104,8 @@ test('the collections total says what it adds up, split into posted / on the way
   expect(parts.reduce((a, b) => a + b, 0)).toBe(total);
   const posted = parts[0]!;
   await split.getByTestId('collections-stage-posted').click();
-  await expect(page).toHaveURL(/status=posted/);
+  // 1.103.0 `stage`: exactly the rows the figure counts (posted and resolved-as-posted)
+  await expect(page).toHaveURL(/stage=posted/);
   await expect(page.getByTestId('collections-total-label')).toContainText(colBn.totalLabel.inErp);
   await expect(page.getByTestId('collections-total-split')).toHaveCount(0);
   await expect(page.getByTestId('collections-total')).toHaveAttribute('data-poisha', String(posted));

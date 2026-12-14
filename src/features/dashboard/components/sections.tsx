@@ -189,7 +189,7 @@ export function AlertsCard({ conflicts, overLimit, erpFailed, erpPending, pinsNo
     { key: 'pins', icon: MapPinned, n: pinsNow ?? pins.data, href: '/pin-approvals/', show: pinsOn },
     { key: 'cash', icon: Banknote, n: overLimit, href: '/cash/', show: gate.flag('module.cash'), danger: true },
     { key: 'erpFailed', icon: CircleAlert, n: erpFailed, href: '/collections/?status=posting_failed&range=30d', show: gate.flag('module.collections'), danger: true },
-    { key: 'erpPending', icon: CircleAlert, n: erpPending, href: '/collections/?status=received&range=30d', show: gate.flag('module.collections') },
+    { key: 'erpPending', icon: CircleAlert, n: erpPending, href: '/collections/?stage=waiting&range=30d', show: gate.flag('module.collections') },
   ];
   // A6: what needs a look first (danger, then warning), the clear ones after; nothing to show = no card
   const rank = (i: (typeof items)[number]) => ((i.n ?? 0) > 0 ? (i.danger ? 0 : 1) : 2);

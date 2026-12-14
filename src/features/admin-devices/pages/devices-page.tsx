@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CircleCheck, CircleSlash, Hourglass, ShieldAlert, Smartphone, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { CircleCheck, CircleSlash, Crosshair, Hourglass, ShieldAlert, Smartphone, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useUi } from '@/shared/lib/ui-store';
 import { formatDate, formatRelative, pickText, formatDaySpan } from '@/shared/lib/format';
 import { oneOf, useUrlState } from '@/shared/lib/url-state';
@@ -68,6 +68,8 @@ export function DevicesPage() {
           <span className="flex flex-wrap items-center gap-1.5">
             <Badge tone={TONE[s]} icon={ICON[s]}>{t(`status.${s}`)}</Badge>
             {risks(d).map((r) => <Badge key={r} tone="danger" icon={ShieldAlert}>{t(`risk.${r}`)}</Badge>)}
+            {/* 1.102.0: the phone reports approximate location only (pins and distances from it are unreliable) */}
+            {d.precise === false && <Badge tone="warning" icon={Crosshair} testId="device-approximate">{t('approximate')}</Badge>}
           </span>
         );
       },

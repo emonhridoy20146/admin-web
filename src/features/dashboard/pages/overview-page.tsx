@@ -113,7 +113,7 @@ export function OverviewPage() {
             failed={!!q.error && !d}
             label={t('pendingErp')}
             icon={CloudUpload}
-            href="/collections/?status=received&range=30d"
+            href="/collections/?stage=waiting&range=30d"
             value={formatNumber(d?.erp?.outboxPending ?? 0)}
             sub={t('pendingErpSub')}
             tone={(d?.erp?.outboxFailed ?? 0) > 0 ? 'attention' : 'default'}

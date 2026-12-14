@@ -1,6 +1,12 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — contract 1.103.0: each Collections figure opens exactly its rows; approximate location on Devices
+- API types regenerated from field-api **1.103.0** (was 1.101.0; 1.102.0 `precise` on Device rows and tracking-day states, optional list cursors on /handovers, /assignments, /devices; 1.103.0 `stage` and comma `status` on GET /collections).
+- **Collections:** the posted / on the way / stopped figures under the total open the list with `stage=…` (1.103.0), so the list holds exactly the rows the figure counts and its total is the figure — before, "on the way" opened only `received` (not `posting`) and "stopped" only `conflict` (not `posting_failed`). The stage shows as a chip that clears it. The overview's "waiting for the ERP" figure and attention line open `stage=waiting` too.
+- **Devices:** a phone whose last report was "approximate location only" carries a warning badge; the tracking day's phone reports mark such a report.
+- The list cursors of 1.102.0 are not used yet: the browser can read `X-Next-Cursor` only once field-api exposes it (CORS, field-api #171).
+- Tests: e2e `contract-1103.spec.ts` (each of the three figures opens exactly its rows with the same total; the chip clears; the device badge); `collection-changes.spec.ts` follows `stage`.
 ### Added — a staff member's day in one list (FR-LOC-020, contract 1.101.0; coordinator C4)
 - API types regenerated from field-api **1.101.0** (was 1.99.0; 1.100.0 conflict hints and leave overlaps, 1.101.0 offline map rules and `GET /staff/{id}/day` are in the types; the panel uses the day view now, the rest follows).
 - Staff drawer → **Day** tab (after Overview; `location.history.view`, module location): one ordered list of the day from one request — work in / out and breaks, visits, collections (with their amount, said to be a field figure), where they stopped (and for how long), and when GPS was off or the phone sent nothing. Above it: distance, visits, stops (how many at customers) and minutes without a location. A day stepper (never past today; today refreshes every 30 s), "Route on the map" to `/routes` for the same person and day, and each visit, collection or customer stop opens its own page. Kinds the panel does not know are left out. Only on-duty data: the note under the list says so.

@@ -2105,10 +2105,15 @@ export const handlers = [
       const v = sp.get(k);
       if (v) all = all.filter((c) => f(c, v));
     }
+    // 1.98.0 (FR-COL-018): the same counted collections by ERP stage; 1.103.0 `stage` lists exactly one stage's rows
+    const STAGE: Record<string, 'posted' | 'waiting' | 'problem'> = { posted: 'posted', resolved_posted: 'posted', received: 'waiting', posting: 'waiting', conflict: 'problem', posting_failed: 'problem' };
+    const stage = sp.get('stage');
+    if (stage) {
+      if (!['posted', 'waiting', 'problem'].includes(stage)) return problem(400, 'VALIDATION_FAILED', 'stage must be posted, waiting or problem');
+      all = all.filter((c) => countOf(c).counted && STAGE[c.status!] === stage);
+    }
     all = [...all].sort((a, b) => (a.recordedAt! < b.recordedAt! ? 1 : -1));
     const totals: Record<string, number> = {};
-    // 1.98.0 (FR-COL-018): the same counted collections by ERP stage
-    const STAGE: Record<string, 'posted' | 'waiting' | 'problem'> = { posted: 'posted', resolved_posted: 'posted', received: 'waiting', posting: 'waiting', conflict: 'problem', posting_failed: 'problem' };
     const totalsByStage = { posted: { poisha: 0, count: 0 }, waiting: { poisha: 0, count: 0 }, problem: { poisha: 0, count: 0 } };
     for (const c of all) {
       if (!countOf(c).counted) continue;

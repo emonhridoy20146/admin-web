@@ -7884,6 +7884,8 @@ export interface components {
             status?: "active" | "pending_approval" | "unbound";
             /** @description Added in 1.47.0. Only on pending_approval rows: same model and Android version as the user's only active device, which was not seen for devices.reinstallHintIdleDays days (0 = off, then always false). A hint for the admin; the device still needs approval */
             likelyReinstall?: boolean;
+            /** @description Added in 1.102.0: false = this phone last reported approximate location only (location state events); null = never reported */
+            precise?: boolean | null;
         };
         PermissionDef: {
             /** @example collection.record */
@@ -10323,6 +10325,8 @@ export interface components {
                 at: string;
                 kind: components["schemas"]["LocationStateKind"];
                 permission?: string | null;
+                /** @description Added in 1.102.0: false = approximate location only */
+                precise?: boolean | null;
                 gpsOn?: boolean | null;
                 reason?: string | null;
             }[];
@@ -14111,6 +14115,10 @@ export interface operations {
             query?: {
                 branchId?: components["parameters"]["BranchId"];
                 userId?: string;
+                /** @description Added in 1.102.0: page size (default and maximum 500) */
+                limit?: number;
+                /** @description Added in 1.102.0: the X-Next-Cursor header of the previous page */
+                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -14118,9 +14126,11 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description OK. Since 1.102.0 (audit 2026-12-13) a page that is not the last carries `X-Truncated: true` and `X-Next-Cursor` (send it as `cursor`); newest first, no row twice */
             200: {
                 headers: {
+                    "X-Next-Cursor"?: string;
+                    "X-Truncated"?: "true";
                     [name: string]: unknown;
                 };
                 content: {
@@ -14777,6 +14787,10 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description Added in 1.102.0 (audit 2026-12-13): true when the box holds more than 5000 matching customers; only 5000 are drawn (pins or clusters). Zoom in or filter. */
+                        truncated?: boolean;
+                        /** @description Added in 1.102.0: how many customers match in the box (all of them, also when truncated) */
+                        totalInBox?: number;
                         pins?: components["schemas"]["MapPin"][];
                         clusters?: {
                             lat?: number;
@@ -15590,7 +15604,10 @@ export interface operations {
                 method?: string;
                 /** @description Added in 1.84.0. `true` = every method but cash (ignored when `method` is given). `totals` follow the same filter. */
                 nonCash?: "true" | "false";
-                status?: components["schemas"]["CollectionStatus"];
+                /** @description A CollectionStatus, or since 1.103.0 several comma separated (e.g. `conflict,posting_failed`) */
+                status?: string;
+                /** @description Added in 1.103.0: exactly the rows a `totalsByStage` figure counts (counted collections of that stage); combines with the other filters */
+                stage?: "posted" | "waiting" | "problem";
                 flag?: string;
                 limit?: components["parameters"]["Limit"];
                 cursor?: components["parameters"]["Cursor"];
@@ -16205,6 +16222,10 @@ export interface operations {
                 branchId?: components["parameters"]["BranchId"];
                 userId?: string;
                 active?: boolean;
+                /** @description Added in 1.102.0: page size (default and maximum 2000) */
+                limit?: number;
+                /** @description Added in 1.102.0: the X-Next-Cursor header of the previous page */
+                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -16212,9 +16233,11 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description OK. Since 1.102.0 (audit 2026-12-13) a page that is not the last carries `X-Truncated: true` and `X-Next-Cursor` (send it as `cursor`); newest first, no row twice */
             200: {
                 headers: {
+                    "X-Next-Cursor"?: string;
+                    "X-Truncated"?: "true";
                     [name: string]: unknown;
                 };
                 content: {
@@ -17172,6 +17195,10 @@ export interface operations {
                 branchId?: components["parameters"]["BranchId"];
                 status?: components["schemas"]["HandoverStatus"];
                 mine?: boolean;
+                /** @description Added in 1.102.0: page size (default and maximum 500) */
+                limit?: number;
+                /** @description Added in 1.102.0: the X-Next-Cursor header of the previous page */
+                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -17179,9 +17206,11 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description OK. Since 1.102.0 (audit 2026-12-13) a page that is not the last carries `X-Truncated: true` and `X-Next-Cursor` (send it as `cursor`); newest first, no row twice */
             200: {
                 headers: {
+                    "X-Next-Cursor"?: string;
+                    "X-Truncated"?: "true";
                     [name: string]: unknown;
                 };
                 content: {
