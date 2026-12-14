@@ -191,15 +191,18 @@ export function AlertsCard({ conflicts, overLimit, erpFailed, erpPending, pinsNo
     { key: 'erpFailed', icon: CircleAlert, n: erpFailed, href: '/collections/?status=posting_failed&range=30d', show: gate.flag('module.collections'), danger: true },
     { key: 'erpPending', icon: CircleAlert, n: erpPending, href: '/collections/?status=received&range=30d', show: gate.flag('module.collections') },
   ];
-  const shown = items.filter((i) => i.show);
+  // A6: what needs a look first (danger, then warning), the clear ones after; nothing to show = no card
+  const rank = (i: (typeof items)[number]) => ((i.n ?? 0) > 0 ? (i.danger ? 0 : 1) : 2);
+  const shown = items.filter((i) => i.show).sort((a, b) => rank(a) - rank(b));
+  if (!shown.length) return null;
   return (
-    <Card className={cn('flex flex-col', className)}>
+    <Card className={cn('flex flex-col', className)} data-testid="alerts-card">
       <CardHeader title={t('alerts.title')} subtitle={t('alerts.sub')} />
       <ul className="flex-1 divide-y divide-line">
         {shown.map((i) => {
           const hot = (i.n ?? 0) > 0;
           return (
-            <li key={i.key}>
+            <li key={i.key} data-alert={i.key} data-hot={(i.n ?? 0) > 0}>
               <Link href={i.href} className="group flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-surface-hover">
                 <span className={cn('grid size-9 shrink-0 place-items-center rounded-md', hot ? (i.danger ? 'bg-danger-bg text-danger' : 'bg-warning-bg text-warning') : 'bg-success-bg text-success')}>
                   <i.icon className="size-4" aria-hidden />

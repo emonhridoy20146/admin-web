@@ -28,16 +28,19 @@ export interface KpiCardProps {
    * "Could not load" instead of a value: a failed request must never read as ৳0 or 0 (study 2026-12-12).
    */
   failed?: boolean;
+  /** a stable name for tests and analytics (`data-kpi`) */
+  kpi?: string;
 }
 
 /** KPI card (03 §5.5): every KPI links to its filtered list (FR-W-006). */
-export function KpiCard({ label, value, href, icon: Icon, delta, deltaLabel, invertDelta, trend, footer, sub, tone = 'default', loading, progress, failed }: KpiCardProps) {
+export function KpiCard({ label, value, href, icon: Icon, delta, deltaLabel, invertDelta, trend, footer, sub, tone = 'default', loading, progress, failed, kpi }: KpiCardProps) {
   const { t } = useTranslation();
   const up = (delta ?? 0) >= 0;
   const good = invertDelta ? !up : up;
   return (
     <Link
       href={href}
+      data-kpi={kpi}
       className={cn(
         'group relative flex min-h-[148px] flex-col rounded-md border bg-surface p-4 shadow-e1 transition-[box-shadow,border-color] duration-[var(--dur-base)] hover:border-line-strong hover:shadow-e2',
         tone === 'attention' ? 'border-st-overdue/40' : 'border-line',

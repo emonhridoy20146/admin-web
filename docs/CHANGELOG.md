@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — overview and daily targets (page audit A6–A7)
+- **Overview:** each figure in the top strip shows only when its module is on (collections: today, month, waiting for the ERP; cash; customers: overdue; promises; attendance; customers + tags: bad suggested), as every other part of the page already did (CLAUDE.md §2.5). The attention list ("needs a look") moved up to right after the figures, beside this month vs last month, and lists what has something waiting first (problems, then warnings, then the clear ones); with every one of its modules off it is not drawn. `KpiCard` takes `kpi` (`data-kpi`).
+- **Daily targets** (`/targets`) on "All branches": instead of a dead end ("pick a branch at the top"), the page lists the branches; a tap opens that branch's targets (the same choice as the branch switcher).
+- Tests: e2e `dashboard-a6.spec.ts` (order and ranking of the attention list; module off hides its figure and line; branch picker at 390 / 1440 px).
 ### Fixed — the customer map on "All branches" no longer opens on Galachipa for a moment
 - With all branches it fits every branch's point (ADR-W46), but it first wrote the default town (Galachipa) to the link and then jumped; whichever view a reload or a shared link caught depended on timing (the `pins-invoices` journey failed at some hours of the day). It now starts at the branches' centre at district zoom and then fits them exactly. The journey checks that every branch is in sight from the first view (it passed at 4 fixed times of day).
 ### Fixed — the mock API starts twice as fast (test data only; CI flake in `requests.spec`)
