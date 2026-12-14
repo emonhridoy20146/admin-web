@@ -39,9 +39,8 @@ import {
   orderedTotals,
   isNotCounted, isPendingInField, notCountedReason } from '../model/collection';
 
-/** FR-COL-018: the three ERP stages of the total, and the list each opens (the stage's main status). */
+/** FR-COL-018: the three ERP stages of the total; each opens exactly its rows (`stage`, contract 1.103.0). */
 const STAGES = ['posted', 'waiting', 'problem'] as const;
-const STAGE_STATUS = { posted: 'posted', waiting: 'received', problem: 'conflict' } as const;
 const STAGE_TONE = { posted: 'text-success', waiting: 'text-fg-secondary', problem: 'text-danger' } as const;
 const STAGE_DOT = { posted: 'bg-success', waiting: 'bg-warning', problem: 'bg-danger' } as const;
 const STATUSES = [
@@ -68,6 +67,8 @@ export function CollectionsPage() {
   // `non_cash` (contract 1.84.0 `nonCash=true`): every method but cash, the dashboard's "mobile money" figure opens it
   const method = oneOf(url.get('method'), ['', 'non_cash', ...METHOD_ORDER] as const, '');
   const status = oneOf(url.get('status'), ['', ...STATUSES] as const, '');
+  // 1.103.0: exactly the rows a figure of the stage split counts
+  const stage = oneOf(url.get('stage'), ['', ...STAGES] as const, '');
   const flag = url.get('flag');
   const collectorId = url.get('collectorId');
   const cursor = url.get('cursor');
@@ -82,6 +83,7 @@ export function CollectionsPage() {
     method: method && method !== 'non_cash' ? method : undefined,
     nonCash: method === 'non_cash' ? 'true' : undefined,
     status: status || undefined,
+    stage: stage || undefined,
     flag: flag || undefined,
     collectorId: collectorId || undefined,
     cursor: cursor || undefined,
@@ -242,6 +244,11 @@ export function CollectionsPage() {
           >
             {t('flagged')}
           </FilterChip>
+          {stage && (
+            <FilterChip selected onClick={() => (reset(), url.set({ stage: null, cursor: null }))}>
+              {t(`totalLabel.stage.${stage}`)}
+            </FilterChip>
+          )}
           {collectorId && (
             <FilterChip selected onClick={() => url.set({ collectorId: null, cursor: null })}>
               {q.data?.items?.[0]?.collector?.name ?? t('col.collector')}
@@ -256,9 +263,9 @@ export function CollectionsPage() {
             {/* CLAUDE.md §6: never one unlabelled sum of ERP and field money. The label says what is in the number
                 (coordinator 2026-12-13); below it, the split by ERP stage (totalsByStage, 1.98.0) */}
             <div className="text-sm text-fg-tertiary" data-testid="collections-total-label">
-              {status === 'posted' || status === 'resolved_posted'
+              {stage === 'posted' || status === 'posted' || status === 'resolved_posted'
                 ? t('totalLabel.inErp')
-                : status === 'received' || status === 'posting' || status === 'conflict' || status === 'posting_failed'
+                : stage === 'waiting' || stage === 'problem' || status === 'received' || status === 'posting' || status === 'conflict' || status === 'posting_failed'
                   ? t('totalLabel.notInErp')
                   : t('totalLabel.field')}{' '}
               · {t('excludesVoided')}
@@ -275,7 +282,7 @@ export function CollectionsPage() {
             {range.choice !== 'custom' ? tc(`range.${range.choice}`) : rangeLabel(range)}
           </div>
         </div>
-        {!status && stages && (
+        {!status && !stage && stages && (
           // FR-COL-018 (1.98.0): the total split by ERP stage, three labelled numbers; each opens its list
           <div className="mt-3" data-testid="collections-total-split">
             <p className="text-sm text-fg-secondary">{t('totalLabel.mixed')}</p>
@@ -286,7 +293,7 @@ export function CollectionsPage() {
                     type="button"
                     data-testid={`collections-stage-${k}`}
                     data-poisha={stages[k].poisha}
-                    onClick={() => (reset(), url.set({ status: STAGE_STATUS[k], cursor: null }))}
+                    onClick={() => (reset(), url.set({ stage: k, status: null, cursor: null }))}
                     className="flex min-h-11 w-full flex-col items-start rounded-md border border-line px-3 py-2 text-start hover:border-primary hover:bg-surface-hover"
                   >
                     <span className={cn('flex items-center gap-1.5 text-xs font-medium', STAGE_TONE[k])}>
@@ -301,7 +308,7 @@ export function CollectionsPage() {
             </ul>
           </div>
         )}
-        {!status && !stages && (
+        {!status && !stage && !stages && (
           <p className="mt-1 text-sm text-fg-secondary" data-testid="collections-total-split">
             {t('totalLabel.mixed')}{' '}
             <button type="button" className="font-medium text-primary hover:underline" onClick={() => (reset(), url.set({ status: 'posted', cursor: null }))}>

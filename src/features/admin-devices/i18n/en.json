@@ -12,6 +12,7 @@
     "active": "Active",
     "unbound": "Unbound"
   },
+  "approximate": "Approximate location",
   "risk": {
     "rooted": "Rooted phone",
     "emulator": "Emulator"

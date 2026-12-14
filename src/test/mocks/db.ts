@@ -1199,7 +1199,7 @@ staff.forEach((s, i) => {
   const idle = !s.active ? 40 : h % 17 === 0 ? 9 : 0;
   devices.push({
     id: oid('6770'), deviceId: `and-${(h >>> 0).toString(16).padStart(8, '0')}`, userId: s.id, model: ph[0], androidVersion: ph[1], appVersion: h % 5 === 0 ? '1.0.1' : '1.0.3',
-    boundAt: isoAt(now().minus({ days: 20 + (h % 200) })), lastSeenAt: isoAt(now().minus({ days: idle, minutes: 2 + (h % 55) })), rooted: i === 5, emulator: false, status: s.active ? 'active' : 'unbound',
+    boundAt: isoAt(now().minus({ days: 20 + (h % 200) })), lastSeenAt: isoAt(now().minus({ days: idle, minutes: 2 + (h % 55) })), rooted: i === 5, emulator: false, status: s.active ? 'active' : 'unbound', precise: i === 3 ? false : true,
   });
   // a few staff changed phones: the new one waits for a manager
   if (s.active && (i === 1 || i === 7 || i === 14)) {

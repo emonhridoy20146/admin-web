@@ -86,6 +86,7 @@ export function TrackingGapsPanel({ userId, date, className, compact }: { userId
                     <li key={`${e.at}-${k}`} className="flex flex-wrap items-center gap-2">
                       <span className="tabular w-20 shrink-0 text-xs text-fg-tertiary">{formatTime(e.at)}</span>
                       <Badge tone={stateEventTone(e)} icon={false}>{t(`tracking.event.${stateEventKey(e)}`, { p: e.permission ? t(`tracking.device.permission.${e.permission}`, { defaultValue: e.permission }) : '' })}</Badge>
+                      {e.precise === false ? <Badge tone="warning" icon={false}>{t('tracking.device.precise.approximate')}</Badge> : null}
                       {e.reason ? <span className="text-xs text-fg-secondary">{e.reason}</span> : null}
                     </li>
                   ))}
