@@ -15,6 +15,9 @@ async function axe(page: Page) {
   // as the other journeys: WCAG 2 A/AA, serious and critical. The pointer leaves the table first: a hovered row's
   // tertiary text on --surface-hover is a token-level contrast question for the shared tokens (reported, not this batch).
   await page.mouse.move(1, 1);
+  // axe reads colours as they are at that instant: wait until running transitions have ended (a toast fading in after
+  // "re-open" was read half-transparent and reported as low contrast, seen twice). The check itself is unchanged.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 }

@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — Attendance month: no "—" for deductions while the summary is still loading; two intermittent e2e failures
+- **Attendance month view:** the table was drawn as soon as the days were in, before the month summary. For a moment every late and deduction column showed "—", which reads as "no deduction". The table now waits for the summary too (the skeleton stays). This was the cause of the intermittent `attendance-late-tiers` "month" failure (reproduced 2 in 60 runs before, 0 in 60 after).
+- **e2e `batch-1123` possible customers:** the accessibility check now waits for running transitions to end before reading colours. A toast fading in after "re-open" was read half-transparent and reported as low contrast. This is the same wait the other journeys use; the check itself is unchanged.
 ### Changed — Photo storage: money proofs in a danger zone, choose the month (audit list B "photos danger zone")
 - **Danger zone:** "Also delete deposit slips and refund proofs" was a plain checkbox above the table. It is now in a separate red **danger zone** under the table that says how many proofs (and how large) those months hold. If there are none, it says so and offers nothing. When the proofs are ticked, the delete dialog asks for a second tick ("I understand that n deposit slips and refund proofs will be deleted and cannot be recovered"); until then the delete button stays off, even with `DELETE <month>` typed.
 - **Month choice:** you can now delete up to the end of a chosen month instead of only "every previous month" (the server's `before`, which it already took). The table, the counts and the typed word follow the choice. The button says how many photos it deletes.
