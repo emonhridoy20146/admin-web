@@ -186,5 +186,6 @@ All answered in contract 1.3.0 (2026-11-15):
 
 **2026-12-05 (contract 1.70.0):** FR-W-036 extended: a pencil on added phone numbers edits them in place (`PATCH /customers/{id}/phones/{number}`); unit and component tests; e2e step still to add.
 
+**2026-12-16:** Audit list B (3) done: photo storage money proofs in a danger zone with count and second acknowledgement; delete up to a chosen month.
 **2026-12-16:** Audit list B (5) done: "Copy link" in the page header of every filtered page.
 **2026-12-16:** Audit list B (6) done: day-first dates everywhere. One shared `DateInput` (type DD/MM/YYYY or pick from a calendar) replaces the browser date box in 16 Howlader forms and filters; MF untouched.

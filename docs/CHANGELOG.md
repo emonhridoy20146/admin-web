@@ -1,6 +1,11 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Photo storage: money proofs in a danger zone, choose the month (audit list B "photos danger zone")
+- **Danger zone:** "Also delete deposit slips and refund proofs" was a plain checkbox above the table. It is now in a separate red **danger zone** under the table that says how many proofs (and how large) those months hold. If there are none, it says so and offers nothing. When the proofs are ticked, the delete dialog asks for a second tick ("I understand that n deposit slips and refund proofs will be deleted and cannot be recovered"); until then the delete button stays off, even with `DELETE <month>` typed.
+- **Month choice:** you can now delete up to the end of a chosen month instead of only "every previous month" (the server's `before`, which it already took). The table, the counts and the typed word follow the choice. The button says how many photos it deletes.
+- No change to what the server deletes or how. `ConfirmTypeDialog` takes `ready` for a further condition.
+- Tests: unit `confirm-type-dialog.test.tsx`; e2e `photo-storage.spec.ts` (month choice, proof count, second acknowledgement) and the 390 px check.
 ### Added — "Copy link" on every filtered page (audit list B "filter copy link")
 - Every list keeps its filters in the link already. Now the page header has a **Copy link** button whenever the page has filters (or an open row) in its address. A manager can paste it into a chat and the reader lands on the same view. It is hidden on a page with nothing in its address and is not printed; on a phone it is an icon with the label for screen readers.
 - One place (`shared/ui/copy-link.tsx`, shown by `PageHeader`), so every page with a header gets it.

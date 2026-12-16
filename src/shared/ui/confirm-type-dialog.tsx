@@ -13,7 +13,7 @@ import { Dialog } from './overlay';
  * text must match character for character (the server checks it again, e.g. `DELETE 2026-11` for the photo purge).
  */
 export function ConfirmTypeDialog({
-  open, onOpenChange, title, description, word, confirmLabel, children, onConfirm, exact,
+  open, onOpenChange, title, description, word, confirmLabel, children, onConfirm, exact, ready = true,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -27,6 +27,8 @@ export function ConfirmTypeDialog({
   onConfirm: (typed: string) => Promise<unknown>;
   /** case and spaces must match exactly */
   exact?: boolean;
+  /** a further condition from `children` (e.g. a second acknowledgement) that must hold before the action is offered */
+  ready?: boolean;
 }) {
   const { t } = useTranslation();
   const [typed, setTyped] = useState('');
@@ -40,7 +42,7 @@ export function ConfirmTypeDialog({
     }
   }, [open]);
 
-  const matches = exact ? typed === word : typed.trim().toLowerCase() === word.toLowerCase();
+  const matches = (exact ? typed === word : typed.trim().toLowerCase() === word.toLowerCase()) && ready;
   const submit = async () => {
     if (!matches || busy) return;
     setBusy(true);
