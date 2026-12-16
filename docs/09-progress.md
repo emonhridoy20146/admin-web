@@ -196,4 +196,4 @@ All answered in contract 1.3.0 (2026-11-15):
 
 **2026-12-16:** Audit list B (2, part 1) done: Collections flag and collector pickers; Stuck items branch column, most urgent first, age tone.
 
-**2026-12-16:** Audit list B (2, part 2) done: Attendance status chips and row menu; Staff KPI links, phone cards, route link. Audit list B (2) complete except Cash and Money-day, which had no open findings after #142–#148.
+**2026-12-16:** Audit list B (2, part 2) done: Attendance status chips and row menu; Staff KPI links, phone cards, route link. Cash and Money-day follow.
