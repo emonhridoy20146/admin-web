@@ -191,3 +191,4 @@ All answered in contract 1.3.0 (2026-11-15):
 **2026-12-16:** Audit list B (6) done: day-first dates everywhere. One shared `DateInput` (type DD/MM/YYYY or pick from a calendar) replaces the browser date box in 16 Howlader forms and filters; MF untouched.
 
 **2026-12-16:** Audit list B (1, part 2) done: feature flags grouped, named in plain words, money impact when turning off.
+**2026-12-16:** Audit list B (1, part 1) done: audit log shows record names and summaries (contract 1.61.0) and filters by who.
