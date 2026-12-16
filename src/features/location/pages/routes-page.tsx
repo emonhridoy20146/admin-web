@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/shared/ui/date-input';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +18,7 @@ import { PageHeader } from '@/shared/ui/page';
 import { Card } from '@/shared/ui/card';
 import { EmptyState, ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { Button } from '@/shared/ui/button';
-import { Field, Input, Select } from '@/shared/ui/form';
+import { Field, Select } from '@/shared/ui/form';
 import { useHistory, useStaff, type Stop } from '../api/location';
 import { MoneyText } from '@/shared/ui/money';
 import { buildScrubber, COLLECTION_TOKEN, collectedOnRoute, gaps, sortStops, stopIndexAtPct, STOP_TOKEN, stopKind, type ScrubModel, workEvents } from '../model/location';
@@ -101,7 +102,7 @@ export function RoutesPage() {
             <ChevronLeft className="size-4" aria-hidden />
           </Button>
           <Field label={t('routes.date')}>
-            {(id) => <Input id={id} type="date" max={today} value={date} onChange={(e) => e.target.value && url.set({ date: e.target.value })} className="w-44" />}
+            {(id) => <DateInput id={id} max={today} value={date} onChange={(e) => e.target.value && url.set({ date: e.target.value })} className="w-44" />}
           </Field>
           <Button size="icon" aria-label={t('routes.nextDay')} disabled={date >= today} onClick={() => url.set({ date: addDays(date, 1) })}>
             <ChevronRight className="size-4" aria-hidden />

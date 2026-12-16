@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/shared/ui/date-input';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
@@ -14,7 +15,7 @@ import { Card, CardHeader } from '@/shared/ui/card';
 import { EmptyState, ErrorBanner } from '@/shared/ui/feedback';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { Field, Input, Select } from '@/shared/ui/form';
+import { Field, Select } from '@/shared/ui/form';
 import { useCreateExport, useExportJob } from '../api/reports';
 import { EXPORT_FORMATS, EXPORT_TYPES, exportBody, MAX_DAYS, TYPE_PERMISSION, needsPeriod, needsRange, takesIssue, validateExport, type ExportForm } from '../model/reports';
 import { ISSUES } from '../model/data-quality';
@@ -81,10 +82,10 @@ export function ExportsTab() {
           {needsRange(f.type) && (
             <div className="grid grid-cols-2 gap-3">
               <Field label={t('exports.from')} help={max ? t('exports.maxDays', { n: formatNumber(max) }) : undefined}>
-                {(id, d) => <Input id={id} aria-describedby={d} type="date" max={today} value={f.from} onChange={(e) => e.target.value && set('from', e.target.value)} />}
+                {(id, d) => <DateInput id={id} aria-describedby={d} max={today} value={f.from} onChange={(e) => e.target.value && set('from', e.target.value)} />}
               </Field>
               <Field label={t('exports.to')}>
-                {(id) => <Input id={id} type="date" max={today} value={f.to} onChange={(e) => e.target.value && set('to', e.target.value)} />}
+                {(id) => <DateInput id={id} max={today} value={f.to} onChange={(e) => e.target.value && set('to', e.target.value)} />}
               </Field>
             </div>
           )}
@@ -99,7 +100,7 @@ export function ExportsTab() {
                 )}
               </Field>
               <Field label={t('exports.date')}>
-                {(id) => <Input id={id} type="date" max={today} value={f.date} onChange={(e) => e.target.value && set('date', e.target.value)} />}
+                {(id) => <DateInput id={id} max={today} value={f.date} onChange={(e) => e.target.value && set('date', e.target.value)} />}
               </Field>
             </div>
           )}

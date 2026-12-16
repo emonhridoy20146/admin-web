@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/shared/ui/date-input';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CalendarDays, CameraOff, ChevronLeft, ChevronRight, ClockAlert, PencilLine, UserCheck, UserCog, UserX } from 'lucide-react';
@@ -15,7 +16,6 @@ import { EmptyState, ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { Badge, StatusBadge } from '@/shared/ui/badge';
 import type { Tone } from '@/shared/ui/status';
 import { Segmented } from '@/shared/ui/primitives';
-import { Input } from '@/shared/ui/form';
 import { Button } from '@/shared/ui/button';
 import { autoRefreshState } from '@/shared/api/auto-refresh';
 import { UpdatedAt } from '@/shared/ui/updated-at';
@@ -191,7 +191,7 @@ export function AttendancePage() {
           <div className="flex items-center gap-1.5">
             <PrintOnly className="text-base font-medium text-fg">{formatWeekday(date)} · {formatDate(date)}</PrintOnly>
             <Button size="sm" className="print:hidden" onClick={() => stepDay(-1)} aria-label={t('prevDay')}><ChevronLeft className="size-4 rtl:rotate-180" aria-hidden /></Button>
-            <Input type="date" aria-label={t('date')} value={date} max={today} onChange={(e) => ISO_DATE.test(e.target.value) && url.set({ date: e.target.value === today ? null : e.target.value })} className="h-9 w-44 print:hidden" />
+            <DateInput aria-label={t('date')} value={date} max={today} onChange={(e) => ISO_DATE.test(e.target.value) && url.set({ date: e.target.value === today ? null : e.target.value })} className="h-9 w-44 print:hidden" />
             <Button size="sm" className="print:hidden" onClick={() => stepDay(1)} disabled={date >= today} aria-label={t('nextDay')}><ChevronRight className="size-4 rtl:rotate-180" aria-hidden /></Button>
             {date !== today && <Button size="sm" variant="ghost" className="print:hidden" onClick={() => url.set({ date: null })}>{t('today')}</Button>}
           </div>

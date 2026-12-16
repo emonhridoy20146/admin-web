@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import locBn from '../../src/features/location/i18n/bn.json' with { type: 'json' };
 import staffBn from '../../src/features/staff/i18n/bn.json' with { type: 'json' };
-import { login } from '../fixtures';
+import { dmyBn, login } from '../fixtures';
 
 /**
  * FR-LOC-020 (contract 1.101.0, coordinator C4): a staff member's day as one ordered list in the staff drawer —
@@ -41,7 +41,7 @@ for (const width of [390, 1440]) {
     await expect(day.getByTestId('staff-day-summary')).toBeVisible();
     // the day before: a full working day
     await day.getByRole('button', { name: locBn.routes.prevDay }).click();
-    await expect(day.getByTestId('staff-day-date')).toHaveValue('2026-12-09');
+    await expect(day.getByTestId('staff-day-date')).toHaveValue(dmyBn('2026-12-09'));
     const list = day.getByTestId('staff-day-list');
     await expect(list.locator('li').first()).toBeVisible();
     // in time order, starting with the work-in
@@ -51,7 +51,7 @@ for (const width of [390, 1440]) {
     expect(kinds).toContain('stop');
     // today is the last day: no day after it
     await day.getByRole('button', { name: locBn.routes.nextDay }).click();
-    await expect(day.getByTestId('staff-day-date')).toHaveValue('2026-12-10');
+    await expect(day.getByTestId('staff-day-date')).toHaveValue(dmyBn('2026-12-10'));
     await expect(day.getByRole('button', { name: locBn.routes.nextDay })).toBeDisabled();
     await day.getByRole('button', { name: locBn.routes.prevDay }).click();
     await expect(list.locator('li').first()).toBeVisible();

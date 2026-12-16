@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/shared/ui/date-input';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -158,10 +159,9 @@ export function CreatePromiseDialog({ open, onOpenChange, initialCustomer, follo
 
         <Field label={t('field.date')} error={errors.date} required>
           {(id, desc) => (
-            <Input
+            <DateInput
               id={id}
               aria-describedby={desc}
-              type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
               aria-invalid={!!errors.date}
