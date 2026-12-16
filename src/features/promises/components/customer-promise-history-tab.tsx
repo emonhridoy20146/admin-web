@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/shared/ui/date-input';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +13,6 @@ import { DataTable, useCursorPager, type Column } from '@/shared/ui/data-table';
 import { EmptyState } from '@/shared/ui/feedback';
 import { Badge, PromiseMark } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/form';
 import { MoneyText } from '@/shared/ui/money';
 import { Drawer } from '@/shared/ui/overlay';
 import { StaffSelect } from '@/shared/ui/staff-select';
@@ -170,11 +170,11 @@ export function CustomerPromiseHistoryTab({ customerId, customer }: { customerId
             <StaffSelect value={filter.createdBy ?? ''} onChange={(id) => setF({ createdBy: id ?? undefined })} label={t('history.col.by')} />
             <label className="flex flex-col gap-1 text-xs text-fg-secondary">
               {t('history.from')}
-              <Input type="date" value={filter.from ?? ''} max={filter.to || undefined} onChange={(e) => setF({ from: e.target.value || undefined })} className="h-9 w-40" />
+              <DateInput value={filter.from ?? ''} max={filter.to || undefined} onChange={(e) => setF({ from: e.target.value || undefined })} className="h-9 w-40" />
             </label>
             <label className="flex flex-col gap-1 text-xs text-fg-secondary">
               {t('history.to')}
-              <Input type="date" value={filter.to ?? ''} min={filter.from || undefined} onChange={(e) => setF({ to: e.target.value || undefined })} className="h-9 w-40" />
+              <DateInput value={filter.to ?? ''} min={filter.from || undefined} onChange={(e) => setF({ to: e.target.value || undefined })} className="h-9 w-40" />
             </label>
             {filtered && <Button size="sm" variant="ghost" onClick={() => setF({ createdBy: undefined, from: undefined, to: undefined })}>{t('history.clear')}</Button>}
           </div>

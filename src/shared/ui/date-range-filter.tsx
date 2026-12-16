@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from './date-input';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CalendarDays, Check, ChevronDown } from 'lucide-react';
@@ -20,7 +21,6 @@ import {
   type ResolvedRange,
 } from '../lib/date-range';
 import { Button } from './button';
-import { Input } from './form';
 import { Popover, PopoverContent, PopoverTrigger } from './primitives';
 
 /**
@@ -141,11 +141,11 @@ export function DateRangeFilter({ value, onChange, className, label }: {
             <div className="grid grid-cols-2 gap-2">
               <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-fg-secondary">
                 {t('range.from')}
-                <Input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="tabular h-10 px-2 text-sm" required />
+                <DateInput value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="tabular h-10 px-2 text-sm" required />
               </label>
               <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-fg-secondary">
                 {t('range.to')}
-                <Input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="tabular h-10 px-2 text-sm" required />
+                <DateInput value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="tabular h-10 px-2 text-sm" required />
               </label>
             </div>
             <p className="tabular min-h-5 text-xs text-fg-secondary" aria-live="polite">

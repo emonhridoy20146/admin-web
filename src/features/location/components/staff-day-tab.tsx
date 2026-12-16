@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/shared/ui/date-input';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +12,6 @@ import { useUi } from '@/shared/lib/ui-store';
 import { useGate } from '@/shared/feature/useGate';
 import { Button } from '@/shared/ui/button';
 import { EmptyState, ErrorBanner, Skeleton } from '@/shared/ui/feedback';
-import { Input } from '@/shared/ui/form';
 import { MoneyText } from '@/shared/ui/money';
 import { useStaffDay, type StaffDayItem } from '../api/location';
 import { dayCounts, isKnownKind, itemHref, type DayKind } from '../model/staff-day';
@@ -53,7 +53,7 @@ export function StaffDayTab({ userId }: StaffTabProps) {
           <Button size="icon" variant="ghost" aria-label={t('routes.prevDay')} onClick={() => setDate(addDays(date, -1))} className="max-sm:size-11">
             <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
           </Button>
-          <Input type="date" max={today} value={date} aria-label={t('routes.date')} onChange={(e) => e.target.value && setDate(e.target.value > today ? today : e.target.value)} className="w-40" data-testid="staff-day-date" />
+          <DateInput max={today} value={date} aria-label={t('routes.date')} onChange={(e) => e.target.value && setDate(e.target.value > today ? today : e.target.value)} className="w-40" data-testid="staff-day-date" />
           <Button size="icon" variant="ghost" aria-label={t('routes.nextDay')} disabled={date >= today} onClick={() => setDate(addDays(date, 1))} className="max-sm:size-11">
             <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
           </Button>

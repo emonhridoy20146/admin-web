@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/shared/ui/date-input';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, ArrowRight, CircleCheck, CloudUpload, HandCoins, Landmark, Wallet, XCircle } from 'lucide-react';
@@ -12,7 +13,6 @@ import { DataTable, type Column } from '@/shared/ui/data-table';
 import { EmptyState, ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { Badge } from '@/shared/ui/badge';
 import { Card } from '@/shared/ui/card';
-import { Input } from '@/shared/ui/form';
 import { MoneyText } from '@/shared/ui/money';
 import { useMoneyDay, type MoneyDayBranch } from '../api/reports';
 import { collectedPoisha, moneyDayLinks, splitsAgree } from '../model/money-day';
@@ -46,7 +46,7 @@ export function MoneyDayPage() {
 
       <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
         <label className="text-sm font-medium text-fg-secondary" htmlFor="md-date">{t('md.date')}</label>
-        <Input id="md-date" type="date" value={date} max={today} onChange={(e) => ISO_DAY.test(e.target.value) && url.set({ date: e.target.value === today ? null : e.target.value })} className="h-11 w-44 sm:h-9" />
+        <DateInput id="md-date" value={date} max={today} onChange={(e) => ISO_DAY.test(e.target.value) && url.set({ date: e.target.value === today ? null : e.target.value })} className="h-11 w-44 sm:h-9" />
         <span className="text-sm text-fg-tertiary">{formatWeekday(date)} · {formatDate(date)}</span>
       </div>
 
