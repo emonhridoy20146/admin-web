@@ -26,7 +26,14 @@ export function PhotosPage() {
   useUi((s) => s.locale);
   useUi((s) => s.bnDigits);
   const [withProofs, setWithProofs] = useState(false);
-  const preview = usePurgePreview(withProofs);
+  const [ack, setAck] = useState(false);
+  // the cut-off month: photos taken before its first day go (the server's `before`); default every previous month
+  const [before, setBefore] = useState<string | undefined>(undefined);
+  const all = usePurgePreview(false); // every previous month, for the month choice
+  const preview = usePurgePreview(withProofs, true, before);
+  const proofsQ = usePurgePreview(true, true, before); // with proofs, to count them before anyone ticks
+  const withoutQ = usePurgePreview(false, true, before);
+  const proofs = proofsQ.data && withoutQ.data ? { count: proofsQ.data.total.count - withoutQ.data.total.count, bytes: proofsQ.data.total.bytes - withoutQ.data.total.bytes } : null;
   const health = useHealth();
   const call = usePurgeCall();
   const [open, setOpen] = useState(false);
@@ -35,6 +42,11 @@ export function PhotosPage() {
   const p = preview.data;
   const total = p?.total.count ?? 0;
   const inCloud = health.data?.cloudStorage === 'cloudinary';
+
+  const nextMonth = (m: string) => { const [y, mo] = m.split('-').map(Number) as [number, number]; return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`; };
+  const choices = all.data ? all.data.months.map((m) => ({ before: nextMonth(m.month), month: m.month })) : [];
+  const pickedBefore = before ?? all.data?.before;
+  const lastBefore = all.data?.before;
 
   const start = async (typed: string) => {
     if (!p) return;
@@ -76,24 +88,20 @@ export function PhotosPage() {
           title={t('photos.old.title')}
           subtitle={p ? t('photos.old.subtitle', { date: formatDate(`${p.before}-01`, { withYear: true }) }) : undefined}
           actions={
-            <Button variant="destructive" disabled={!total || !!progress} onClick={() => setOpen(true)}>
+            <Button variant="destructive" disabled={!total || !!progress} onClick={() => { setAck(false); setOpen(true); }}>
               <Trash2 className="size-4" aria-hidden />
-              {t('photos.old.delete')}
+              {t('photos.confirm.button', { n: formatNumber(total) })}
             </Button>
           }
         />
-        <div className="border-b border-line px-4 py-3">
-          <label className="flex min-h-11 cursor-pointer items-center gap-3">
-            <Checkbox checked={withProofs} onCheckedChange={(c) => setWithProofs(c === true)} aria-describedby={withProofs ? 'proofs-warning' : undefined} />
-            <span className="text-sm font-medium text-fg">{t('photos.old.moneyProofs')}</span>
-          </label>
-          {withProofs ? (
-            <p id="proofs-warning" className="mt-1 flex gap-2 rounded-md bg-warning-bg px-3 py-2 text-sm text-warning">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-              {t('photos.old.moneyProofsWarning')}
-            </p>
-          ) : null}
-        </div>
+        {choices.length > 1 ? (
+          <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
+            <label htmlFor="purge-upto" className="text-sm text-fg-secondary">{t('photos.old.upTo')}</label>
+            <select id="purge-upto" data-testid="purge-upto" className="h-11 rounded-sm border border-line-strong bg-surface px-2 text-sm text-fg sm:h-9" value={pickedBefore} onChange={(e) => setBefore(e.target.value === lastBefore ? undefined : e.target.value)} disabled={!!progress}>
+              {choices.map((c) => <option key={c.before} value={c.before}>{c.before === lastBefore ? t('photos.old.upToAll', { month: formatMonth(c.month) }) : formatMonth(c.month)}</option>)}
+            </select>
+          </div>
+        ) : null}
         {preview.error ? <div className="p-4"><ErrorBanner error={preview.error} onRetry={() => preview.refetch()} /></div> : null}
         {done ? (
           <p role="status" className="border-b border-line bg-success-bg px-4 py-3 text-sm font-medium text-success" data-testid="purge-done">
@@ -134,6 +142,26 @@ export function PhotosPage() {
         ) : null}
       </Card>
 
+      <section aria-labelledby="danger-title" data-testid="danger-zone" className="mt-6 rounded-md border-2 border-danger/40 bg-surface">
+        <h2 id="danger-title" className="flex items-center gap-2 border-b border-danger/30 bg-danger-bg px-4 py-3 text-base font-semibold text-danger">
+          <TriangleAlert className="size-4 shrink-0" aria-hidden />
+          {t('photos.danger.title')}
+        </h2>
+        <div className="space-y-2 px-4 py-3">
+          {!proofs ? <Skeleton className="h-5" /> : proofs.count === 0 ? (
+            <p className="text-sm text-fg-secondary">{t('photos.danger.none')}</p>
+          ) : (
+            <>
+              <p className="text-sm text-fg" data-testid="proofs-count">{t('photos.danger.body', { n: formatNumber(proofs.count), size: formatBytes(proofs.bytes) })}</p>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <Checkbox checked={withProofs} onCheckedChange={(c) => setWithProofs(c === true)} disabled={!!progress} />
+                <span className="text-sm font-medium text-danger">{t('photos.danger.tick', { n: formatNumber(proofs.count) })}</span>
+              </label>
+            </>
+          )}
+        </div>
+      </section>
+
       {p ? (
         <ConfirmTypeDialog
           open={open}
@@ -141,12 +169,21 @@ export function PhotosPage() {
           title={t('photos.confirm.title')}
           word={confirmTextFor(p.before)}
           exact
+          ready={!withProofs || ack}
           confirmLabel={t('photos.confirm.button', { n: formatNumber(total) })}
           onConfirm={start}
         >
           <p className="text-sm text-fg">{t('photos.confirm.body', { n: formatNumber(total), size: formatBytes(p.total.bytes), date: formatDate(`${p.before}-01`, { withYear: true }) })}</p>
           <p className="text-sm text-fg-secondary">{t('photos.confirm.where')}</p>
-          {withProofs ? <Badge tone="warning" icon={TriangleAlert}>{t('photos.confirm.withProofs')}</Badge> : null}
+          {withProofs ? (
+            <div className="space-y-2 rounded-md border border-danger/40 bg-danger-bg px-3 py-2">
+              <Badge tone="danger" icon={TriangleAlert}>{t('photos.confirm.withProofs')}</Badge>
+              <label className="flex min-h-11 cursor-pointer items-start gap-3">
+                <Checkbox className="mt-0.5" checked={ack} onCheckedChange={(c) => setAck(c === true)} disabled={!!progress} />
+                <span className="text-sm font-medium text-danger">{t('photos.confirm.ack', { n: formatNumber(proofs?.count ?? 0) })}</span>
+              </label>
+            </div>
+          ) : null}
           {progress ? <PurgeBar progress={progress} total={total} /> : null}
         </ConfirmTypeDialog>
       ) : null}

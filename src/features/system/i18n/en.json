@@ -71,15 +71,14 @@
     "old": {
       "title": "Photos of previous months",
       "subtitle": "Taken before {{date}}: attendance, visit and location photos.",
-      "delete": "Delete all",
-      "moneyProofs": "Also delete deposit slips and refund proofs",
-      "moneyProofsWarning": "These are proof of money handed over. Keep them unless the ERP and the deposit records are final.",
       "month": "Month",
       "count": "Photos",
       "size": "Size",
       "total": "Total",
       "empty": "No photos of previous months",
-      "done": "Deleted {{n}} photos ({{size}})."
+      "done": "Deleted {{n}} photos ({{size}}).",
+      "upTo": "Delete up to the end of",
+      "upToAll": "{{month}} (every previous month)"
     },
     "confirm": {
       "title": "Delete the photos of previous months?",
@@ -88,12 +87,19 @@
       "withProofs": "Deposit slips and refund proofs included",
       "button": "Delete {{n}} photos",
       "progress": "{{n}} of {{total}} deleted…",
-      "progressLabel": "Deleting photos"
+      "progressLabel": "Deleting photos",
+      "ack": "I understand that {{n}} deposit slips and refund proofs will be deleted and cannot be recovered."
     },
     "widget": {
       "open": "Open photo storage",
       "waiting": "{{n}} photos ({{size}}) from before {{month}}. You can delete them from the 5th of the month.",
       "none": "No photos of previous months to delete."
+    },
+    "danger": {
+      "title": "Danger zone: money proofs",
+      "body": "{{n}} deposit slips and refund proofs ({{size}}) were taken in these months. They are proof of money handed over and are never deleted unless you tick below.",
+      "none": "No deposit slips or refund proofs in these months.",
+      "tick": "Also delete the {{n}} deposit slips and refund proofs"
     }
   },
   "jobs": {

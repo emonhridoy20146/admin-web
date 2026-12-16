@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import systemBn from '../../src/features/system/i18n/bn.json' with { type: 'json' };
+import commonBn from '../../src/shared/i18n/common.bn.json' with { type: 'json' };
 import attendanceBn from '../../src/features/attendance/i18n/bn.json' with { type: 'json' };
 import { login, nav, S, submenu } from '../fixtures';
 
@@ -31,16 +32,39 @@ test('photo storage: alert from the 5th, typed confirmation, deletes every previ
   await expect(months.locator('tbody tr')).toHaveCount(3);
   await expect(months.locator('tfoot')).toContainText('৮৯৫'); // 95 + 388 + 412 photos
 
-  // money proofs only on request, with a warning
-  await page.getByRole('checkbox', { name: systemBn.photos.old.moneyProofs }).click();
-  await expect(page.getByText(systemBn.photos.old.moneyProofsWarning)).toBeVisible();
-  await expect(months.locator('tfoot')).toContainText('৯২৩'); // + 28 proofs
-  await page.getByRole('checkbox', { name: systemBn.photos.old.moneyProofs }).click();
+  // only some months: up to the end of the oldest one (before = the next month)
+  const upTo = page.getByTestId('purge-upto');
+  await upTo.selectOption('2026-09');
+  await expect(months.locator('tbody tr')).toHaveCount(1);
+  await expect(months.locator('tfoot')).toContainText('৯৫');
+  await expect(page.getByTestId('proofs-count')).toContainText('৪টি');
+  await upTo.selectOption('2026-11');
   await expect(months.locator('tfoot')).toContainText('৮৯৫');
+
+  // money proofs: a separate danger zone that names how many there are, never deleted unless ticked
+  const zone = page.getByTestId('danger-zone');
+  await expect(zone).toContainText(systemBn.photos.danger.title);
+  await expect(page.getByTestId('proofs-count')).toContainText('২৮টি');
+  const tick = zone.getByRole('checkbox');
+  await tick.click();
+  await expect(months.locator('tfoot')).toContainText('৯২৩'); // + 28 proofs
   expect(await serious(page)).toEqual([]);
 
-  await page.getByRole('button', { name: systemBn.photos.old.delete }).click();
-  const dialog = page.getByRole('dialog').filter({ hasText: systemBn.photos.confirm.title });
+  // with proofs, the typed word is not enough: a second acknowledgement is needed
+  await page.getByRole('button', { name: /৯২৩/ }).click();
+  let dialog = page.getByRole('dialog').filter({ hasText: systemBn.photos.confirm.title });
+  await dialog.getByRole('textbox').fill('DELETE 2026-11');
+  await expect(dialog.getByRole('button', { name: /৯২৩/ })).toBeDisabled();
+  await dialog.getByRole('checkbox').click();
+  await expect(dialog.getByRole('button', { name: /৯২৩/ })).toBeEnabled();
+  expect(await serious(page)).toEqual([]);
+  await dialog.getByRole('button', { name: commonBn.actions.cancel }).click();
+  await expect(dialog).toBeHidden();
+  await tick.click();
+  await expect(months.locator('tfoot')).toContainText('৮৯৫');
+
+  await page.getByRole('button', { name: /৮৯৫/ }).click();
+  dialog = page.getByRole('dialog').filter({ hasText: systemBn.photos.confirm.title });
   const confirm = dialog.getByRole('button', { name: /৮৯৫/ });
   await expect(confirm).toBeDisabled();
   const box = dialog.getByRole('textbox');
@@ -55,7 +79,7 @@ test('photo storage: alert from the 5th, typed confirmation, deletes every previ
   await expect(page.getByTestId('purge-done')).toContainText('৮৯৫');
   await expect(page.getByText(systemBn.photos.old.empty)).toBeVisible();
   await expect(page.getByTestId('purge-alert')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: systemBn.photos.old.delete })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '০টি ছবি মুছুন', exact: true })).toBeDisabled();
 });
 
 test('photo storage is not offered to a manager (media.delete is super admin only)', async ({ page }) => {
