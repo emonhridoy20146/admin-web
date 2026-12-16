@@ -24,6 +24,7 @@ import { EmptyState, ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { Badge, StatusBadge, StatusBadges } from '@/shared/ui/badge';
 import { FilterChip } from '@/shared/ui/primitives';
 import { Select } from '@/shared/ui/form';
+import { StaffSelect } from '@/shared/ui/staff-select';
 import { MoneyText } from '@/shared/ui/money';
 import { Button } from '@/shared/ui/button';
 import { Drawer } from '@/shared/ui/overlay';
@@ -53,6 +54,8 @@ const STATUSES = [
   'resolved_posted',
   'voided',
 ] as const;
+
+const FLAGS = ['far_from_pin', 'mock_location', 'no_location', 'not_in_scope_at_record_time', 'duplicate_txn_ref', 'clock_skew', 'late_sync'] as const;
 
 export function CollectionsPage() {
   const { t } = useTranslation('collections');
@@ -239,20 +242,16 @@ export function CollectionsPage() {
               </option>
             ))}
           </Select>
-          <FilterChip
-            selected={!!flag}
-            onClick={() => (reset(), url.set({ flag: flag ? null : 'far_from_pin', cursor: null }))}
-          >
-            {t('flagged')}
-          </FilterChip>
+          {/* audit list B: "flagged only" sent far_from_pin alone, so mock GPS and no-location receipts were left out; the
+              API takes one flag, so the person picks which (an old `flag=far_from_pin` link opens the same) */}
+          <Select value={flag && FLAGS.includes(flag as (typeof FLAGS)[number]) ? flag : ''} onChange={(e) => (reset(), url.set({ flag: e.target.value || null, cursor: null }))} className="h-9 w-full sm:w-44" aria-label={t('flagFilter')} data-testid="flag-filter">
+            <option value="">{t('allFlags')}</option>
+            {FLAGS.map((f) => <option key={f} value={f}>{tc(`flags.${f}`)}</option>)}
+          </Select>
+          <StaffSelect value={collectorId} onChange={(id) => (reset(), url.set({ collectorId: id, cursor: null }))} label={t('col.collector')} knownName={q.data?.items?.find((c) => c.collector?.id === collectorId)?.collector?.name} className="w-full sm:w-48" />
           {stage && (
             <FilterChip selected onClick={() => (reset(), url.set({ stage: null, cursor: null }))}>
               {t(`totalLabel.stage.${stage}`)}
-            </FilterChip>
-          )}
-          {collectorId && (
-            <FilterChip selected onClick={() => url.set({ collectorId: null, cursor: null })}>
-              {q.data?.items?.[0]?.collector?.name ?? t('col.collector')}
             </FilterChip>
           )}
         </div>

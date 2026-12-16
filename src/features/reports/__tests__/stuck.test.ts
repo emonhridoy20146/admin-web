@@ -16,3 +16,17 @@ describe('stuck items (FR-REP-014)', () => {
     expect(ageParts(3 * 1440 + 125)).toEqual({ d: 3, h: 2, m: 0 });
   });
 });
+
+describe('most urgent first', () => {
+  it('orders by kind (money first), then the longest wait', async () => {
+    const { sortStuck, ageTone } = await import('../model/stuck');
+    const rows = [
+      { kind: 'cash_not_deposited' as const, ageMin: 9000 },
+      { kind: 'collection_failed' as const, ageMin: 60 },
+      { kind: 'cash_not_deposited' as const, ageMin: 99999 },
+      { kind: 'collection_conflict' as const, ageMin: 10 },
+    ];
+    expect(sortStuck(rows).map((r) => `${r.kind}:${r.ageMin}`)).toEqual(['collection_conflict:10', 'collection_failed:60', 'cash_not_deposited:99999', 'cash_not_deposited:9000']);
+    expect([ageTone(60), ageTone(1440), ageTone(5000)]).toEqual(['plain', 'warn', 'late']);
+  });
+});

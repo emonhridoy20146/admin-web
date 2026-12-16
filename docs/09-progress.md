@@ -193,3 +193,5 @@ All answered in contract 1.3.0 (2026-11-15):
 **2026-12-16:** Audit list B (1, part 3) done: System page in plain words, problems first, one ERP status, failed ERP posts as the top alert. Audit list B (1) complete.
 **2026-12-16:** Audit list B (1, part 2) done: feature flags grouped, named in plain words, money impact when turning off.
 **2026-12-16:** Audit list B (1, part 1) done: audit log shows record names and summaries (contract 1.61.0) and filters by who.
+
+**2026-12-16:** Audit list B (2, part 1) done: Collections flag and collector pickers; Stuck items branch column, most urgent first, age tone.

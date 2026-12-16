@@ -1,6 +1,16 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Collections: any flag, a collector picker; Stuck items: branch, most urgent first, age by colour (audit list B "Collections / Stuck")
+- **Collections:**
+  - "Flagged only" sent `flag=far_from_pin` alone, so mock-GPS and no-location receipts never showed. A **Flag** picker now offers every flag the server knows (far from pin, mock GPS, no location, not their customer, duplicate transaction ID, clock skew, late sync). The API takes one flag at a time, and an old `flag=far_from_pin` link opens the same view.
+  - A **collector** picker (`collectorId`, already in the link) replaces the chip that only appeared after following a link.
+- **Stuck items:**
+  - With all branches in view, every row says its **branch**.
+  - The rows on screen come **most urgent first**: money kinds (stopped, failed, still being sent), then cash not handed in, then the rest, and within a kind the longest wait first. Before, 27 rows of cash hid 5 ERP rejections.
+  - The kind is no longer repeated under each row when a kind is already chosen.
+  - The age is plain under a day, amber up to three days and red after (it was always red).
+- Tests: unit `sortStuck` / `ageTone`; e2e `collections-stuck.spec.ts` (390 / 1440 px); the stuck-items, collection-changes, mobile, money-day and dashboard-links journeys re-run (24 passed).
 ### Changed — System page in plain words: problems first, one ERP status, failed posts on top (audit list B "System page")
 - **Failed posts on top:** collections that could not be posted to the ERP are now the first thing on the page: a red alert ("n collections could not be posted to the ERP — the money was taken and recorded here, but the ERP does not have it yet") that opens their list. Before, it was a number on the ERP card.
 - **One ERP status:** the Server card said the ERP connection was "on" while the ERP card said "needs attention". The Server card now shows the ERP card's reading and points to it.

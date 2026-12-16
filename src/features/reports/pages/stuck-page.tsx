@@ -12,7 +12,11 @@ import { EmptyState } from '@/shared/ui/feedback';
 import { FilterChip } from '@/shared/ui/primitives';
 import { MoneyText } from '@/shared/ui/money';
 import { useStuckItems, type StuckItem, type StuckKind } from '../api/reports';
-import { ageParts, STUCK_KINDS, stuckHref } from '../model/stuck';
+import { ageParts, ageTone, sortStuck, STUCK_KINDS, stuckHref } from '../model/stuck';
+import { useBranches } from '@/features/shell';
+import { useBranchId } from '@/shared/lib/ui-store';
+import { cn } from '@/shared/lib/cn';
+import { useMemo } from 'react';
 
 /**
  * FR-REP-014 (contract 1.91.0): everything that waits for a person — money not in the ERP, cash not handed in,
@@ -30,6 +34,11 @@ export function StuckPage() {
   const [limit, setLimit] = useState(50);
   const pager = useCursorPager(cursor, (c) => url.set({ cursor: c }));
   const q = useStuckItems(kind, cursor || undefined, limit);
+  const rows = useMemo(() => (q.data ? sortStuck(q.data.items) : undefined), [q.data]);
+  // all branches in view: say which branch each row is in (the server sends branchId)
+  const allBranches = !useBranchId();
+  const branches = useBranches();
+  const branchName = (id: string | null) => (id ? pickText(branches.data?.find((b) => b.id === id)?.name, locale) || '—' : '—');
   const counts = q.data?.counts ?? {};
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const age = (min: number) => {
@@ -46,12 +55,14 @@ export function StuckPage() {
         return (
           <span className="flex min-w-0 flex-col">
             {href ? <Link href={href} className="inline-flex min-h-11 items-center gap-1 font-medium text-fg hover:text-primary sm:min-h-0">{text}<ArrowRight className="size-3.5 shrink-0 text-fg-disabled rtl:rotate-180" aria-hidden /></Link> : <span className="font-medium text-fg">{text}</span>}
-            <span className="text-xs text-fg-tertiary">{t(`stuck.kind.${i.kind}`)}</span>
+            {/* the kind once: not repeated when a kind is already chosen above */}
+            {!kind && <span className="text-xs text-fg-secondary">{t(`stuck.kind.${i.kind}`)}</span>}
           </span>
         );
       },
     },
-    { id: 'age', header: t('stuck.col.age'), priority: 1, mobile: 'badges', cell: (i) => <span className={i.ageMin >= 1440 ? 'font-medium text-st-overdue' : 'text-fg'} title={formatDateTime(i.since)}>{age(i.ageMin)}</span> },
+    { id: 'age', header: t('stuck.col.age'), priority: 1, mobile: 'badges', cell: (i) => { const tone = ageTone(i.ageMin); return <span className={cn(tone === 'late' ? 'font-semibold text-st-overdue' : tone === 'warn' ? 'font-medium text-warning' : 'text-fg')} data-age={tone} title={formatDateTime(i.since)}>{age(i.ageMin)}</span>; } },
+    ...(allBranches ? [{ id: 'branch', header: t('stuck.col.branch'), priority: 2 as const, mobile: 'meta' as const, cell: (i: StuckItem) => <span className="text-fg-secondary" data-testid="stuck-branch">{branchName(i.branchId)}</span> }] : []),
     { id: 'amount', header: t('stuck.col.amount'), align: 'end', priority: 2, mobile: 'amount', cell: (i) => (i.amountPoisha != null ? <MoneyText poisha={i.amountPoisha} className="font-medium" /> : <span className="text-fg-tertiary">—</span>) },
     { id: 'count', header: t('stuck.col.count'), align: 'end', priority: 3, cell: (i) => (i.count != null ? <span className="tabular">{formatNumber(i.count)}</span> : <span className="text-fg-tertiary">—</span>) },
     { id: 'since', header: t('stuck.col.since'), priority: 3, mobile: 'meta', cell: (i) => <span className="tabular text-fg-secondary">{formatDateTime(i.since)}</span> },
@@ -72,7 +83,7 @@ export function StuckPage() {
         tableId="stuck-items"
         caption={t('stuck.title')}
         columns={columns}
-        rows={q.data?.items}
+        rows={rows}
         rowKey={(i) => `${i.kind}:${i.entityId}`}
         loading={q.isLoading}
         error={q.error}
