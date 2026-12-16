@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/shared/ui/date-input';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Building2, Footprints, PencilLine, Target, Undo2, UsersRound, Wallet } from 'lucide-react';
@@ -15,7 +16,6 @@ import { EmptyState, ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardHeader } from '@/shared/ui/card';
-import { Input } from '@/shared/ui/form';
 import { Avatar } from '@/shared/ui/primitives';
 import { Drawer } from '@/shared/ui/overlay';
 import { ReasonDialog } from '@/shared/ui/reason-dialog';
@@ -117,7 +117,7 @@ export function TargetsPage() {
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <label htmlFor="target-date" className="text-sm text-fg-secondary print:hidden">{t('date')}</label>
-            <Input id="target-date" type="date" value={date} onChange={(e) => ISO.test(e.target.value) && url.set({ date: e.target.value === today ? null : e.target.value })} className="h-9 w-44 print:hidden" />
+            <DateInput id="target-date" value={date} onChange={(e) => ISO.test(e.target.value) && url.set({ date: e.target.value === today ? null : e.target.value })} className="h-9 w-44 print:hidden" />
             {date !== today && <Button size="sm" variant="ghost" className="print:hidden" onClick={() => url.set({ date: null })}>{t('today')}</Button>}
             <PrintOnly className="text-base font-medium text-fg">{formatDate(date)}</PrintOnly>
           </div>

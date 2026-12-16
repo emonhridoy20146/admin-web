@@ -393,5 +393,16 @@
   "noLocation": {
     "reason": "No location: {{reason}}",
     "help": "Recorded in the staff app while the phone had no location. Kept, never refused."
+  },
+  "dateInput": {
+    "placeholder": "dd/mm/yyyy",
+    "open": "Open calendar",
+    "pick": "Pick a date",
+    "prev": "Previous month",
+    "next": "Next month",
+    "month": "Month",
+    "year": "Year",
+    "today": "Today",
+    "clear": "Clear"
   }
 }

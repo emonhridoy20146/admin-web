@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/shared/ui/date-input';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMoney, formatNumber } from '@/shared/lib/format';
@@ -89,7 +90,7 @@ export function TargetDialog({ open, onOpenChange, title, description, current, 
           </Field>
         </div>
         <Field label={t('dialog.from')} required error={err('effectiveFrom')} help={t('dialog.fromHelp')}>
-          {(id, h) => <Input id={id} aria-describedby={h} aria-invalid={!!errors.effectiveFrom} type="date" min={today} value={d.effectiveFrom} onChange={(e) => set('effectiveFrom', e.target.value)} className="sm:w-48" />}
+          {(id, h) => <DateInput id={id} aria-describedby={h} aria-invalid={!!errors.effectiveFrom} min={today} value={d.effectiveFrom} onChange={(e) => set('effectiveFrom', e.target.value)} className="sm:w-48" />}
         </Field>
         <Field label={tc('reason.text')} required error={err('reason')} counter={`${formatNumber(d.reason.trim().length)} / ${formatNumber(MIN_REASON)}+`}>
           {(id, h) => <Textarea id={id} aria-describedby={h} aria-invalid={!!errors.reason} value={d.reason} onChange={(e) => set('reason', e.target.value)} placeholder={tc('reason.placeholder')} />}

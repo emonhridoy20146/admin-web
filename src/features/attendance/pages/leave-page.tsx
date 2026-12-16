@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/shared/ui/date-input';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +15,6 @@ import { DataTable, type Column } from '@/shared/ui/data-table';
 import { Badge } from '@/shared/ui/badge';
 import type { Tone } from '@/shared/ui/status';
 import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/form';
 import { Avatar, Segmented } from '@/shared/ui/primitives';
 import { Dialog, Drawer } from '@/shared/ui/overlay';
 import { ErrorBanner } from '@/shared/ui/feedback';
@@ -145,11 +145,11 @@ export function LeavePage() {
         <span className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-2">
             <label htmlFor="leave-from" className="text-sm text-fg-secondary">{t('leave.from')}</label>
-            <Input id="leave-from" type="date" value={from ?? ''} onChange={(e) => url.set({ from: e.target.value || null })} className="h-9 w-40" />
+            <DateInput id="leave-from" value={from ?? ''} onChange={(e) => url.set({ from: e.target.value || null })} className="h-9 w-40" />
           </span>
           <span className="inline-flex items-center gap-2">
             <label htmlFor="leave-to" className="text-sm text-fg-secondary">{t('leave.to')}</label>
-            <Input id="leave-to" type="date" value={to ?? ''} onChange={(e) => url.set({ to: e.target.value || null })} className="h-9 w-40" />
+            <DateInput id="leave-to" value={to ?? ''} onChange={(e) => url.set({ to: e.target.value || null })} className="h-9 w-40" />
           </span>
           {(from || to) && <Button size="sm" variant="ghost" onClick={() => url.set({ from: null, to: null })}>{t('leave.clearDates')}</Button>}
         </span>

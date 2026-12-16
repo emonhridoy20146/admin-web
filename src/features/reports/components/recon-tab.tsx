@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/shared/ui/date-input';
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +14,7 @@ import { DataTable, type Column } from '@/shared/ui/data-table';
 import { EmptyState, Skeleton } from '@/shared/ui/feedback';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { Field, Input } from '@/shared/ui/form';
+import { Field } from '@/shared/ui/form';
 import { MoneyText } from '@/shared/ui/money';
 import { PrintOnly } from '@/shared/ui/print';
 import { useReconciliation, type Mismatch } from '../api/reports';
@@ -73,7 +74,7 @@ export function ReconTab() {
         </Button>
         <div className="print:hidden">
           <Field label={t('recon.date')}>
-            {(id) => <Input id={id} type="date" max={today} value={date} onChange={(e) => e.target.value && url.set({ date: e.target.value })} className="w-44" />}
+            {(id) => <DateInput id={id} max={today} value={date} onChange={(e) => e.target.value && url.set({ date: e.target.value })} className="w-44" />}
           </Field>
         </div>
         <Button size="icon" className="print:hidden" aria-label={t('recon.nextDay')} disabled={date >= today} onClick={() => url.set({ date: addDays(date, 1) })}>

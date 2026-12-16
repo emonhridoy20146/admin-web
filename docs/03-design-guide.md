@@ -287,6 +287,7 @@ The sidebar has **8 Howlader sections and 6 Microfinance sections**; a multi-pag
 ### 5.2 Forms
 - Labels above inputs, 14 px medium; helper text 12 px `neutral.600`; error text 12 px `danger` with icon.
 - Input height 40 px (44 px on touch devices via `@media (pointer:coarse)`).
+- Date input: always `DateInput` from `shared/ui/date-input.tsx`, never `<input type="date">` (the browser shows mm/dd/yyyy on English systems). Day first: `DD/MM/YYYY` typed or picked from the calendar; the value stays ISO `YYYY-MM-DD`.
 - Money input: prefix `৳`, numeric keypad on mobile, formats on blur, stores poisha.
 - Reason fields (required for tag, permission, void, resolve, settings) use a reason-code select + textarea min 10 chars, with counter.
 - Destructive/money confirmations: dialog repeats amount and customer name in bold; button label is the verb ("Void ৳5,000"), not "OK".

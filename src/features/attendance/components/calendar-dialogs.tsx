@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/shared/ui/date-input';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -68,7 +69,7 @@ export function HolidayDialog({ open, onOpenChange, year, existing }: { open: bo
     >
       <form className="grid gap-4 py-1" noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <Field label={t('calendar.date')} required error={errors.date ? t(errors.date) : undefined}>
-          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.date} type="date" min={`${year}-01-01`} value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} autoFocus />}
+          {(id, d) => <DateInput id={id} aria-describedby={d} aria-invalid={!!errors.date} min={`${year}-01-01`} value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} autoFocus />}
         </Field>
         <Field label={t('calendar.nameBn')} required error={errors.nameBn ? t(errors.nameBn) : undefined}>
           {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.nameBn} lang="bn" maxLength={100} value={v.nameBn} onChange={(e) => setV({ ...v, nameBn: e.target.value })} />}

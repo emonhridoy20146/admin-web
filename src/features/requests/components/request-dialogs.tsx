@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/shared/ui/date-input';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -109,7 +110,7 @@ export function CreateRequestDialog({ open, onOpenChange, onCreated }: { open: b
           {(id) => <CustomerPicker id={id} value={v.customerId} displayName={v.customerName} onChange={(cid, name) => setV((s) => ({ ...s, customerId: cid, customerName: name }))} />}
         </Field>
         <Field label={t('form.due')}>
-          {(id) => <Input id={id} type="date" className="tabular" value={v.due} onChange={(e) => set('due', e.target.value)} />}
+          {(id) => <DateInput id={id} className="tabular" value={v.due} onChange={(e) => set('due', e.target.value)} />}
         </Field>
         <Field label={t('form.branch')} required error={errors.branchId ? t(errors.branchId) : undefined}>
           {(id, d) => (
