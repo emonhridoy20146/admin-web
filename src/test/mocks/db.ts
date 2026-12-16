@@ -602,7 +602,26 @@ const seedAudit: [string, string, Record<string, unknown>, Record<string, unknow
 for (let i = 0; i < 70; i++) {
   const [action, entity, before, after, reason] = seedAudit[i % seedAudit.length]!;
   const actor = i % 4 === 0 ? superAdmin : pick(managers);
-  addAudit({ at: isoAt(now().minus({ minutes: 25 + i * int(40, 170) })), actor: { id: actor.id, name: actor.name?.en, role: actor.role }, action, entity, entityId: oid('6740'), branchId: actor.branchIds?.[0], before, after, reason });
+  // 1.61.0 `target` / `summary` (FR-AUD-005): users and customers point at real records, picked by index (no RNG, so the
+  // rest of the demo data stays the same); other entities carry no name, as on the server for records it cannot name.
+  let entityId = oid('6740');
+  let target: S['AuditTarget'] = { type: entity, id: entityId, name: null, code: null };
+  let summary: S['AuditEntry']['summary'];
+  if (entity === 'user') {
+    const u = users[(i * 7) % users.length]!;
+    entityId = u.id!;
+    target = { type: entity, id: u.id!, name: u.name ?? null, code: u.employeeCode ?? null };
+    summary = { bn: `কর্মী: ${u.name?.bn} (${u.employeeCode})`, en: `Staff: ${u.name?.en} (${u.employeeCode})` };
+  } else if (entity === 'customer') {
+    const c = customers[(i * 11) % customers.length]!.item;
+    entityId = c.id!;
+    target = { type: entity, id: c.id!, name: c.name ?? null, code: c.code ?? null };
+    summary = { bn: `গ্রাহক: ${c.name?.bn} (${c.code})`, en: `Customer: ${c.name?.en} (${c.code})` };
+  } else if (entity === 'settings') {
+    target = { type: entity, id: entityId, name: { bn: 'হাতে নগদের সীমা', en: 'Cash in hand limit' }, code: 'cash.limitPoisha' };
+    summary = { bn: 'সেটিং বদল: হাতে নগদের সীমা: ৳৪০,০০০ → ৳৫০,০০০', en: 'Setting changed: Cash in hand limit: ৳40,000 → ৳50,000' };
+  }
+  addAudit({ at: isoAt(now().minus({ minutes: 25 + i * int(40, 170) })), actor: { id: actor.id, name: actor.name?.en, role: actor.role }, action, entity, entityId, target, summary, branchId: actor.branchIds?.[0], before, after, reason });
 }
 audit.sort((a, b) => (a.at! < b.at! ? 1 : -1));
 

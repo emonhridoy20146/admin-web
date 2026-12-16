@@ -8,6 +8,22 @@
   - Known jobs have names in words ("Customer update from the ERP"); others are still made readable from their code.
 - **Phone sync:** the list shows only the phones with a problem; "Show all n phones" lists every phone and is kept in the link (`phones=all`). When every phone is fine, it says so.
 - Tests: unit `plainErrorKey`; e2e `system-page.spec.ts` (390 / 1440 px: alert and link, one ERP status, plain error and details, problems / all toggle, axe, no side scroll); the system, ERP-freshness, admin, mobile and a11y journeys re-run (39 passed).
+### Changed — Feature flags in groups, every flag named in plain words, money impact on turning off (audit list B "Flags page")
+- **Groups:** the 27 flags were one flat list. Now they sit in groups: Money · Field work · Map · Admin tools · Microfinance. A flag the panel does not know yet goes under "Other", never hidden.
+- **Names and descriptions:** every flag has a Bangla and an English name and a plain description. Seven showed their code as the title (`module.cowork` …), and descriptions carried developer notes ("(1.48.0; off by default on the server)", "(OD-06, proposed)").
+- **Branch panel:** the code, owner and review date moved there from every row. Microfinance has no branch panel, so they stay on its row.
+- **Money impact:** turning off Collections, Cash or Promises now says what staff lose, before the reason is asked ("Staff will not be able to take payments in the app until it is on again. Collections already taken stay as they are.").
+- No change to what a flag does or to who may change it.
+- Tests: unit `groupOf`; e2e `flags-page.spec.ts` (390 / 1440 px: groups, names, no codes or notes on rows, panel meta, cash impact, axe, no side scroll); the journeys that turn the cash flag off now find it by name.
+### Changed — Audit log names what changed and can show one person's changes (audit list B "Audit page")
+- The record column showed a cut 24-character ID and the action column its code (`rbac.override.set`). They now use what the server has sent since 1.61.0:
+  - the action in words (`label`) with a one-line **summary** under it ("Staff: Karim (FS014)", "Setting changed: Cash in hand limit: ৳40,000 → ৳50,000");
+  - the record by **name and code** (`target`), with its kind under it.
+  - The drawer keeps the raw ID and the action code ("Action code") for whoever needs them.
+- **Who:** a "Who" filter (everyone of the branch, `actorId`, in the link as `actor`) narrows the log to one person's changes.
+- The role under a name was too faint on a selected row (contrast); it is a shade darker.
+- `StaffSelect` takes `everyone` (all active users, not only field staff). Mock: audit entries about users, customers and settings carry `target` / `summary`.
+- Tests: e2e `audit-page.spec.ts` (390 / 1440 px: names and summary, no long IDs, who filter, drawer code, axe, no side scroll).
 ### Changed — Photo storage: money proofs in a danger zone, choose the month (audit list B "photos danger zone")
 - **Danger zone:** "Also delete deposit slips and refund proofs" was a plain checkbox above the table. It is now in a separate red **danger zone** under the table that says how many proofs (and how large) those months hold. If there are none, it says so and offers nothing. When the proofs are ticked, the delete dialog asks for a second tick ("I understand that n deposit slips and refund proofs will be deleted and cannot be recovered"); until then the delete button stays off, even with `DELETE <month>` typed.
 - **Month choice:** you can now delete up to the end of a chosen month instead of only "every previous month" (the server's `before`, which it already took). The table, the counts and the typed word follow the choice. The button says how many photos it deletes.

@@ -29,7 +29,7 @@ test('overview: with the cash module off, the cash figure and its attention line
   await login(page, 'admin');
   await expect(page.getByTestId('kpi-strip').locator('[data-kpi=cash]')).toHaveCount(1);
   await nav(page, flagsBn.title, S.admin);
-  await page.getByRole('listitem').filter({ hasText: 'module.cash' }).getByRole('switch').click();
+  await page.locator('main').getByRole('listitem').filter({ has: page.getByText(flagsBn.names['module.cash'], { exact: true }) }).getByRole('switch').click();
   await confirmWithReason(page, 'Cash module paused during the audit week.', flagsBn.turnOff);
   await nav(page, new RegExp(`^${dashBn.title}`));
   const strip = page.getByTestId('kpi-strip');

@@ -15,6 +15,7 @@ import { Badge } from '@/shared/ui/badge';
 import { Avatar, Tooltip } from '@/shared/ui/primitives';
 import { DateRangeFilter, useDateRange } from '@/shared/ui/date-range-filter';
 import { Select } from '@/shared/ui/form';
+import { StaffSelect } from '@/shared/ui/staff-select';
 import { Button } from '@/shared/ui/button';
 import { Drawer } from '@/shared/ui/overlay';
 import { useAudit, type AuditEntry } from '../api/audit';
@@ -36,16 +37,23 @@ export function AuditPage() {
   const action = oneOf(url.get('action'), ['', ...GROUPS] as const, '');
   const entity = oneOf(url.get('entity'), ['', ...ENTITIES] as const, '');
   const entityId = url.get('entityId');
+  const actorId = url.get('actor');
   const cursor = url.get('cursor');
   const [limit, setLimit] = useState(25);
-  const q = useAudit({ from: range.from || undefined, to: range.to || undefined, action: action || undefined, entity: entity || undefined, entityId: entityId || undefined, cursor: cursor || undefined, limit });
+  const q = useAudit({ from: range.from || undefined, to: range.to || undefined, action: action || undefined, entity: entity || undefined, entityId: entityId || undefined, actorId: actorId || undefined, cursor: cursor || undefined, limit });
   const pager = useCursorPager(cursor, (c) => url.set({ cursor: c }));
   const drawer = url.get('drawer');
   const drawerId = drawer.startsWith('audit:') ? drawer.slice(6) : null;
   const selected = q.data?.items?.find((a) => a.id === drawerId) ?? null;
   const reset = (patch: Record<string, string | null>) => (pager.reset(), url.set({ ...patch, cursor: null }));
 
-  const actionLabel = (a?: string) => t(`actions.${a}`, { defaultValue: a ?? '' });
+  const actionLabel = (a: AuditEntry) => pickText(a.label, locale) || t(`actions.${a.action}`, { defaultValue: a.action ?? '' });
+  /** What the entry is about in words (1.61.0 `target`): "Karim (FS014)"; the record kind when the server cannot name it. */
+  const targetText = (a: AuditEntry) => {
+    const name = a.target?.name ? pickText(a.target.name, locale) : '';
+    const code = a.target?.code && a.target.code !== name ? a.target.code : '';
+    return name ? (code ? `${name} (${code})` : name) : '';
+  };
   const columns: Column<AuditEntry>[] = [
     {
       id: 'at', header: t('col.at'), priority: 1, mobile: 'meta', width: '150px',
@@ -58,7 +66,7 @@ export function AuditPage() {
           <Avatar name={a.actor?.name ?? '?'} className="size-7 text-[10px]" />
           <span className="min-w-0">
             <span className="block truncate font-medium text-fg">{a.actor?.name}</span>
-            {a.actor?.role && <span className="block text-xs text-fg-tertiary">{tc(`role.${a.actor.role}`, { defaultValue: a.actor.role })}</span>}
+            {a.actor?.role && <span className="block text-xs text-fg-secondary">{tc(`role.${a.actor.role}`, { defaultValue: a.actor.role })}</span>}
           </span>
         </span>
       ),
@@ -67,8 +75,8 @@ export function AuditPage() {
       id: 'action', header: t('col.action'), priority: 1, mobile: 'title',
       cell: (a) => (
         <span className="min-w-0">
-          <span className="block font-medium text-fg">{actionLabel(a.action)}</span>
-          <span className="block font-mono text-xs text-fg-tertiary">{a.action}</span>
+          <span className="block font-medium text-fg">{actionLabel(a)}</span>
+          {a.summary ? <span className="line-clamp-2 block text-xs text-fg-secondary" data-testid="audit-summary">{pickText(a.summary, locale)}</span> : null}
         </span>
       ),
     },
@@ -76,8 +84,8 @@ export function AuditPage() {
       id: 'entity', header: t('col.entity'), priority: 3,
       cell: (a) => (
         <span className="min-w-0">
-          <span className="block text-fg-secondary">{t(`entities.${a.entity}`, { defaultValue: a.entity ?? '' })}</span>
-          <span className="block max-w-[140px] truncate font-mono text-xs text-fg-tertiary">{a.entityId}</span>
+          {targetText(a) ? <span className="block max-w-[220px] truncate text-fg" data-testid="audit-target">{targetText(a)}</span> : null}
+          <span className="block text-xs text-fg-secondary">{t(`entities.${a.entity}`, { defaultValue: a.entity ?? '' })}</span>
         </span>
       ),
     },
@@ -95,6 +103,7 @@ export function AuditPage() {
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
         <DateRangeFilter value={range} onChange={(c, r) => (pager.reset(), range.set(c, r))} label={t('col.at')} />
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap lg:ms-auto">
+          <StaffSelect everyone value={actorId} onChange={(id) => reset({ actor: id })} label={t('col.actor')} allLabel={t('allActors')} knownName={q.data?.items?.find((a) => a.actor?.id === actorId)?.actor?.name} className="col-span-2 w-full sm:w-52" />
           <Select value={action} onChange={(e) => reset({ action: e.target.value || null })} className="h-9 w-full sm:w-48" aria-label={t('col.action')}>
             <option value="">{t('allActions')}</option>
             {GROUPS.map((g) => <option key={g} value={g}>{t(`groups.${g}`)}</option>)}
@@ -144,11 +153,12 @@ function AuditDrawer({ entry, open, onClose, locale }: { entry: AuditEntry | nul
       open={open && !!entry}
       onOpenChange={(o) => !o && (setCopied(false), onClose())}
       width={560}
-      title={entry ? t(`actions.${entry.action}`, { defaultValue: entry.action ?? '' }) : t('detail.title')}
+      title={entry ? pickText(entry.label, locale as 'bn' | 'en') || t(`actions.${entry.action}`, { defaultValue: entry.action ?? '' }) : t('detail.title')}
       subtitle={entry?.at ? `${formatDateTime(entry.at)} · ${entry.actor?.name ?? ''}` : undefined}
     >
       {entry && (
         <div className="space-y-6">
+          {entry.summary ? <p className="text-base font-medium text-fg">{pickText(entry.summary, locale as 'bn' | 'en')}</p> : null}
           {entry.reason ? (
             <blockquote className="rounded-md border-s-4 border-primary bg-primary-subtle/50 px-4 py-3 text-sm text-fg">{entry.reason}</blockquote>
           ) : (
@@ -189,7 +199,16 @@ function AuditDrawer({ entry, open, onClose, locale }: { entry: AuditEntry | nul
             <DescList
               items={[
                 { label: t('col.actor'), value: `${entry.actor?.name ?? '—'}${entry.actor?.role ? ` · ${tc(`role.${entry.actor.role}`, { defaultValue: entry.actor.role })}` : ''}` },
-                { label: t('col.entity'), value: <span><span>{t(`entities.${entry.entity}`, { defaultValue: entry.entity ?? '' })}</span> <span className="font-mono text-xs text-fg-tertiary">{entry.entityId}</span></span> },
+                {
+                  label: t('col.entity'),
+                  value: (
+                    <span>
+                      {entry.target?.name ? <span className="block text-fg">{pickText(entry.target.name, locale as 'bn' | 'en')}{entry.target.code ? ` (${entry.target.code})` : ''}</span> : null}
+                      <span>{t(`entities.${entry.entity}`, { defaultValue: entry.entity ?? '' })}</span> <span className="font-mono text-xs text-fg-tertiary">{entry.entityId}</span>
+                    </span>
+                  ),
+                },
+                { label: t('detail.code'), value: <span className="font-mono text-xs">{entry.action}</span> },
                 ...(branch ? [{ label: t('detail.branch'), value: <span lang={locale}>{pickText(branch.name, locale as 'bn' | 'en')}</span> }] : []),
                 { label: t('detail.ip'), value: <span className="font-mono">{entry.ip ?? '—'}</span> },
                 ...(entry.deviceId ? [{ label: t('detail.device'), value: <span className="font-mono">{entry.deviceId}</span> }] : []),

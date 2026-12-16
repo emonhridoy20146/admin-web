@@ -41,8 +41,58 @@
     "module.search": "Global search",
     "module.sync": "Offline sync",
     "module.sms": "SMS receipts",
-    "module.microfinance": "Microfinance"
+    "module.microfinance": "Microfinance",
+    "module.cowork": "Co-work",
+    "module.targets": "Daily targets",
+    "module.tasks": "Tasks for staff",
+    "module.places": "Map places",
+    "module.activity": "Staff activity",
+    "module.prospects": "Possible customers",
+    "module.requests": "Requests from staff"
   },
   "turnOn": "Turn on",
-  "turnOff": "Turn off"
+  "turnOff": "Turn off",
+  "desc": {
+    "module.inbox": "The \"needs attention\" list of problems to act on.",
+    "module.customers": "Customer list, details and map.",
+    "module.tags": "Marking and suggesting bad customers.",
+    "module.collections": "Staff take payments in the field; stopped collections.",
+    "module.cash": "Cash in staff hands and bank deposits.",
+    "module.assignments": "Areas and who works them.",
+    "module.handovers": "Passing customers from one staff member to another.",
+    "module.visits": "Visits and their photos.",
+    "module.notes": "Notes on customers.",
+    "module.promises": "Customers' promises to pay on a date.",
+    "module.attendance": "Attendance, late arrival and breaks.",
+    "module.location": "Where staff are during duty hours.",
+    "module.stops": "Stops and suggested visits.",
+    "module.reports": "Reports and downloads.",
+    "module.notifications": "Phone notifications and messages to staff.",
+    "module.devices": "Which phones staff may use, and approving them.",
+    "module.search": "Search across the panel.",
+    "module.cowork": "Two staff members working a customer together.",
+    "module.targets": "A daily target for each staff member.",
+    "module.tasks": "Tasks the office gives to staff.",
+    "module.places": "Named places marked on the map.",
+    "module.activity": "What staff did, as one running list.",
+    "module.prospects": "People who may become customers.",
+    "module.requests": "Requests staff send to the office.",
+    "module.sync": "The staff app working without internet and catching up later.",
+    "module.sms": "SMS receipts to customers.",
+    "module.microfinance": "Ashar Alo microfinance. Stays off until the legal review is approved."
+  },
+  "groups": {
+    "money": "Money",
+    "field": "Field work",
+    "map": "Map",
+    "admin": "Admin tools",
+    "microfinance": "Microfinance",
+    "other": "Other"
+  },
+  "code": "Code: {{key}}",
+  "impact": {
+    "module.collections": "Staff will not be able to take payments in the app until it is on again. Collections already taken stay as they are.",
+    "module.cash": "Staff will not see their cash in hand and cannot record bank deposits until it is on again. Records already made stay as they are.",
+    "module.promises": "Staff will not be able to record new promises to pay until it is on again."
+  }
 }

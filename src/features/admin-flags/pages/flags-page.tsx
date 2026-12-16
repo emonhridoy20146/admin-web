@@ -17,7 +17,7 @@ import { TriState } from '@/shared/ui/tri-state';
 import { Button } from '@/shared/ui/button';
 import { ReasonDialog } from '@/shared/ui/reason-dialog';
 import { useFlags, useSetFlag, type FeatureFlag } from '../api/flags';
-import { applyTri, isOnFor, overridesOf, sameOverrides, toBody, triOf, type Overrides } from '../model/flag';
+import { applyTri, FLAG_GROUPS, groupOf, isOnFor, overridesOf, sameOverrides, toBody, triOf, type Overrides } from '../model/flag';
 
 export function FlagsPage() {
   const { t } = useTranslation('admin-flags');
@@ -30,13 +30,22 @@ export function FlagsPage() {
         <span>{t('subtitle')}</span>
       </PageHeader>
       {q.error ? <ErrorBanner error={q.error} onRetry={() => q.refetch()} /> : null}
-      <div className="overflow-hidden rounded-md border border-line bg-surface shadow-e1">
-        {q.isLoading ? (
-          <div className="divide-y divide-line">{Array.from({ length: 8 }).map((_, i) => <div key={i} className="p-4"><Skeleton className="h-5 w-64" /></div>)}</div>
-        ) : (
-          <ul className="divide-y divide-line">{(q.data ?? []).map((f) => <FlagRow key={f.key} f={f} />)}</ul>
-        )}
-      </div>
+      {q.isLoading ? (
+        <div className="divide-y divide-line overflow-hidden rounded-md border border-line bg-surface shadow-e1">{Array.from({ length: 8 }).map((_, i) => <div key={i} className="p-4"><Skeleton className="h-5 w-64" /></div>)}</div>
+      ) : (
+        <div className="space-y-6">
+          {FLAG_GROUPS.map((g) => {
+            const rows = (q.data ?? []).filter((f) => groupOf(f.key) === g);
+            if (!rows.length) return null;
+            return (
+              <section key={g} aria-labelledby={`flags-${g}`} data-testid={`flag-group-${g}`}>
+                <h2 id={`flags-${g}`} className="mb-2 text-sm font-semibold uppercase tracking-wide text-fg-secondary">{t(`groups.${g}`)}</h2>
+                <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-surface shadow-e1">{rows.map((f) => <FlagRow key={f.key} f={f} />)}</ul>
+              </section>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }
@@ -70,14 +79,12 @@ function FlagRow({ f }: { f: FeatureFlag }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium text-fg">{name}</span>
-            <span className="font-mono text-xs text-fg-tertiary">{f.key}</span>
             {mf && <Badge tone="info" icon={false}>{t('ashar')}</Badge>}
             {locked && <Badge tone="neutral" icon={Lock}>{t('locked')}</Badge>}
           </div>
-          <p className="mt-0.5 text-sm text-fg-secondary">{locked ? f.lockedReason : f.description}</p>
+          <p className="mt-0.5 text-sm text-fg-secondary">{locked ? f.lockedReason : t(`desc.${f.key}`, { defaultValue: f.description ?? '' })}</p>
           <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-fg-tertiary">
-            {f.owner && <span>{t('owner', { owner: f.owner })}</span>}
-            {f.reviewBy && <span>{t('review', { date: formatDate(f.reviewBy) })}</span>}
+            {mf && <Meta f={f} />}
             {!mf && list.length > 0 && <span className={cn(onCount > 0 && onCount < list.length && 'font-medium text-warning')}>{t('onIn', { n: formatNumber(onCount), total: formatNumber(list.length) })}</span>}
           </p>
         </div>
@@ -94,6 +101,7 @@ function FlagRow({ f }: { f: FeatureFlag }) {
 
       {expanded && !locked && !mf && (
         <div className="border-t border-line bg-surface-subtle/60 px-4 py-3">
+          <p className="mb-2 flex flex-wrap gap-x-3 text-xs text-fg-secondary"><Meta f={f} /></p>
           <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {list.map((b) => {
               const v = triOf(draft, b.id!);
@@ -129,7 +137,12 @@ function FlagRow({ f }: { f: FeatureFlag }) {
         open={confirmGlobal}
         onOpenChange={setConfirmGlobal}
         title={f.defaultEnabled ? t('turnOffTitle', { name }) : t('turnOnTitle', { name })}
-        description={t('toggleDesc')}
+        description={f.defaultEnabled && t(`impact.${f.key}`, { defaultValue: '' }) ? (
+          <>
+            <span className="mb-2 block rounded-md bg-warning-bg px-3 py-2 font-medium text-warning" data-testid="flag-impact">{t(`impact.${f.key}`)}</span>
+            {t('toggleDesc')}
+          </>
+        ) : t('toggleDesc')}
         minLength={5}
         destructive={!!f.defaultEnabled}
         confirmLabel={f.defaultEnabled ? t('turnOff') : t('turnOn')}
@@ -151,5 +164,17 @@ function FlagRow({ f }: { f: FeatureFlag }) {
         }}
       />
     </li>
+  );
+}
+
+/** Who owns a flag and when it is reviewed, with its code: in the branch panel, not on every row (audit list B). */
+function Meta({ f }: { f: FeatureFlag }) {
+  const { t } = useTranslation('admin-flags');
+  return (
+    <>
+      <span>{t('code', { key: f.key })}</span>
+      {f.owner && <span>{t('owner', { owner: f.owner })}</span>}
+      {f.reviewBy && <span>{t('review', { date: formatDate(f.reviewBy) })}</span>}
+    </>
   );
 }
