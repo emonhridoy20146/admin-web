@@ -5,7 +5,13 @@
   "allEntities": "All records",
   "entityFilter": "Only {{entity}} {{id}}",
   "clear": "Clear",
-  "col": { "at": "When", "actor": "Who", "action": "What", "entity": "Record", "reason": "Reason" },
+  "col": {
+    "at": "When",
+    "actor": "Who",
+    "action": "What",
+    "entity": "Record",
+    "reason": "Reason"
+  },
   "noReason": "No reason recorded",
   "emptyTitle": "No audit entries",
   "emptyBody": "Nothing matches these filters.",
@@ -22,24 +28,61 @@
     "device": "Device",
     "branch": "Branch",
     "copy": "Copy request ID",
-    "copied": "Copied"
+    "copied": "Copied",
+    "code": "Action code"
   },
-  "kind": { "added": "Added", "removed": "Removed", "changed": "Changed", "same": "Unchanged" },
+  "kind": {
+    "added": "Added",
+    "removed": "Removed",
+    "changed": "Changed",
+    "same": "Unchanged"
+  },
   "groups": {
-    "user": "Users", "rbac": "Permissions", "settings": "Settings", "flag": "Feature flags", "collection": "Collections", "deposit": "Deposits",
-    "tag": "Tags", "handover": "Handovers", "auth": "Sign-in", "location": "Locations"
+    "user": "Users",
+    "rbac": "Permissions",
+    "settings": "Settings",
+    "flag": "Feature flags",
+    "collection": "Collections",
+    "deposit": "Deposits",
+    "tag": "Tags",
+    "handover": "Handovers",
+    "auth": "Sign-in",
+    "location": "Locations"
   },
   "actions": {
-    "user.create": "Created a user", "user.update": "Edited a user", "user.deactivate": "Deactivated a user", "user.activate": "Reactivated a user", "user.reset_password": "Reset a password",
-    "rbac.override.set": "Changed a user's permissions", "rbac.override.branch": "Changed branch permissions",
-    "settings.update": "Changed settings", "flag.set": "Changed a feature flag",
-    "collection.void": "Voided a collection", "collection.withdrawn": "Collector withdrew a cash collection", "collection.edited": "Collector corrected a cash collection", "cash.deposit.deleted": "Deleted a deposit", "cowork.ended_by_office": "Ended a co-work", "collection.resolve": "Resolved a conflict",
-    "deposit.verify": "Verified a deposit", "deposit.reject": "Rejected a deposit",
-    "tag.set": "Tagged a customer", "tag.remove": "Removed a tag",
-    "handover.create": "Created a handover", "auth.login": "Signed in", "location.proposal.approve": "Approved a pin correction"
+    "user.create": "Created a user",
+    "user.update": "Edited a user",
+    "user.deactivate": "Deactivated a user",
+    "user.activate": "Reactivated a user",
+    "user.reset_password": "Reset a password",
+    "rbac.override.set": "Changed a user's permissions",
+    "rbac.override.branch": "Changed branch permissions",
+    "settings.update": "Changed settings",
+    "flag.set": "Changed a feature flag",
+    "collection.void": "Voided a collection",
+    "collection.withdrawn": "Collector withdrew a cash collection",
+    "collection.edited": "Collector corrected a cash collection",
+    "cash.deposit.deleted": "Deleted a deposit",
+    "cowork.ended_by_office": "Ended a co-work",
+    "collection.resolve": "Resolved a conflict",
+    "deposit.verify": "Verified a deposit",
+    "deposit.reject": "Rejected a deposit",
+    "tag.set": "Tagged a customer",
+    "tag.remove": "Removed a tag",
+    "handover.create": "Created a handover",
+    "auth.login": "Signed in",
+    "location.proposal.approve": "Approved a pin correction"
   },
   "entities": {
-    "user": "User", "branch": "Branch", "settings": "Settings", "feature_flag": "Feature flag", "collection": "Collection", "deposit": "Deposit",
-    "customer": "Customer", "handover": "Handover", "session": "Session"
-  }
+    "user": "User",
+    "branch": "Branch",
+    "settings": "Settings",
+    "feature_flag": "Feature flag",
+    "collection": "Collection",
+    "deposit": "Deposit",
+    "customer": "Customer",
+    "handover": "Handover",
+    "session": "Session"
+  },
+  "allActors": "Everyone"
 }

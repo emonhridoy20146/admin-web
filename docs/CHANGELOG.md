@@ -1,6 +1,15 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Audit log names what changed and can show one person's changes (audit list B "Audit page")
+- The record column showed a cut 24-character ID and the action column its code (`rbac.override.set`). They now use what the server has sent since 1.61.0:
+  - the action in words (`label`) with a one-line **summary** under it ("Staff: Karim (FS014)", "Setting changed: Cash in hand limit: ৳40,000 → ৳50,000");
+  - the record by **name and code** (`target`), with its kind under it.
+  - The drawer keeps the raw ID and the action code ("Action code") for whoever needs them.
+- **Who:** a "Who" filter (everyone of the branch, `actorId`, in the link as `actor`) narrows the log to one person's changes.
+- The role under a name was too faint on a selected row (contrast); it is a shade darker.
+- `StaffSelect` takes `everyone` (all active users, not only field staff). Mock: audit entries about users, customers and settings carry `target` / `summary`.
+- Tests: e2e `audit-page.spec.ts` (390 / 1440 px: names and summary, no long IDs, who filter, drawer code, axe, no side scroll).
 ### Changed — Photo storage: money proofs in a danger zone, choose the month (audit list B "photos danger zone")
 - **Danger zone:** "Also delete deposit slips and refund proofs" was a plain checkbox above the table. It is now in a separate red **danger zone** under the table that says how many proofs (and how large) those months hold. If there are none, it says so and offers nothing. When the proofs are ticked, the delete dialog asks for a second tick ("I understand that n deposit slips and refund proofs will be deleted and cannot be recovered"); until then the delete button stays off, even with `DELETE <month>` typed.
 - **Month choice:** you can now delete up to the end of a chosen month instead of only "every previous month" (the server's `before`, which it already took). The table, the counts and the typed word follow the choice. The button says how many photos it deletes.
