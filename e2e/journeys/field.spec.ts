@@ -234,8 +234,9 @@ test('attendance: day list, correct an entry with a reason, month matrix', async
   await nav(page, attendanceBn.title, S.staff);
   await page.getByRole('button', { name: attendanceBn.prevDay }).click();
   await expect(page).toHaveURL(/date=\d{4}-\d{2}-\d{2}/);
-  await expect(page.locator('tbody tr').first().getByRole('button', { name: new RegExp(attendanceBn.correct) })).toBeVisible();
-  await page.locator('tbody tr').first().getByRole('button', { name: new RegExp(attendanceBn.correct) }).click();
+  // audit list B: the row's actions sit in its ⋯ menu
+  await page.locator('tbody tr').first().getByTestId('row-actions').click();
+  await page.getByRole('menuitem', { name: attendanceBn.correct }).click();
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: attendanceBn.correction.save }).click();
   await expect(d.getByText(attendanceBn.errors.time)).toBeVisible();

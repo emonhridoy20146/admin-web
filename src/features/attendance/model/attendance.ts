@@ -96,10 +96,14 @@ export function isHalfDay(d: Pick<AttendanceDay, 'halfDay' | 'flags'> | undefine
 }
 
 /** Day-list filters (`?filter=`): every late day, only big lates, only half duty days. */
-export const DAY_FILTERS = ['late', 'big_late', 'half_day'] as const;
+/** Audit list B: who has not started, who is on leave, who is absent — a manager can isolate each, not only the late ones. */
+export const DAY_FILTERS = ['not_started', 'absent', 'leave', 'late', 'big_late', 'half_day'] as const;
 export type DayFilter = (typeof DAY_FILTERS)[number];
 export function matchesFilter(d: AttendanceDay | undefined, f: DayFilter | null): boolean {
   if (!f) return true;
+  if (f === 'not_started') return d?.status === 'not_started';
+  if (f === 'absent') return d?.status === 'absent';
+  if (f === 'leave') return d?.status === 'leave';
   if (f === 'late') return lateKind(d) !== 'none';
   if (f === 'big_late') return lateKind(d) === 'big';
   return isHalfDay(d);

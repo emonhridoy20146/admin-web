@@ -114,3 +114,15 @@ describe('small and big late (contract 1.55.0, FR-ATT-015, FR-W-076)', () => {
     expect(halfSteps(Number.NaN)).toEqual({ value: 0, decimals: 0 });
   });
 });
+
+describe('day filters: not started, absent, on leave (audit list B)', () => {
+  it('isolates each status', () => {
+    const d = (status: string) => ({ status }) as never;
+    expect(matchesFilter(d('not_started'), 'not_started')).toBe(true);
+    expect(matchesFilter(d('on_duty'), 'not_started')).toBe(false);
+    expect(matchesFilter(d('absent'), 'absent')).toBe(true);
+    expect(matchesFilter(d('leave'), 'leave')).toBe(true);
+    expect(matchesFilter(d('leave'), 'absent')).toBe(false);
+    expect(matchesFilter(undefined, 'absent')).toBe(false);
+  });
+});

@@ -1,6 +1,15 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Attendance: not started / absent / on leave chips, row actions in one menu; Staff: KPIs open their lists, route link (audit list B "Attendance / Staff")
+- **Attendance (day view):**
+  - The filter now also isolates **Not started**, **Absent** and **On leave** (with counts), not only late, big late and half duty.
+  - The two text buttons on every row ("Correct", "Override": 54 links on 27 rows, a 2,400 px table) are one **⋯** menu per row with both actions.
+- **Staff:**
+  - The Collected, Visits and Promises figures open their lists for the same period (collections of today or this month, visits of today or 30 days, promises). Before, they were plain text.
+  - On a phone card the target share is written ("x% of target") under the bar, and the visit count stays on one line with its label.
+  - The drawer links **Route of the day** (with location history), and "Attendance" opens that person's day on the daily view.
+- Tests: unit day filters; e2e `attendance-staff.spec.ts` (390 / 1440 px); the attendance-override and field journeys open the row menu first; attendance, staff-day, targets journeys re-run (49 passed).
 ### Changed — Collections: any flag, a collector picker; Stuck items: branch, most urgent first, age by colour (audit list B "Collections / Stuck")
 - **Collections:**
   - "Flagged only" sent `flag=far_from_pin` alone, so mock-GPS and no-location receipts never showed. A **Flag** picker now offers every flag the server knows (far from pin, mock GPS, no location, not their customer, duplicate transaction ID, clock skew, late sync). The API takes one flag at a time, and an old `flag=far_from_pin` link opens the same view.
