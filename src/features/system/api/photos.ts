@@ -7,10 +7,10 @@ export type PurgePreview = components['schemas']['MediaPurgePreview'];
 export type PurgeResult = components['schemas']['MediaPurgeResult'];
 
 /** FR-W-054 (master FR-MED-003): photos of the months before `before` (default: this month), per month. */
-export function usePurgePreview(includeMoneyProofs = false, enabled = true) {
+export function usePurgePreview(includeMoneyProofs = false, enabled = true, before?: string) {
   return useQuery({
-    queryKey: ['system', 'photo-purge', { includeMoneyProofs }],
-    queryFn: () => unwrap(api.GET('/media/purge/preview', { params: { query: { includeMoneyProofs } } })),
+    queryKey: ['system', 'photo-purge', { includeMoneyProofs, before: before ?? null }],
+    queryFn: () => unwrap(api.GET('/media/purge/preview', { params: { query: before ? { includeMoneyProofs, before } : { includeMoneyProofs } } })),
     enabled,
     staleTime: 5 * 60_000,
   });
