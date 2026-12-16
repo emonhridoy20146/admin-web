@@ -37,7 +37,7 @@ test('W-E8 deny tag.set for one user; effective view shows source user; audit sh
 test('W-E9 turning a module off hides its nav item and the direct route shows the module-off page', async ({ page }) => {
   await login(page);
   await nav(page, flagsBn.title, S.admin);
-  const cashFlag = page.getByRole('listitem').filter({ hasText: 'module.cash' });
+  const cashFlag = page.locator('main').getByRole('listitem').filter({ has: page.getByText(flagsBn.names['module.cash'], { exact: true }) });
   await cashFlag.getByRole('switch').click();
   await confirmWithReason(page, 'Cash module paused during the audit week.', flagsBn.turnOff);
   await expect(page.getByRole('navigation').first().getByRole('link', { name: cashBn.title })).toHaveCount(0);

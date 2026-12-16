@@ -1,6 +1,13 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Feature flags in groups, every flag named in plain words, money impact on turning off (audit list B "Flags page")
+- **Groups:** the 27 flags were one flat list. Now they sit in groups: Money · Field work · Map · Admin tools · Microfinance. A flag the panel does not know yet goes under "Other", never hidden.
+- **Names and descriptions:** every flag has a Bangla and an English name and a plain description. Seven showed their code as the title (`module.cowork` …), and descriptions carried developer notes ("(1.48.0; off by default on the server)", "(OD-06, proposed)").
+- **Branch panel:** the code, owner and review date moved there from every row. Microfinance has no branch panel, so they stay on its row.
+- **Money impact:** turning off Collections, Cash or Promises now says what staff lose, before the reason is asked ("Staff will not be able to take payments in the app until it is on again. Collections already taken stay as they are.").
+- No change to what a flag does or to who may change it.
+- Tests: unit `groupOf`; e2e `flags-page.spec.ts` (390 / 1440 px: groups, names, no codes or notes on rows, panel meta, cash impact, axe, no side scroll); the journeys that turn the cash flag off now find it by name.
 ### Added — "Copy link" on every filtered page (audit list B "filter copy link")
 - Every list keeps its filters in the link already. Now the page header has a **Copy link** button whenever the page has filters (or an open row) in its address. A manager can paste it into a chat and the reader lands on the same view. It is hidden on a page with nothing in its address and is not printed; on a phone it is an icon with the label for screen readers.
 - One place (`shared/ui/copy-link.tsx`, shown by `PageHeader`), so every page with a header gets it.
