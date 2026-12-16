@@ -18,6 +18,7 @@ import { oneOf, useUrlState } from '@/shared/lib/url-state';
 import { PageHeader, Section } from '@/shared/ui/page';
 import { DataTable, useCursorPager, type Column } from '@/shared/ui/data-table';
 import { KpiCard } from '@/shared/ui/kpi-card';
+import { FilterChip } from '@/shared/ui/primitives';
 import { EmptyState, ErrorBanner } from '@/shared/ui/feedback';
 import { Badge, StatusBadge } from '@/shared/ui/badge';
 import { Avatar, Segmented, Tooltip } from '@/shared/ui/primitives';
@@ -38,11 +39,13 @@ export function CashPage() {
   useUi((s) => s.locale);
   const url = useUrlState();
   const positions = useCashPositions();
-  const sorted = useMemo(() => sortPositions(positions.data ?? []), [positions.data]);
+  const allSorted = useMemo(() => sortPositions(positions.data ?? []), [positions.data]);
   const sum = useMemo(() => summarize(positions.data ?? []), [positions.data]);
   // deposits today: the newest 100 final deposits are more than a branch makes in a day
   const recent = useDeposits('submitted', undefined, 100);
   const loading = positions.isLoading;
+  // audit list B: the "over limit" and "oldest cash" figures open the people they count, not the whole list
+  const pos = oneOf(url.get('pos'), ['', 'over', 'old'] as const, '');
   const todayStart = startOfTodayDhakaIso();
   const today = useMemo(() => depositsSince(recent.data?.items ?? [], todayStart), [recent.data, todayStart]);
   // FR-W-044: a row opens the collections behind that collector's cash (kept in the URL so the view can be shared)
@@ -159,6 +162,8 @@ export function CashPage() {
     },
   ];
 
+  const sorted = pos === 'over' ? allSorted.filter((p) => p.state === 'exceeded') : pos === 'old' ? allSorted.filter((p) => isCarriedOver(p, todayStart)) : allSorted;
+
   return (
     <>
       <PageHeader title={t('title')} print>
@@ -181,7 +186,7 @@ export function CashPage() {
         <KpiCard
           label={t('kpi.overLimit')}
           icon={CircleAlert}
-          href="/cash/#positions"
+          href="/cash/?pos=over#positions"
           loading={loading}
           failed={!!positions.error && !positions.data}
           tone={sum.exceeded ? 'attention' : 'default'}
@@ -204,7 +209,7 @@ export function CashPage() {
         <KpiCard
           label={t('kpi.oldest')}
           icon={Hourglass}
-          href="/cash/#positions"
+          href="/cash/?pos=old#positions"
           loading={loading}
           failed={!!positions.error && !positions.data}
           tone={sum.oldest && sum.oldest < todayStart ? 'attention' : 'default'}
@@ -213,12 +218,16 @@ export function CashPage() {
         />
       </div>
 
-      <DepositsSection positions={positions.data} tab={oneOf(url.get('deposits'), DEPOSIT_TABS, 'submitted')} />
-
       <section id="positions" className="scroll-mt-20">
         <Section
           title={t('positions')}
-          actions={<span className="text-sm text-fg-tertiary">{t('positionsHint')}</span>}
+          actions={
+            pos ? (
+              <FilterChip selected onClick={() => url.set({ pos: null })}>{t(`posFilter.${pos}`)}</FilterChip>
+            ) : (
+              <span className="text-sm text-fg-tertiary">{t('positionsHint')}</span>
+            )
+          }
         >
           <DataTable
             tableId="cash-positions"
@@ -234,6 +243,8 @@ export function CashPage() {
           />
         </Section>
       </section>
+
+      <DepositsSection positions={positions.data} tab={oneOf(url.get('deposits'), DEPOSIT_TABS, 'submitted')} />
       <InHandDrawer userId={hand} userName={handName} onClose={() => url.set({ hand: null })} />
       <DepositDrawer depositId={dep} onClose={() => url.set({ dep: null })} />
     </>

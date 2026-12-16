@@ -70,8 +70,8 @@ export function MoneyDayPage() {
               tone={tot.notHandedIn.poisha > 0 ? 'attention' : 'default'}
               sub={t('md.handedIn', { amount: formatMoney(tot.handedIn.poisha) })} />
             <KpiCard label={t('md.inErp')} icon={Landmark} href={links.posted} value={<MoneyText poisha={tot.erp.posted.poisha} />}
-              sub={t('md.waitingProblem', { waiting: formatMoney(tot.erp.waiting.poisha), problem: formatMoney(tot.erp.problem.poisha) })}
-              tone={tot.erp.problem.count > 0 ? 'attention' : 'default'} />
+              // the posted figure is good news: the alert goes on the problem amount, not on the whole card (audit list B)
+              sub={<>{t('md.waitingPart', { waiting: formatMoney(tot.erp.waiting.poisha) })} · <span className={tot.erp.problem.count > 0 ? 'font-medium text-danger' : undefined} data-testid="md-problem">{t('md.problemPart', { problem: formatMoney(tot.erp.problem.poisha) })}</span></>} />
             <KpiCard label={t('md.notCounted')} icon={XCircle} href={links.notCounted} value={<MoneyText poisha={tot.notCounted.poisha} />}
               sub={t('md.notCountedSub', { n: formatNumber(tot.notCounted.count) })} />
           </div>
@@ -92,14 +92,14 @@ export function MoneyDayPage() {
 function BranchBlock({ b, date }: { b: MoneyDayBranch; date: string }) {
   const { t } = useTranslation('reports');
   const locale = useUi((s) => s.locale);
-  const links = moneyDayLinks(date);
+  const links = moneyDayLinks(date, b.branch.id);
   const columns: Column<Collector>[] = [
     { id: 'name', header: t('md.col.collector'), priority: 1, mobile: 'title', cell: (c) => <Link href={links.collector(c.collectorId)} className="font-medium text-fg hover:text-primary">{c.name}</Link> },
     { id: 'collected', header: t('md.col.collected'), align: 'end', priority: 1, mobile: 'amount', cell: (c) => <MoneyText poisha={collectedPoisha(c)} className="font-medium" /> },
     { id: 'notHanded', header: t('md.col.notHandedIn'), align: 'end', priority: 2, mobile: 'meta', cell: (c) => (c.notHandedIn.poisha ? <MoneyText poisha={c.notHandedIn.poisha} className="text-st-overdue" /> : <span className="text-fg-tertiary">—</span>) },
     { id: 'posted', header: t('md.col.inErp'), align: 'end', priority: 2, cell: (c) => <MoneyText poisha={c.erp.posted.poisha} /> },
-    { id: 'waiting', header: t('md.col.waiting'), align: 'end', priority: 3, cell: (c) => (c.erp.waiting.poisha ? <MoneyText poisha={c.erp.waiting.poisha} pending /> : <span className="text-fg-tertiary">—</span>) },
-    { id: 'problem', header: t('md.col.problem'), align: 'end', priority: 3, cell: (c) => (c.erp.problem.poisha ? <MoneyText poisha={c.erp.problem.poisha} className="text-danger" /> : <span className="text-fg-tertiary">—</span>) },
+    { id: 'waiting', header: t('md.col.waiting'), align: 'end', priority: 3, mobile: 'meta', cell: (c) => (c.erp.waiting.poisha ? <MoneyText poisha={c.erp.waiting.poisha} pending /> : <span className="text-fg-tertiary">—</span>) },
+    { id: 'problem', header: t('md.col.problem'), align: 'end', priority: 3, mobile: 'meta', cell: (c) => (c.erp.problem.poisha ? <MoneyText poisha={c.erp.problem.poisha} className="text-danger" /> : <span className="text-fg-tertiary">—</span>) },
     { id: 'notCounted', header: t('md.col.notCounted'), align: 'end', priority: 4, cell: (c) => (c.notCounted.poisha ? <MoneyText poisha={c.notCounted.poisha} className="text-fg-tertiary line-through" /> : <span className="text-fg-tertiary">—</span>) },
   ];
   return (

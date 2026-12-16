@@ -1,6 +1,16 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Cash: holdings first, "over limit" / "oldest cash" open those people; Money of the day: branch links, phone cards, alert on the problem amount (audit list B "Cash / Money-day")
+- **Cash:**
+  - **Who holds cash** (the part a manager acts on, sorted by limit use) now comes before the finished deposits. On a phone that was nine deposit cards before the first person to chase.
+  - "Over limit" and "Oldest cash" open the list filtered to those people (`pos=over` / `pos=old`, a chip clears it). Before, the unfiltered list opened.
+- **Money of the day:**
+  - A branch card's figures open that branch's rows (`branch=` in each link). They opened every branch's.
+  - On a phone, the collectors' cards keep the ERP **waiting** and **problem** amounts.
+  - The "Posted to ERP" figure no longer turns the whole card into an alert; the problem amount in it is red instead.
+- No money figure or rule changed; display and links only.
+- Tests: unit `moneyDayLinks` with a branch; e2e `cash-moneyday.spec.ts` (390 / 1440 px); the money-day, errors-not-zero, deposits-final, mobile, field, navigation, print, admin, a11y and drawer-padding journeys re-run (86 passed).
 ### Changed — Attendance: not started / absent / on leave chips, row actions in one menu; Staff: KPIs open their lists, route link (audit list B "Attendance / Staff")
 - **Attendance (day view):**
   - The filter now also isolates **Not started**, **Absent** and **On leave** (with counts), not only late, big late and half duty.
