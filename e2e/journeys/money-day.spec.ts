@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import repBn from '../../src/features/reports/i18n/bn.json' with { type: 'json' };
 import colBn from '../../src/features/collections/i18n/bn.json' with { type: 'json' };
-import { login, nav, S } from '../fixtures';
+import { dmyBn, login, nav, S } from '../fixtures';
 
 const MD = repBn.md;
 
@@ -34,7 +34,7 @@ for (const width of [390, 1440]) {
       // yesterday through the link, then the collected KPI opens that day's collections
       const y = new Date(Date.now() + 6 * 3600_000 - 86400_000).toISOString().slice(0, 10);
       await page.goto(`/money-day/?date=${y}`);
-      await expect(page.getByLabel(MD.date)).toHaveValue(y);
+      await expect(page.getByLabel(MD.date)).toHaveValue(dmyBn(y));
       await page.getByTestId('md-kpis').getByRole('link').first().click();
       await expect(page).toHaveURL(new RegExp(`/collections/\\?from=${y}&to=${y}`));
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(colBn.title);

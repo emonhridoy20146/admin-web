@@ -398,5 +398,16 @@
     "button": "Copy link",
     "done": "Link copied",
     "help": "Copy the address of this view with its filters, to share it"
+  },
+  "dateInput": {
+    "placeholder": "dd/mm/yyyy",
+    "open": "Open calendar",
+    "pick": "Pick a date",
+    "prev": "Previous month",
+    "next": "Next month",
+    "month": "Month",
+    "year": "Year",
+    "today": "Today",
+    "clear": "Clear"
   }
 }

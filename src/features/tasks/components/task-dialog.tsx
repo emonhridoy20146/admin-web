@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/shared/ui/date-input';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -131,7 +132,7 @@ export function TaskDialog({ open, onOpenChange, task, onDone }: { open: boolean
           </Field>
         </div>
         <Field label={t('form.due')} error={err('dueDate')}>
-          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.dueDate} type="date" min={today} value={v.dueDate} onChange={(e) => set('dueDate', e.target.value)} className="sm:w-52" />}
+          {(id, d) => <DateInput id={id} aria-describedby={d} aria-invalid={!!errors.dueDate} min={today} value={v.dueDate} onChange={(e) => set('dueDate', e.target.value)} className="sm:w-52" />}
         </Field>
         {error ? <div className="sm:col-span-2"><ErrorBanner error={error} /></div> : null}
         <button type="submit" hidden />

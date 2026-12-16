@@ -1,4 +1,5 @@
 'use client';
+import { DateInput } from '@/shared/ui/date-input';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -7,7 +8,7 @@ import { useUi } from '@/shared/lib/ui-store';
 import { formatNumber, pickText } from '@/shared/lib/format';
 import { todayDhaka } from '@/shared/lib/time';
 import { Dialog } from '@/shared/ui/overlay';
-import { Field, Input, Select, Textarea } from '@/shared/ui/form';
+import { Field, Select, Textarea } from '@/shared/ui/form';
 import { Checkbox, Switch } from '@/shared/ui/primitives';
 import { Button } from '@/shared/ui/button';
 import { ErrorBanner } from '@/shared/ui/feedback';
@@ -133,7 +134,7 @@ export function HandoverFormDialog({ open, onOpenChange, staff, areas }: { open:
         </fieldset>
 
         <Field label={t('form.effective')} required error={err('effectiveDate')}>
-          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.effectiveDate} type="date" min={today} value={v.effectiveDate} onChange={(e) => set('effectiveDate', e.target.value)} />}
+          {(id, d) => <DateInput id={id} aria-describedby={d} aria-invalid={!!errors.effectiveDate} min={today} value={v.effectiveDate} onChange={(e) => set('effectiveDate', e.target.value)} />}
         </Field>
         <div className="space-y-1.5">
           <label className="flex min-h-9 items-center justify-between gap-3 text-base font-medium text-fg">
@@ -142,7 +143,7 @@ export function HandoverFormDialog({ open, onOpenChange, staff, areas }: { open:
           </label>
           {v.temporary ? (
             <Field label={t('form.end')} required error={err('endDate')} help={t('form.endHelp')}>
-              {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.endDate} type="date" min={v.effectiveDate || today} value={v.endDate} onChange={(e) => set('endDate', e.target.value)} />}
+              {(id, d) => <DateInput id={id} aria-describedby={d} aria-invalid={!!errors.endDate} min={v.effectiveDate || today} value={v.endDate} onChange={(e) => set('endDate', e.target.value)} />}
             </Field>
           ) : (
             <p className="text-xs text-fg-secondary">{t('form.temporaryHelp')}</p>
