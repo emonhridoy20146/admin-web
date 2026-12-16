@@ -284,6 +284,9 @@ The sidebar has **8 Howlader sections and 6 Microfinance sections**; a multi-pag
 - Freshness of a list that reloads on a timer (FR-W-088): `<UpdatedAt>` in the page header line — "Updated 10:42 AM · refreshes by itself" / "waiting while a record is open" plus a Refresh now icon button (44 px on phones). The timer must be paused (`autoRefresh({ paused })`) while a drawer, dialog or form is open. ERP-derived values keep their own "as of" (`AsOf`).
 - Error: inline banner above table with retry and requestId copy.
 
+### 5.1a Page header
+- `PageHeader` shows "Copy link" whenever the address has a query (filters live in the link), before Print.
+
 ### 5.2 Forms
 - Labels above inputs, 14 px medium; helper text 12 px `neutral.600`; error text 12 px `danger` with icon.
 - Input height 40 px (44 px on touch devices via `@media (pointer:coarse)`).

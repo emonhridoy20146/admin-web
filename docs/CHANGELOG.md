@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — "Copy link" on every filtered page (audit list B "filter copy link")
+- Every list keeps its filters in the link already. Now the page header has a **Copy link** button whenever the page has filters (or an open row) in its address. A manager can paste it into a chat and the reader lands on the same view. It is hidden on a page with nothing in its address and is not printed; on a phone it is an icon with the label for screen readers.
+- One place (`shared/ui/copy-link.tsx`, shown by `PageHeader`), so every page with a header gets it.
+- Tests: component `copy-link.test.tsx`; every e2e journey re-run.
 ### Changed — Bangla wording (owner, 2026-12-14): "promise" for প্রতিশ্রুতি (Promise at the start, "promise-এর"), "হাজিরা" for উপস্থিতি, as in the staff app (bn.json of Howlader features; MF untouched).
 
 ### Added — every page of large lists, what happens next with a stopped collection, overlapping leave (contract 1.100–1.102)
