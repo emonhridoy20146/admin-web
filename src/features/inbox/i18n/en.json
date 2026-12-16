@@ -65,7 +65,8 @@
     "date": "Date",
     "breakCount": "Broken {{n}} times",
     "requestedBy": "Requested by",
-    "askedText": "New address"
+    "askedText": "New address",
+    "followUp": "Follow-up"
   },
   "more": "Load more (showing {{n}})"
 }

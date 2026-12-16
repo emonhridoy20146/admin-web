@@ -26,6 +26,10 @@ jobs:
       - run: pnpm check:permissions
       - run: pnpm check:i18n
       - run: pnpm build:mock
+      # The runner image lists packages.microsoft.com as an apt source; since 2026-12-16 it answers 403 for this Ubuntu
+      # release, so `apt-get update` (run by --with-deps) failed before any test ran. Chromium's system libraries come
+      # from Ubuntu's own mirrors, so the Microsoft list is dropped first.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e -- --trace off
       - uses: actions/upload-artifact@v4
