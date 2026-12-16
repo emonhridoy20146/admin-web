@@ -77,13 +77,14 @@ test('attendance: an admin deletes the photos of a staff member\'s day and the l
   // worked, no photos). The mock's day status is a hash of staff member and date, so whoever is first in the
   // list may be absent or on leave that day; only rows with clock times are tried.
   const prev = page.getByRole('button', { name: attendanceBn.prevDay });
-  const dateInput = page.getByLabel(attendanceBn.date, { exact: true });
+  // the day is read from the link: the date box shows it day first (DD/MM/YYYY)
+  const day = () => new URL(page.url()).searchParams.get('date')!;
   await prev.click();
   await expect(page).toHaveURL(/date=\d{4}-\d{2}-\d{2}/);
-  if (new Date(`${await dateInput.inputValue()}T12:00:00Z`).getUTCDay() === 5) {
-    const friday = await dateInput.inputValue();
+  if (new Date(`${day()}T12:00:00Z`).getUTCDay() === 5) {
+    const friday = day();
     await prev.click();
-    await expect(dateInput).not.toHaveValue(friday);
+    await expect.poll(day).not.toBe(friday);
   }
   const button = page.getByRole('dialog').getByRole('button', { name: attendanceBn.events.deletePhotos.button });
   // the first staff member with photos that day (the drawer reads the page's date, so a row still on screen

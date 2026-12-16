@@ -394,6 +394,11 @@
     "reason": "No location: {{reason}}",
     "help": "Recorded in the staff app while the phone had no location. Kept, never refused."
   },
+  "copyLink": {
+    "button": "Copy link",
+    "done": "Link copied",
+    "help": "Copy the address of this view with its filters, to share it"
+  },
   "dateInput": {
     "placeholder": "dd/mm/yyyy",
     "open": "Open calendar",

@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Added — "Copy link" on every filtered page (audit list B "filter copy link")
+- Every list keeps its filters in the link already. Now the page header has a **Copy link** button whenever the page has filters (or an open row) in its address. A manager can paste it into a chat and the reader lands on the same view. It is hidden on a page with nothing in its address and is not printed; on a phone it is an icon with the label for screen readers.
+- One place (`shared/ui/copy-link.tsx`, shown by `PageHeader`), so every page with a header gets it.
+- Tests: component `copy-link.test.tsx`; every e2e journey re-run.
 ### Changed — dates are day first everywhere: one date box for every form and filter (audit list B "DMY dates")
 - Every page already showed dates as "15 Nov 2026", but the date boxes were the browser's own, which show **mm/dd/yyyy** on an English browser (05/11/2026 read as 11 May).
 - **New box:** a shared `DateInput` (`shared/ui/date-input.tsx`) replaces them in 16 places:

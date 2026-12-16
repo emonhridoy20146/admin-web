@@ -6,6 +6,7 @@ import { cn } from '../lib/cn';
 import { formatTime, formatRelative } from '../lib/format';
 import { Tooltip } from './primitives';
 import { PrintButton } from './print';
+import { CopyLinkButton } from './copy-link';
 
 /**
  * `print` adds the "Print / PDF" button after the page's own actions (FR-W-045): `true` names the file after the
@@ -34,12 +35,11 @@ export function PageHeader({ title, crumbs, asOf, actions, children, className, 
           </div>
         )}
       </div>
-      {(actions || print) && (
-        <div className="flex flex-wrap items-center gap-2 print:hidden">
-          {actions}
-          {print && <PrintButton name={printName} />}
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-2 empty:hidden print:hidden">
+        {actions}
+        <CopyLinkButton />
+        {print && <PrintButton name={printName} />}
+      </div>
     </header>
   );
 }
