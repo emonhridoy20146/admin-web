@@ -98,3 +98,8 @@ export async function openErpPanel(page: Page) {
 export async function enableMf(page: Page) {
   await page.addInitScript(() => localStorage.setItem('fos-mock-mf', '1'));
 }
+
+/** How a `DateInput` shows an ISO day in the Bangla UI: `DD/MM/YYYY` in Bangla digits. */
+export function dmyBn(iso: string): string {
+  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`.replace(/\d/g, (c) => '০১২৩৪৫৬৭৮৯'[Number(c)]!);
+}

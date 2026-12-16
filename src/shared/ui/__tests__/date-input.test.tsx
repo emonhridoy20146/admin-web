@@ -38,13 +38,13 @@ describe('DateInput', () => {
     fireEvent.change(box, { target: { value: '20/11/2026' } });
     expect(onChange).toHaveBeenLastCalledWith({ target: { value: '2026-11-20' } });
   });
-  it('does not emit an out-of-range date and marks the box invalid', () => {
+  it('passes on an out-of-range date for the form to explain, and marks the box invalid', () => {
     const onChange = vi.fn();
     render(<DateInput aria-label="Date" value="" max="2026-11-10" onChange={onChange} />);
     const box = screen.getByLabelText('Date');
     fireEvent.focus(box);
     fireEvent.change(box, { target: { value: '20/11/2026' } });
-    expect(onChange).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenLastCalledWith({ target: { value: '2026-11-20' } });
     expect(box).toHaveAttribute('aria-invalid', 'true');
   });
 });

@@ -55,7 +55,7 @@ type Props = {
 
 /**
  * Day-first date box used everywhere instead of the browser's date input (which shows mm/dd/yyyy on English browsers).
- * Type `DD/MM/YYYY` or open the calendar (week starts Saturday; arrows, PageUp/PageDown, Enter, Esc). Value is ISO `YYYY-MM-DD`.
+ * Type `DD/MM/YYYY` (a typed day outside min/max is passed on but marked wrong, so the form's own check can explain) or open the calendar (week starts Saturday; arrows, PageUp/PageDown, Enter, Esc). Value is ISO `YYYY-MM-DD`.
  */
 export function DateInput({ id, value, onChange, min, max, required, autoFocus, className, 'aria-label': ariaLabel, 'aria-describedby': describedBy, 'aria-invalid': invalid, 'data-testid': testId }: Props) {
   const { t } = useTranslation('common');
@@ -72,7 +72,7 @@ export function DateInput({ id, value, onChange, min, max, required, autoFocus, 
     if (!s.trim()) { setBad(false); emit(''); return; }
     const p = parseDmy(s);
     setBad(!p || out(p));
-    if (p && !out(p)) emit(p);
+    if (p) emit(p); // out of range is still passed on (marked wrong here) so the form can say why
   };
 
   const [open, setOpen] = useState(false);
