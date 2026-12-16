@@ -1,6 +1,13 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Feature flags in groups, every flag named in plain words, money impact on turning off (audit list B "Flags page")
+- **Groups:** the 27 flags were one flat list. Now they sit in groups: Money · Field work · Map · Admin tools · Microfinance. A flag the panel does not know yet goes under "Other", never hidden.
+- **Names and descriptions:** every flag has a Bangla and an English name and a plain description. Seven showed their code as the title (`module.cowork` …), and descriptions carried developer notes ("(1.48.0; off by default on the server)", "(OD-06, proposed)").
+- **Branch panel:** the code, owner and review date moved there from every row. Microfinance has no branch panel, so they stay on its row.
+- **Money impact:** turning off Collections, Cash or Promises now says what staff lose, before the reason is asked ("Staff will not be able to take payments in the app until it is on again. Collections already taken stay as they are.").
+- No change to what a flag does or to who may change it.
+- Tests: unit `groupOf`; e2e `flags-page.spec.ts` (390 / 1440 px: groups, names, no codes or notes on rows, panel meta, cash impact, axe, no side scroll); the journeys that turn the cash flag off now find it by name.
 ### Changed — Audit log names what changed and can show one person's changes (audit list B "Audit page")
 - The record column showed a cut 24-character ID and the action column its code (`rbac.override.set`). They now use what the server has sent since 1.61.0:
   - the action in words (`label`) with a one-line **summary** under it ("Staff: Karim (FS014)", "Setting changed: Cash in hand limit: ৳40,000 → ৳50,000");
