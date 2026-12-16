@@ -1,6 +1,15 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Audit log names what changed and can show one person's changes (audit list B "Audit page")
+- The record column showed a cut 24-character ID and the action column its code (`rbac.override.set`). They now use what the server has sent since 1.61.0:
+  - the action in words (`label`) with a one-line **summary** under it ("Staff: Karim (FS014)", "Setting changed: Cash in hand limit: ৳40,000 → ৳50,000");
+  - the record by **name and code** (`target`), with its kind under it.
+  - The drawer keeps the raw ID and the action code ("Action code") for whoever needs them.
+- **Who:** a "Who" filter (everyone of the branch, `actorId`, in the link as `actor`) narrows the log to one person's changes.
+- The role under a name was too faint on a selected row (contrast); it is a shade darker.
+- `StaffSelect` takes `everyone` (all active users, not only field staff). Mock: audit entries about users, customers and settings carry `target` / `summary`.
+- Tests: e2e `audit-page.spec.ts` (390 / 1440 px: names and summary, no long IDs, who filter, drawer code, axe, no side scroll).
 ### Added — "Copy link" on every filtered page (audit list B "filter copy link")
 - Every list keeps its filters in the link already. Now the page header has a **Copy link** button whenever the page has filters (or an open row) in its address. A manager can paste it into a chat and the reader lands on the same view. It is hidden on a page with nothing in its address and is not printed; on a phone it is an icon with the label for screen readers.
 - One place (`shared/ui/copy-link.tsx`, shown by `PageHeader`), so every page with a header gets it.
