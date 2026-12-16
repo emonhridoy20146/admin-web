@@ -1,6 +1,13 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — the panel follows field-api's rules for changing a customer's second address and extra phone numbers (permission catalog in line with field-api)
+- **Why:** since field-api 1.71.0 the server allows only the super admin (by default) to change or remove a second address directly (`customer.address.manage`) and to change or remove an added phone number (`customer.phone.change`, a new key). The panel's copy of the permission catalog was older, so a branch or area manager saw Edit / Remove buttons and pencil / bin icons that the server answered with 403.
+- **Second address (branch / area manager):** no direct Edit or Remove; **Request change** (a request with a reason) instead. Adding one while there is none and approving or rejecting staff requests stay as they were.
+- **Extra phone numbers (branch / area manager):** adding numbers stays. The pencil (change) and bin (remove) on numbers added in FOS are shown only with `customer.phone.change`.
+- Super admin is unchanged. The panel gates on the session's effective permissions, so a per-user grant still shows the buttons, and a 403 is still handled.
+- `contract/permission-catalog.json` synced from field-api `docs/02-requirements.md` (Howlader keys only). The MF catalog is left as it was (needs the owner's approval). Mock: change and remove of a phone need `customer.phone.change`, as in field-api's routes.
+- Tests: unit `customer-phones.test.tsx` (adding is not enough to change or remove); e2e `secondary-address.spec.ts` (direct edit by the super admin; a manager asks instead), `customer-phones.spec.ts` (a manager has no change or remove), mobile 390 px phone targets as the super admin; permissions-page re-run (20 passed).
 ### Changed — Cash: holdings first, "over limit" / "oldest cash" open those people; Money of the day: branch links, phone cards, alert on the problem amount (audit list B "Cash / Money-day")
 - **Cash:**
   - **Who holds cash** (the part a manager acts on, sorted by limit use) now comes before the finished deposits. On a phone that was nine deposit cards before the first person to chase.

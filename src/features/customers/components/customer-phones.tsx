@@ -17,13 +17,15 @@ import { MAX_EXTRA_PHONES, addedCount, checkDrafts, checkEdit, phoneRows, type P
 /**
  * FR-CUS-016 (contract 1.23.0): the customer's phone numbers. The ERP's numbers come first and are marked "ERP"
  * (the first one is the office's main number); numbers added in the field system are marked "added", with whose
- * number it is, who added it and when. Users with `customer.phone.manage` add several at once and remove added ones.
+ * number it is, who added it and when. Users with `customer.phone.manage` add several at once; changing or removing an
+ * added number needs `customer.phone.change` (super admin by default since field-api 1.71.0; the server refuses others).
  */
 export function CustomerPhones({ c }: { c: CustomerDetail }) {
   const { t } = useTranslation('customers');
   useUi((s) => s.bnDigits);
   const gate = useGate();
   const canManage = gate.can('customer.phone.manage');
+  const canChange = gate.can('customer.phone.change');
   const rows = phoneRows(c);
   const room = MAX_EXTRA_PHONES - addedCount(rows);
   const [adding, setAdding] = useState(false);
@@ -45,12 +47,12 @@ export function CustomerPhones({ c }: { c: CustomerDetail }) {
                 <Badge tone="info" icon={false}>{t('phone.added')}</Badge>
               )}
               {p.label && <span className="text-sm text-fg-secondary">{p.label}</span>}
-              {p.source === 'field' && canManage && (
+              {p.source === 'field' && canChange && (
                 <Button variant="ghost" size="icon-sm" aria-label={t('phone.editAria', { number: p.number })} onClick={() => setEditing(p)}>
                   <Pencil className="size-4" aria-hidden />
                 </Button>
               )}
-              {p.source === 'field' && canManage && (
+              {p.source === 'field' && canChange && (
                 <Button variant="ghost" size="icon-sm" aria-label={t('phone.removeAria', { number: p.number })} onClick={() => setRemoving(p)}>
                   <Trash2 className="size-4 text-danger" aria-hidden />
                 </Button>
@@ -74,8 +76,8 @@ export function CustomerPhones({ c }: { c: CustomerDetail }) {
           <p className="mt-1.5 text-xs text-fg-tertiary">{t('phone.full', { n: formatNumber(MAX_EXTRA_PHONES) })}</p>
         ))}
       {canManage && <AddPhonesDialog open={adding} customer={c} room={room} onClose={() => setAdding(false)} />}
-      {canManage && editing && <EditPhoneDialog customer={c} phone={editing} onClose={() => setEditing(null)} />}
-      {canManage && removing && <RemovePhoneDialog customer={c} phone={removing} onClose={() => setRemoving(null)} />}
+      {canChange && editing && <EditPhoneDialog customer={c} phone={editing} onClose={() => setEditing(null)} />}
+      {canChange && removing && <RemovePhoneDialog customer={c} phone={removing} onClose={() => setRemoving(null)} />}
     </div>
   );
 }

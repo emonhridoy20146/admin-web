@@ -40,7 +40,7 @@ afterEach(async () => {
 
 describe('CustomerPhones edit', () => {
   it('shows a pencil on the added number only, and none for a reader', () => {
-    view(['customer.phone.manage']);
+    view(['customer.phone.manage', 'customer.phone.change']);
     expect(screen.getByRole('button', { name: 'Edit the number 01811000004' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit the number 01711000001' })).toBeNull();
     cleanup();
@@ -48,8 +48,15 @@ describe('CustomerPhones edit', () => {
     expect(screen.queryByRole('button', { name: /Edit the number/ })).toBeNull();
   });
 
-  it('opens prefilled, names a bad number, and closes on the same number without asking the server', () => {
+  it('adding numbers is not enough to change or remove one (customer.phone.change, field-api 1.71.0)', () => {
     view(['customer.phone.manage']);
+    expect(screen.queryByRole('button', { name: /Edit the number/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Remove the number|Remove/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Add/ })).toBeInTheDocument();
+  });
+
+  it('opens prefilled, names a bad number, and closes on the same number without asking the server', () => {
+    view(['customer.phone.manage', 'customer.phone.change']);
     fireEvent.click(screen.getByRole('button', { name: 'Edit the number 01811000004' }));
     const input = screen.getByLabelText(/Mobile number/) as HTMLInputElement;
     expect(input.value).toBe('01811000004');

@@ -88,7 +88,8 @@ test('390 px: the ERP chip and its sync button fit the header, are ≥ 44 px tar
 });
 
 test('390 px: add phone numbers on the customer page with ≥ 44 px targets and no sideways scroll (FR-CUS-016)', async ({ page }) => {
-  await login(page, 'manager');
+  // the remove target is checked too: removing is the super admin's since field-api 1.71.0 (customer.phone.change)
+  await login(page, 'admin');
   await page.goto('/customers/');
   const first = page.locator('main a[href^="/customers/"][href$="/"]:visible').first();
   await expect(first).toBeVisible();

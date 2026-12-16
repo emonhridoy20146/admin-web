@@ -199,3 +199,5 @@ All answered in contract 1.3.0 (2026-11-15):
 **2026-12-16:** Audit list B (2, part 2) done: Attendance status chips and row menu; Staff KPI links, phone cards, route link. Cash and Money-day follow.
 
 **2026-12-16:** Audit list B (2, part 3) done: Cash holdings first and filtered KPI links; Money of the day branch links, phone cards, alert on the problem amount. Audit list B (2) complete. (The audit note "Decision (old deposits) column on every row" no longer applies: the column is not on the page.)
+
+**2026-12-16:** Permission catalog (Howlader) in line with field-api: second address and extra phones changed or removed directly only by the super admin, as the server enforces.
