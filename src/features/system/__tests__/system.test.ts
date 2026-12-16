@@ -52,3 +52,14 @@ describe('scheduled jobs', () => {
   });
   it('job names are readable', () => expect(jobLabel('erp.customerRefresh')).toBe('Erp customer refresh'));
 });
+
+describe('plainErrorKey', () => {
+  it('reads known codes, timeouts, and falls back to a plain sentence', async () => {
+    const { plainErrorKey } = await import('../model/system');
+    expect(plainErrorKey('IDEMPOTENCY_MISMATCH: collection 7f3a… rejected', 'sync')).toBe('sync.errors.IDEMPOTENCY_MISMATCH');
+    expect(plainErrorKey('ERP timeout after 30 s', 'job')).toBe('errors.timeout');
+    expect(plainErrorKey('attendance_selfie: upload timed out', 'sync')).toBe('errors.timeout');
+    expect(plainErrorKey('Something odd', 'sync')).toBe('sync.errors.generic');
+    expect(plainErrorKey('Something odd', 'job')).toBe('errors.generic');
+  });
+});

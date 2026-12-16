@@ -62,3 +62,15 @@ export function jobLabel(name: string): string {
   const words = name.replace(/[._-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim().toLowerCase();
   return words ? words[0]!.toUpperCase() + words.slice(1) : name;
 }
+
+const SYNC_CODES = ['IDEMPOTENCY_MISMATCH'] as const;
+/**
+ * Audit list B (System page): the i18n key for a plain-words reading of a raw error; the raw text itself only goes in
+ * "Technical details". A known code first (`CODE: …`), then a timeout, else the generic sentence.
+ */
+export function plainErrorKey(raw: string, kind: 'sync' | 'job'): string {
+  const code = /^([A-Z][A-Z_]+)\b/.exec(raw)?.[1];
+  if (kind === 'sync' && code && (SYNC_CODES as readonly string[]).includes(code)) return `sync.errors.${code}`;
+  if (/time(d)? ?out/i.test(raw)) return 'errors.timeout';
+  return kind === 'sync' ? 'sync.errors.generic' : 'errors.generic';
+}

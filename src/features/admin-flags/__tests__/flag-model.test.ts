@@ -28,3 +28,15 @@ describe('feature flag model', () => {
     expect(sameOverrides({ a: true }, { a: false })).toBe(false);
   });
 });
+
+describe('groupOf', () => {
+  it('puts money modules first and keeps unknown flags under Other', async () => {
+    const { groupOf } = await import('../model/flag');
+    expect(groupOf('module.cash')).toBe('money');
+    expect(groupOf('module.collections')).toBe('money');
+    expect(groupOf('module.places')).toBe('map');
+    expect(groupOf('module.microfinance')).toBe('microfinance');
+    expect(groupOf('module.something_new')).toBe('other');
+    expect(groupOf(undefined)).toBe('other');
+  });
+});

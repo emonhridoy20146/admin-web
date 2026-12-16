@@ -8,7 +8,8 @@ import { Card, CardHeader } from '@/shared/ui/card';
 import { ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { Badge } from '@/shared/ui/badge';
 import type { SystemJobs } from '../api/system';
-import { jobLabel, jobLevel, jobsLevel, sortJobs, type Level } from '../model/system';
+import { jobLabel, jobLevel, jobsLevel, plainErrorKey, sortJobs, type Level } from '../model/system';
+import { TechDetails } from './tech-details';
 
 const TONE: Record<Level, 'success' | 'warning' | 'danger'> = { ok: 'success', warn: 'warning', bad: 'danger' };
 const ICON: Record<Level, LucideIcon> = { ok: CircleCheck, warn: TriangleAlert, bad: CircleAlert };
@@ -20,6 +21,8 @@ const ICON: Record<Level, LucideIcon> = { ok: CircleCheck, warn: TriangleAlert, 
  */
 export function JobsCard({ q }: { q: UseQueryResult<SystemJobs> }) {
   const { t } = useTranslation('system');
+  // a job the panel knows has a name in words; any other is made readable from its code
+  const name = (code: string) => t(`jobs.names.${code}`, { defaultValue: jobLabel(code) });
   const j = q.data;
   const level = jobsLevel(j);
   const Icon = ICON[level];
@@ -43,12 +46,17 @@ export function JobsCard({ q }: { q: UseQueryResult<SystemJobs> }) {
                   return (
                     <li key={x.name} className="flex flex-wrap items-start gap-x-3 gap-y-1 px-3 py-2.5" data-testid="job-row" data-state={x.state}>
                       <span className="min-w-0 flex-1">
-                        <span className="block font-medium text-fg">{jobLabel(x.name)}</span>
+                        <span className="block font-medium text-fg">{name(x.name)}</span>
                         <span className="block text-xs text-fg-tertiary">
                           {x.lastFinishedAt ? t('jobs.lastRun', { at: formatRelative(x.lastFinishedAt) }) : x.lastStartedAt ? t('jobs.startedAt', { at: formatRelative(x.lastStartedAt) }) : t('jobs.neverRan')}
                           {' · '}{t('jobs.runs', { n: formatNumber(x.runs) })}
                         </span>
-                        {x.state === 'failed' && x.lastError && <span className="mt-1 block break-words font-mono text-xs text-danger">{x.lastError}</span>}
+                        {x.state === 'failed' && x.lastError && (
+                          <span className="mt-1 block text-sm text-danger" data-testid="job-error">
+                            {t(plainErrorKey(x.lastError, 'job'))}
+                            <TechDetails text={x.lastError} />
+                          </span>
+                        )}
                       </span>
                       <Badge tone={x.state === 'running' ? 'info' : TONE[l]} icon={x.state === 'running' ? Clock : ICON[l]}>{t(`jobs.state.${x.state}`)}</Badge>
                     </li>
@@ -61,7 +69,7 @@ export function JobsCard({ q }: { q: UseQueryResult<SystemJobs> }) {
                   <ul className="divide-y divide-line rounded-md border border-line" aria-label={t('jobs.outboxTitle')}>
                     {j.outbox.map((o) => (
                       <li key={o.type} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-sm" data-testid="outbox-row">
-                        <span className="min-w-0 flex-1 font-medium text-fg">{jobLabel(o.type)}</span>
+                        <span className="min-w-0 flex-1 font-medium text-fg">{name(o.type)}</span>
                         <span className="tabular text-fg-secondary">{t('jobs.waiting', { n: formatNumber(o.pending) })}</span>
                         {o.failed > 0 && <span className="tabular font-medium text-danger">{t('jobs.failed', { n: formatNumber(o.failed) })}</span>}
                         {o.paused && <Badge tone="warning">{t('jobs.paused')}</Badge>}
