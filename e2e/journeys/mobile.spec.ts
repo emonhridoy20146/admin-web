@@ -136,7 +136,7 @@ test('390 px: photo storage fits the phone and the confirm dialog opens (FR-W-05
   await expect(page.getByTestId('purge-months')).toBeVisible();
   await expect(page.getByTestId('purge-alert')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-  await page.getByRole('button', { name: systemBn.photos.old.delete }).click();
+  await page.getByRole('button', { name: /৮৯৫/ }).click();
   const dialog = page.getByRole('dialog').filter({ hasText: systemBn.photos.confirm.title });
   await expect(dialog.getByRole('textbox')).toBeVisible();
   const box = await dialog.boundingBox();

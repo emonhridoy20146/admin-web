@@ -1,6 +1,11 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Photo storage: money proofs in a danger zone, choose the month (audit list B "photos danger zone")
+- **Danger zone:** "Also delete deposit slips and refund proofs" was a plain checkbox above the table. It is now in a separate red **danger zone** under the table that says how many proofs (and how large) those months hold. If there are none, it says so and offers nothing. When the proofs are ticked, the delete dialog asks for a second tick ("I understand that n deposit slips and refund proofs will be deleted and cannot be recovered"); until then the delete button stays off, even with `DELETE <month>` typed.
+- **Month choice:** you can now delete up to the end of a chosen month instead of only "every previous month" (the server's `before`, which it already took). The table, the counts and the typed word follow the choice. The button says how many photos it deletes.
+- No change to what the server deletes or how. `ConfirmTypeDialog` takes `ready` for a further condition.
+- Tests: unit `confirm-type-dialog.test.tsx`; e2e `photo-storage.spec.ts` (month choice, proof count, second acknowledgement) and the 390 px check.
 ### Changed — Bangla wording (owner, 2026-12-14): "promise" for প্রতিশ্রুতি (Promise at the start, "promise-এর"), "হাজিরা" for উপস্থিতি, as in the staff app (bn.json of Howlader features; MF untouched).
 
 ### Added — every page of large lists, what happens next with a stopped collection, overlapping leave (contract 1.100–1.102)
