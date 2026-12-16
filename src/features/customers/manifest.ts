@@ -22,7 +22,7 @@ export const customersManifest: FeatureManifest = {
     // FR-W-085 (contract 1.65.0): not under /customers/ — hosts rewrite /customers/<anything>/ to the customer page (ADR-W41)
     { path: '/address-requests', title: 'customers:addr.req.title', permission: 'customer.address.approve', navGroup: 'field', icon: MapPinHouse, order: 12.5, useBadge: usePendingAddressRequests },
   ],
-  permissions: ['customer.view', 'customer.export', 'customer.location.approve', 'customer.phone.manage', 'customer.address.request', 'customer.address.approve', 'customer.address.manage', 'assignment.manage'],
+  permissions: ['customer.view', 'customer.export', 'customer.location.approve', 'customer.phone.manage', 'customer.phone.change', 'customer.address.request', 'customer.address.approve', 'customer.address.manage', 'assignment.manage'],
   events: { emits: [EV.customerAddressChanged], listens: [EV.customerTagged, EV.collectionResolved, EV.assignmentChanged] },
   commands: [
     { id: 'customers.map', title: 'customers:map.title', icon: MapIcon, href: '/map/', permission: 'customer.view' },

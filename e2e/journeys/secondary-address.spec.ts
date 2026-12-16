@@ -30,7 +30,9 @@ for (const width of [390, 1440]) {
 
     test('inbox → requests: reject a removal, approve a change; then edit, history, remove and add on the customer page', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await login(page, 'manager');
+      // the super admin: approves like a manager, and since field-api 1.71.0 is the one who changes or removes the
+      // address directly (customer.address.manage); what a manager sees instead is the next test
+      await login(page, 'admin');
 
       // the customers list: the row (card below 640 px) carries the second address under the ERP one
       await page.goto('/customers/');
@@ -107,7 +109,7 @@ for (const width of [390, 1440]) {
       await hist.getByRole('button', { name: A.hist.close }).last().click();
       await expect(hist).toBeHidden();
 
-      // remove with a reason, then add again (manager: at once)
+      // remove with a reason, then add again (super admin: at once)
       await card.getByRole('button', { name: A.remove }).click();
       await confirmWithReason(page, 'ভুল ঠিকানা, মুছে দিন', A.removeConfirm);
       await expect(page.getByText(A.done.removed)).toBeVisible();
@@ -121,6 +123,21 @@ for (const width of [390, 1440]) {
     });
   });
 }
+
+test('a branch manager asks for a change instead of editing or removing the second address (field-api 1.71.0)', async ({ page }) => {
+  await login(page, 'manager');
+  await page.goto('/customers/');
+  const withSecond = page.getByTestId('row-second-address').filter({ visible: true }).first();
+  await expect(withSecond).toBeVisible();
+  const href = await page.locator('table tbody tr, ul.sm\\:hidden > li').filter({ has: withSecond }).first().locator('a[href^="/customers/"][href$="/"]').first().getAttribute('href');
+  await page.goto(href!);
+  await expect(page).toHaveURL(/\/customers\/[^/]+\/$/);
+  const card = page.getByTestId('customer-addresses');
+  await expect(card.getByTestId('second-address')).toBeVisible();
+  await expect(card.getByRole('button', { name: A.edit })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: A.remove })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: A.request })).toBeVisible();
+});
 
 test('request-only user: adds once, then asks; another staff member\'s waiting request is said in words', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -1056,8 +1056,9 @@ export const handlers = [
     if (added.length) db.addAudit({ actor: actor(ctx.user), action: 'customer.phone.added', entity: 'customer', entityId: c.item.id, branchId: c.branchId, before: {}, after: { numbers: added.map((n) => `…${n.slice(-4)}`) }, reason: '' });
     return HttpResponse.json({ added, skipped, phones: c.detail.phones, phoneDetails: rows });
   })),
+  // field-api routes.ts: changing or removing an added number needs customer.phone.change (super admin by default since 1.71.0)
   http.patch(`${BASE}/customers/:id/phones/:number`, authed(async ({ request, params, ctx }) => {
-    const deny = need(ctx, 'customer.phone.manage');
+    const deny = need(ctx, 'customer.phone.change');
     if (deny) return deny;
     const c = db.customerById(params.id!);
     if (!c || !custBranchOk(ctx, c)) return problem(404, 'NOT_FOUND', 'Customer not found');
@@ -1077,7 +1078,7 @@ export const handlers = [
     return HttpResponse.json({ changed: old !== next, phones: c.detail.phones, phoneDetails: rows });
   })),
   http.delete(`${BASE}/customers/:id/phones/:number`, authed(({ params, ctx }) => {
-    const deny = need(ctx, 'customer.phone.manage');
+    const deny = need(ctx, 'customer.phone.change');
     if (deny) return deny;
     const c = db.customerById(params.id!);
     if (!c || !custBranchOk(ctx, c)) return problem(404, 'NOT_FOUND', 'Customer not found');

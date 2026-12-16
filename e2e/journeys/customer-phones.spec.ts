@@ -16,7 +16,8 @@ async function openFirstCustomer(page: import('@playwright/test').Page) {
 }
 
 test('phones: add two numbers at once, they show as added after the ERP number, then remove one', async ({ page }) => {
-  await login(page, 'manager');
+  // changing or removing an added number is the super admin's since field-api 1.71.0 (customer.phone.change)
+  await login(page, 'admin');
   const drawer = await openFirstCustomer(page);
   const list = drawer.getByTestId('customer-phones');
   await expect(list.getByText(custBn.phone.erpMain)).toHaveCount(1);
@@ -71,4 +72,13 @@ test('phones: a viewer sees the numbers and their marks but cannot add or remove
   const drawer = await openFirstCustomer(page);
   await expect(drawer.getByTestId('customer-phones').getByText(custBn.phone.erpMain)).toBeVisible();
   await expect(drawer.getByRole('button', { name: custBn.phone.add })).toHaveCount(0);
+});
+
+test('phones: a branch manager adds numbers but gets no change or remove on an added one (field-api 1.71.0)', async ({ page }) => {
+  await login(page, 'manager');
+  const drawer = await openFirstCustomer(page);
+  const list = drawer.getByTestId('customer-phones');
+  await expect(drawer.getByRole('button', { name: custBn.phone.add })).toBeVisible();
+  await expect(list.getByRole('button', { name: new RegExp(custBn.phone.editAria.split('{{')[0]!.trim()) })).toHaveCount(0);
+  await expect(list.getByRole('button', { name: new RegExp(custBn.phone.removeAria.split('{{')[0]!.trim()) })).toHaveCount(0);
 });
