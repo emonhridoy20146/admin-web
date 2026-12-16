@@ -1,6 +1,8 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — CI: the browser install no longer fails on the runner's Microsoft package list
+- `playwright install --with-deps` runs `apt-get update`; the runner image lists packages.microsoft.com, which now answers 403 for its Ubuntu release, so CI failed before any test ran (#161, 2026-12-16). The workflow drops that list first; Chromium's libraries come from Ubuntu's mirrors.
 ### Fixed — the office sees who made a promise (owner report 2026-12-16; contract 1.106.0)
 - **The problem:** a promise belongs to the customer's assignee but may be recorded by someone else (a manager, a co-worker). The inbox said "Promised by" the assignee and the activity feed named the assignee, so the admin could not see who made it.
 - **Inbox:** a broken promise now says **Promised by** the person who recorded it (`context.maker`). When someone else follows it up, it also says **Follow-up** with the assignee's name (`context.staff`). Items raised before 1.106.0 have no maker and show the assignee, as before.
