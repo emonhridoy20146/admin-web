@@ -1343,6 +1343,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/collections/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who to call about a collection problem (1.105.0)
+         * @description collection.record (FR-COL-019). The managers responsible for the caller's own branch (from the token, never the
+         *     client): active users of that branch who hold `collection.resolve` (who decide conflicts), branch-only holders
+         *     first (`tier: branch`); only when there are none, the holders with an every-branch scope who are assigned to the
+         *     branch (`tier: area`). System administrators (holders of settings.manage) and the caller are never listed. `phone` is the manager's login phone; on by default (owner decision
+         *     2026-12-14). When the owner switches `collections.shareManagerPhone` off (org-wide or per branch) `phone` is null and
+         *     the app offers an in-app request instead of a call.
+         */
+        get: operations["collectionContacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/collections/conflicts": {
         parameters: {
             query?: never;
@@ -4902,6 +4927,26 @@ export interface paths {
          * @description Permission: `mf.samity.manage`. `code` and `branchId` cannot be changed (400). Deactivating stops new members from joining; existing members and staff access stay. Audited. Gated by `module.microfinance` (403 FEATURE_DISABLED when off). MF token required (`aud: mf`); a Howlader token answers 401 TOKEN_AUDIENCE_MISMATCH.
          */
         patch: operations["mfSamityPatch"];
+        trace?: never;
+    };
+    "/mf/maps/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The map one Ashar Alo client should draw (1.104.0)
+         * @description Any signed-in Ashar Alo user (MF token, `aud: mf`). The same answer as GET /maps/config, from the same owner setting (`map.providers`, `map.keys`, `map.offline`), resolved by `core/maps` (ADR-085). Owner approval 2026-12-14. A Howlader token is 401.
+         */
+        get: operations["mfMapConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/mf/settings": {
@@ -10784,7 +10829,7 @@ export interface components {
             /** Format: date-time */
             at: string;
             branchId: string | null;
-            /** @description The staff member; null only for lines written before the event named them */
+            /** @description The staff member; null only for lines written before the event named them. Since 1.106.0 a promise line names who recorded the promise (before: the customer's assignee who owns it; lines written before keep that) */
             actor: {
                 id?: string;
                 name?: components["schemas"]["I18nText"];
@@ -10818,6 +10863,8 @@ export interface components {
                 outcome?: string;
                 /** Format: date */
                 promisedDate?: string;
+                /** @description Added in 1.106.0. promise: the promised amount (lines written before have none) */
+                promisedAmountPoisha?: number;
                 applied?: boolean;
                 flags?: string[];
             };
@@ -10865,6 +10912,12 @@ export interface components {
                 code?: string;
             };
             staff?: {
+                id: string;
+                name?: components["schemas"]["I18nText"];
+                branchCode?: string | null;
+            };
+            /** @description Added in 1.106.0. promise.broken: who recorded the promise (name and branch code read when listed); `staff` is who follows it up (the customer's assignee). Items raised before have none: show `staff` */
+            maker?: {
                 id: string;
                 name?: components["schemas"]["I18nText"];
                 branchCode?: string | null;
@@ -15676,6 +15729,40 @@ export interface operations {
                 };
             };
             409: components["responses"]["Problem"];
+        };
+    };
+    collectionContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        branchId: string | null;
+                        items: {
+                            userId: string;
+                            name: components["schemas"]["I18nText"];
+                            phone: string | null;
+                            /**
+                             * @description branch = manages only this branch; area = covers several, listed only when no branch tier exists
+                             * @enum {string}
+                             */
+                            tier: "branch" | "area";
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
     listConflicts: {
@@ -21945,6 +22032,30 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+        };
+    };
+    mfMapConfig: {
+        parameters: {
+            query: {
+                client: "web" | "app";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapConfig"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
         };
     };
     mfSettings: {

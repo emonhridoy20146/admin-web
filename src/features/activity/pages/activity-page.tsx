@@ -120,6 +120,8 @@ function Line({ item, onPerson }: { item: ActivityItem; onPerson: (id: string) =
     item.by ? t('deletedBy', { name: pickText(item.by.name, locale) || item.by.employeeCode || t('someone') }) : null,
     d.method ? tc(`method.${d.method}`) : null,
     d.outcome ? t(`outcome.${d.outcome}`, { defaultValue: d.outcome }) : null,
+    // 1.106.0: the promised amount (the line's actor is who recorded the promise; lines written before have no amount)
+    d.promisedAmountPoisha != null ? t('promisedAmount', { amount: formatMoney(d.promisedAmountPoisha) }) : null,
     d.promisedDate ? t('promisedFor', { date: formatDate(d.promisedDate) }) : null,
     item.type === 'pin' ? (d.applied ? t('pinApplied') : t('pinWaits')) : null,
   ].filter(Boolean);

@@ -1,11 +1,14 @@
 openapi: 3.1.0
 info:
   title: Howlader Field Operations API
-  version: 1.103.0
+  version: 1.106.0
   description: |
     Contract owned by field-api. Consumers (admin-web, staff-app) generate types from this file.
     Conventions (auth, pagination, idempotency, errors) are described in docs/05-api-contract.md.
     Money is integer poisha. Times are UTC ISO-8601; business dates are YYYY-MM-DD in Asia/Dhaka.
+    1.105.0 (additive; FR-COL-019): `GET /collections/contacts` gives a staff member the manager(s) of their own branch to call
+    about a collection problem; setting `collections.shareManagerPhone` (default on, owner decision 2026-12-14) can switch the phone off.
+    1.104.0 (additive; owner approval 2026-12-14): `GET /mf/maps/config` for Ashar Alo, same answer as GET /maps/config.
     1.103.0 (additive; FR-COL-018): GET /collections `status` takes a comma list; new `stage=posted|waiting|problem` opens exactly
     the rows a `totalsByStage` figure counts.
     1.102.0 (additive; audit 2026-12-13): GET /assignments, /devices and /handovers take `limit` / `cursor` and say a page is
@@ -1463,6 +1466,40 @@ paths:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Collection' } } } }
         '200': { description: Idempotent replay, content: { application/json: { schema: { $ref: '#/components/schemas/Collection' } } } }
         '409': { $ref: '#/components/responses/Problem' }
+  /collections/contacts:
+    get:
+      tags: [collections]
+      operationId: collectionContacts
+      summary: Who to call about a collection problem (1.105.0)
+      description: |
+        collection.record (FR-COL-019). The managers responsible for the caller's own branch (from the token, never the
+        client): active users of that branch who hold `collection.resolve` (who decide conflicts), branch-only holders
+        first (`tier: branch`); only when there are none, the holders with an every-branch scope who are assigned to the
+        branch (`tier: area`). System administrators (holders of settings.manage) and the caller are never listed. `phone` is the manager's login phone; on by default (owner decision
+        2026-12-14). When the owner switches `collections.shareManagerPhone` off (org-wide or per branch) `phone` is null and
+        the app offers an in-app request instead of a call.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [branchId, items]
+                properties:
+                  branchId: { type: [string, 'null'] }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [userId, name, phone, tier]
+                      properties:
+                        userId: { type: string }
+                        name: { $ref: '#/components/schemas/I18nText' }
+                        phone: { type: [string, 'null'] }
+                        tier: { type: string, enum: [branch, area], description: 'branch = manages only this branch; area = covers several, listed only when no branch tier exists' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
   /collections/conflicts:
     get:
       tags: [collections]
@@ -4968,6 +5005,17 @@ paths:
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
+  /mf/maps/config:
+    get:
+      tags: [mf-admin]
+      operationId: mfMapConfig
+      summary: The map one Ashar Alo client should draw (1.104.0)
+      description: 'Any signed-in Ashar Alo user (MF token, `aud: mf`). The same answer as GET /maps/config, from the same owner setting (`map.providers`, `map.keys`, `map.offline`), resolved by `core/maps` (ADR-085). Owner approval 2026-12-14. A Howlader token is 401.'
+      parameters: [ { name: client, in: query, required: true, schema: { type: string, enum: [web, app] } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MapConfig' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
   /mf/settings:
     get:
       tags:
@@ -11014,7 +11062,7 @@ components:
         type: { type: string, enum: [collection, visit, promise, pin, collection_withdrawn, collection_edited, deposit_deleted], description: 'Since 1.33.0 also collection_withdrawn (a collector deleted their own cash collection), collection_edited (they corrected it) and deposit_deleted (an office user deleted a staff deposit; `actor` is the staff member, `by` the office user)' }
         at: { type: string, format: date-time }
         branchId: { type: [string, 'null'] }
-        actor: { type: [object, 'null'], description: 'The staff member; null only for lines written before the event named them', properties: { id: { type: string }, name: { $ref: '#/components/schemas/I18nText' }, employeeCode: { type: string } } }
+        actor: { type: [object, 'null'], description: 'The staff member; null only for lines written before the event named them. Since 1.106.0 a promise line names who recorded the promise (before: the customer''s assignee who owns it; lines written before keep that)', properties: { id: { type: string }, name: { $ref: '#/components/schemas/I18nText' }, employeeCode: { type: string } } }
         customer: { type: [object, 'null'], properties: { id: { type: string }, name: { $ref: '#/components/schemas/I18nText' }, code: { type: string } } }
         by: { type: [object, 'null'], description: '1.33.0: the office user who did it to the actor''s record (deposit_deleted); null otherwise', properties: { id: { type: string }, name: { $ref: '#/components/schemas/I18nText' }, employeeCode: { type: string } } }
         entity: { type: string, enum: [collection, visit, promise, customer, deposit], description: 'What a click opens (a pin opens the customer; a deposit opens the deposit drawer)' }
@@ -11029,6 +11077,7 @@ components:
             method: { type: string }
             outcome: { type: string }
             promisedDate: { type: string, format: date }
+            promisedAmountPoisha: { type: integer, description: 'Added in 1.106.0. promise: the promised amount (lines written before have none)' }
             applied: { type: boolean }
             flags: { type: array, items: { type: string } }
         unseen: { type: boolean, description: 'Newer than the caller''s last "seen"' }
@@ -11054,6 +11103,7 @@ components:
       properties:
         customer: { type: object, required: [id], properties: { id: { type: string }, name: { $ref: '#/components/schemas/I18nText' }, code: { type: string } } }
         staff: { type: object, required: [id], properties: { id: { type: string }, name: { $ref: '#/components/schemas/I18nText' }, branchCode: { type: [string, 'null'] } } }
+        maker: { type: object, required: [id], description: 'Added in 1.106.0. promise.broken: who recorded the promise (name and branch code read when listed); `staff` is who follows it up (the customer''s assignee). Items raised before have none: show `staff`', properties: { id: { type: string }, name: { $ref: '#/components/schemas/I18nText' }, branchCode: { type: [string, 'null'] } } }
         amountPoisha: { type: integer }
         date: { type: string, format: date }
         breakCount: { type: integer }

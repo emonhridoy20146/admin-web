@@ -81,3 +81,25 @@ describe('inbox row: second address to approve (FR-W-085, contract 1.65.0)', () 
     expect(inboxHref('/customers/address-requests?status=pending')).toBe('/address-requests/?status=pending');
   });
 });
+
+describe('who made the promise (contract 1.106.0, owner report)', () => {
+  it('names the maker as "promised by" and the assignee as follow-up when they differ', async () => {
+    await i18n.changeLanguage('en');
+    useUi.setState({ locale: 'en' });
+    wrap({ ...broken, context: { ...broken.context!, maker: { id: 'm1', name: { en: 'Nasrin', bn: 'নাসরিন' }, branchCode: 'BRL01' } } });
+    expect(screen.getByTestId('inbox-ctx-staff')).toHaveTextContent('Promised by Nasrin · BRL01');
+    expect(screen.getByTestId('inbox-ctx-followup')).toHaveTextContent('Follow-up Karim');
+  });
+  it('no follow-up line when the maker is the assignee', async () => {
+    await i18n.changeLanguage('en');
+    wrap({ ...broken, context: { ...broken.context!, maker: { id: 'u1', name: { en: 'Karim', bn: 'করিম' }, branchCode: 'BRL01' } } });
+    expect(screen.getByTestId('inbox-ctx-staff')).toHaveTextContent('Promised by Karim');
+    expect(screen.queryByTestId('inbox-ctx-followup')).toBeNull();
+  });
+  it('an item raised before 1.106.0 (no maker) shows staff, as before', async () => {
+    await i18n.changeLanguage('en');
+    wrap(broken);
+    expect(screen.getByTestId('inbox-ctx-staff')).toHaveTextContent('Promised by Karim');
+    expect(screen.queryByTestId('inbox-ctx-followup')).toBeNull();
+  });
+});

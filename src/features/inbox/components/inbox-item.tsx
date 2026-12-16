@@ -129,8 +129,12 @@ export function InboxContextLine({ item, compact }: { item: InboxItem; compact?:
   const locale = useUi((s) => s.locale);
   const ctx = item.context!;
   const customerName = ctx.customer ? pickText(ctx.customer.name, locale) || ctx.customer.code || t('ctx.customer') : null;
-  const staffName = ctx.staff ? pickText(ctx.staff.name, locale) || t('ctx.unknownStaff') : null;
   const isPromise = item.type === 'promise.broken';
+  // 1.106.0: a promise may be recorded by someone other than the customer's assignee. `maker` is who made it, `staff`
+  // who follows it up. Items raised before 1.106.0 have no maker: their `staff` is shown, as before.
+  const who = isPromise && ctx.maker ? ctx.maker : ctx.staff;
+  const staffName = who ? pickText(who.name, locale) || t('ctx.unknownStaff') : null;
+  const followUp = isPromise && ctx.maker && ctx.staff && ctx.staff.id !== ctx.maker.id ? pickText(ctx.staff.name, locale) || t('ctx.unknownStaff') : null;
   const isAddress = item.type === 'customer.address_request';
   return (
     <div className={cn('mt-0.5 min-w-0', compact && 'truncate')} lang={locale}>
@@ -149,7 +153,13 @@ export function InboxContextLine({ item, compact }: { item: InboxItem; compact?:
           <span data-testid="inbox-ctx-staff">
             <span className="text-fg-tertiary">{isPromise ? t('ctx.promisedBy') : isAddress ? t('ctx.requestedBy') : t('ctx.staff')}</span>{' '}
             <span className="font-medium text-fg">{staffName}</span>
-            {ctx.staff?.branchCode && <span className="text-fg-tertiary"> · {ctx.staff.branchCode}</span>}
+            {who?.branchCode && <span className="text-fg-tertiary"> · {who.branchCode}</span>}
+          </span>
+        )}
+        {followUp && (
+          <span data-testid="inbox-ctx-followup">
+            <span className="text-fg-tertiary">{t('ctx.followUp')}</span>{' '}
+            <span className="font-medium text-fg">{followUp}</span>
           </span>
         )}
         {typeof ctx.amountPoisha === 'number' && (

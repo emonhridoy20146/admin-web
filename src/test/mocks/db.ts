@@ -514,6 +514,19 @@ collections.filter((c) => c.flags?.includes('mock_location')).slice(0, 2).forEac
 addInbox('device.pending_approval', 'medium', branches[1]!.id, 'device', 'dev-1', `${staff[14]!.name?.bn} নতুন ফোন থেকে লগইন করতে চান`, `${staff[14]!.name?.en} wants to sign in from a new phone`, '/admin/devices/', 95);
 addInbox('location.proposal', 'low', branches[0]!.id, 'customer', customers[4]!.item.id!, `পিন সংশোধনের প্রস্তাব: ${customers[4]!.item.name?.bn}`, `Pin correction proposed: ${customers[4]!.item.name?.en}`, `/customers/${customers[4]!.item.id}/`, 300);
 addInbox('promise.broken', 'low', branches[0]!.id, 'customer', customers[9]!.item.id!, `প্রতিশ্রুতি ভঙ্গ: ${customers[9]!.item.name?.bn}`, `Promise broken: ${customers[9]!.item.name?.en}`, `/customers/${customers[9]!.item.id}/`, 700);
+{
+  // 1.106.0: the promise was recorded by a manager while the customer's assignee follows it up (`maker` ≠ `staff`)
+  const it = inbox[inbox.length - 1]!;
+  const c9 = customers[9]!.item;
+  const owner = staff.find((u) => u.branchIds?.[0] === branches[0]!.id && u.active)!;
+  const maker = users.find((u) => u.role === 'branch_manager' && u.branchIds?.[0] === branches[0]!.id) ?? owner;
+  it.context = {
+    customer: { id: c9.id!, name: c9.name, code: c9.code },
+    staff: { id: owner.id!, name: owner.name!, branchCode: branches[0]!.code },
+    maker: { id: maker.id!, name: maker.name!, branchCode: branches[0]!.code },
+    amountPoisha: 200_000, date: T, breakCount: 2,
+  };
+}
 inbox.sort((a, b) => (a.createdAt! < b.createdAt! ? 1 : -1));
 
 // ---------- flags ----------
@@ -1096,7 +1109,8 @@ export const activitySeen = new Map<string, string>();
       push({ type: 'visit', at: v.row.checkInAt!, branchId: v.branchId, actor: person(v.row.userId), customer: cust(v.row.customerId), entity: 'visit', entityId: v.row.id!, data: { ...(v.row.outcome ? { outcome: v.row.outcome } : {}) } });
   for (const p of promises)
     if (recent(p.row.createdAt))
-      push({ type: 'promise', at: p.row.createdAt!, branchId: p.branchId, actor: person(p.row.owner?.id), customer: cust(p.row.customer?.id), entity: 'promise', entityId: p.row.id!, data: { ...(p.row.promisedDate ? { promisedDate: p.row.promisedDate } : {}) } });
+      // 1.106.0: the line names who recorded the promise (createdBy), not the customer's assignee, and carries the amount
+      push({ type: 'promise', at: p.row.createdAt!, branchId: p.branchId, actor: person(p.row.createdBy ?? p.row.owner?.id), customer: cust(p.row.customer?.id), entity: 'promise', entityId: p.row.id!, data: { ...(p.row.promisedDate ? { promisedDate: p.row.promisedDate } : {}), ...(typeof p.row.promisedAmountPoisha === 'number' ? { promisedAmountPoisha: p.row.promisedAmountPoisha } : {}) } });
   for (const p of proposals)
     if (recent(p.row.createdAt))
       push({ type: 'pin', at: p.row.createdAt!, branchId: p.branchId, actor: person(p.row.proposedBy), customer: cust(p.row.customer?.id), entity: 'customer', entityId: p.row.customer?.id ?? '', data: { applied: !!p.row.autoApplied } });
