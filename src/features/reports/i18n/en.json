@@ -317,7 +317,6 @@
     "handedIn": "Handed in {{amount}}",
     "handedInLabel": "Handed in",
     "inErp": "Posted in the ERP",
-    "waitingProblem": "Waiting {{waiting}} · problem {{problem}}",
     "notCounted": "Does not count",
     "notCountedSub": "{{n}} voided, refunded, withdrawn or removed in the ERP",
     "empty": "No collections that day",
@@ -336,6 +335,8 @@
       "waiting": "Waiting for the ERP",
       "problem": "Problem",
       "notCounted": "Does not count"
-    }
+    },
+    "waitingPart": "Waiting {{waiting}}",
+    "problemPart": "problem {{problem}}"
   }
 }

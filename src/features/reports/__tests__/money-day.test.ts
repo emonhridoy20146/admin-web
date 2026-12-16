@@ -25,3 +25,14 @@ describe('money of the day (FR-REP-013)', () => {
     expect(l.collector('u1')).toBe('/collections/?from=2026-12-12&to=2026-12-12&collectorId=u1');
   });
 });
+
+describe('money of the day links per branch (audit list B)', () => {
+  it('a branch card opens that branch', () => {
+    const l = moneyDayLinks('2026-12-12', 'b1');
+    expect(l.collected).toBe('/collections/?from=2026-12-12&to=2026-12-12&branch=b1');
+    expect(l.cash).toBe('/cash/?branch=b1');
+    expect(l.problem).toBe('/collections/conflicts/?branch=b1');
+    expect(l.collector('u1')).toBe('/collections/?from=2026-12-12&to=2026-12-12&collectorId=u1&branch=b1');
+    expect(moneyDayLinks('2026-12-12').cash).toBe('/cash/');
+  });
+});

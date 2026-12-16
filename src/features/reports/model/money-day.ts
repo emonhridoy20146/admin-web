@@ -17,17 +17,23 @@ export function splitsAgree(b: MoneyBuckets): boolean {
   return erp === total && hand === total;
 }
 
-/** Links from each figure to the list it counts (CLAUDE.md §3: every KPI links to its list). */
-export function moneyDayLinks(date: string) {
+/**
+ * Links from each figure to the list it counts (CLAUDE.md §3: every KPI links to its list). With `branchId` (a branch
+ * card on the page) every link also selects that branch (`branch=`, read by the branch switcher), so a branch's figure
+ * opens that branch's rows, not every branch's (audit list B).
+ */
+export function moneyDayLinks(date: string, branchId?: string) {
   const day = `from=${date}&to=${date}`;
+  const b = branchId ? `branch=${encodeURIComponent(branchId)}` : '';
+  const q = (path: string, query = '') => { const all = [query, b].filter(Boolean).join('&'); return all ? `${path}?${all}` : path; };
   return {
-    collected: `/collections/?${day}`,
-    notCounted: `/collections/?${day}&status=voided`,
-    posted: `/collections/?${day}&status=posted`,
-    waiting: `/collections/?${day}&status=received`,
-    problem: '/collections/conflicts/',
-    cash: '/cash/',
-    mismatches: `/reports/?tab=reconciliation&date=${date}`,
-    collector: (id: string) => `/collections/?${day}&collectorId=${id}`,
+    collected: q('/collections/', day),
+    notCounted: q('/collections/', `${day}&status=voided`),
+    posted: q('/collections/', `${day}&status=posted`),
+    waiting: q('/collections/', `${day}&status=received`),
+    problem: q('/collections/conflicts/'),
+    cash: q('/cash/'),
+    mismatches: q('/reports/', `tab=reconciliation&date=${date}`),
+    collector: (id: string) => q('/collections/', `${day}&collectorId=${id}`),
   };
 }

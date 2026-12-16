@@ -104,5 +104,9 @@
   "erpLine": {
     "receipt": "ERP receipt",
     "notYet": "Not in the ERP yet"
+  },
+  "posFilter": {
+    "over": "Over the limit only",
+    "old": "Cash from before today only"
   }
 }

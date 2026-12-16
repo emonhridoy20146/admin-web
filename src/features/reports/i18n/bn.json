@@ -317,7 +317,6 @@
     "handedIn": "জমা হয়েছে {{amount}}",
     "handedInLabel": "জমা হয়েছে",
     "inErp": "ERP-তে উঠেছে",
-    "waitingProblem": "অপেক্ষায় {{waiting}} · সমস্যা {{problem}}",
     "notCounted": "গোনা হয় না",
     "notCountedSub": "{{n}}টি বাতিল, ফেরত, ফিরিয়ে নেওয়া বা ERP থেকে সরানো",
     "empty": "সেদিন কোনো আদায় নেই",
@@ -336,6 +335,8 @@
       "waiting": "ERP-র অপেক্ষায়",
       "problem": "সমস্যা",
       "notCounted": "গোনা হয় না"
-    }
+    },
+    "waitingPart": "অপেক্ষায় {{waiting}}",
+    "problemPart": "সমস্যা {{problem}}"
   }
 }
