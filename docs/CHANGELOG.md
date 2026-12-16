@@ -1,6 +1,9 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — Attendance month: no "—" for deductions while the summary is still loading; two intermittent e2e failures
+- **Attendance month view:** the table was drawn as soon as the days were in, before the month summary. For a moment every late and deduction column showed "—", which reads as "no deduction". The table now waits for the summary too (the skeleton stays). This was the cause of the intermittent `attendance-late-tiers` "month" failure (reproduced 2 in 60 runs before, 0 in 60 after).
+- **e2e `batch-1123` possible customers:** the accessibility check now waits for running transitions to end before reading colours. A toast fading in after "re-open" was read half-transparent and reported as low contrast. This is the same wait the other journeys use; the check itself is unchanged.
 ### Changed — System page in plain words: problems first, one ERP status, failed posts on top (audit list B "System page")
 - **Failed posts on top:** collections that could not be posted to the ERP are now the first thing on the page: a red alert ("n collections could not be posted to the ERP — the money was taken and recorded here, but the ERP does not have it yet") that opens their list. Before, it was a number on the ERP card.
 - **One ERP status:** the Server card said the ERP connection was "on" while the ERP card said "needs attention". The Server card now shows the ERP card's reading and points to it.

@@ -74,7 +74,9 @@ export function AttendancePage() {
   const rows = useMemo(() => allRows.filter((r) => matchesFilter(r.day, filter)), [allRows, filter]);
   const counts = countDay(allRows.map((r) => r.day).filter((d): d is AttendanceDay => !!d));
   const summary = useMemo(() => new Map((summaryQ.data ?? []).map((s) => [s.userId!, s])), [summaryQ.data]);
-  const loading = staff.isLoading || dayQ.isLoading;
+  // the month table's late columns and deductions come from the summary: until it is in, a "—" would read as "no
+  // deduction" (seen as an intermittent e2e failure: every deduction "—" for a moment after the days arrived)
+  const loading = staff.isLoading || dayQ.isLoading || (view === 'month' && summaryQ.isLoading);
   // FR-W-079: field-api inbox links (`attendance.selfie_upload_stuck`, `attendance.absent`) say `?userId=…&date=…`
   const openId = view === 'day' ? url.get('drawer') || url.get('userId') : '';
   const openRow = rows.find((r) => r.id === openId);
