@@ -189,3 +189,5 @@ All answered in contract 1.3.0 (2026-11-15):
 **2026-12-16:** Audit list B (3) done: photo storage money proofs in a danger zone with count and second acknowledgement; delete up to a chosen month.
 **2026-12-16:** Audit list B (5) done: "Copy link" in the page header of every filtered page.
 **2026-12-16:** Audit list B (6) done: day-first dates everywhere. One shared `DateInput` (type DD/MM/YYYY or pick from a calendar) replaces the browser date box in 16 Howlader forms and filters; MF untouched.
+
+**2026-12-16:** Audit list B (1, part 3) done: System page in plain words, problems first, one ERP status, failed ERP posts as the top alert. Audit list B (1) complete.
