@@ -1,6 +1,13 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — System page in plain words: problems first, one ERP status, failed posts on top (audit list B "System page")
+- **Failed posts on top:** collections that could not be posted to the ERP are now the first thing on the page: a red alert ("n collections could not be posted to the ERP — the money was taken and recorded here, but the ERP does not have it yet") that opens their list. Before, it was a number on the ERP card.
+- **One ERP status:** the Server card said the ERP connection was "on" while the ERP card said "needs attention". The Server card now shows the ERP card's reading and points to it.
+- **Plain words:** errors are said plainly, with the raw text folded under "Technical details" (`IDEMPOTENCY_MISMATCH: …` → "The same item was sent twice with different details; the server kept the first."; "ERP timeout after 30 s" → "The ERP did not answer in time.").
+  - Known jobs have names in words ("Customer update from the ERP"); others are still made readable from their code.
+- **Phone sync:** the list shows only the phones with a problem; "Show all n phones" lists every phone and is kept in the link (`phones=all`). When every phone is fine, it says so.
+- Tests: unit `plainErrorKey`; e2e `system-page.spec.ts` (390 / 1440 px: alert and link, one ERP status, plain error and details, problems / all toggle, axe, no side scroll); the system, ERP-freshness, admin, mobile and a11y journeys re-run (39 passed).
 ### Changed — Feature flags in groups, every flag named in plain words, money impact on turning off (audit list B "Flags page")
 - **Groups:** the 27 flags were one flat list. Now they sit in groups: Money · Field work · Map · Admin tools · Microfinance. A flag the panel does not know yet goes under "Other", never hidden.
 - **Names and descriptions:** every flag has a Bangla and an English name and a plain description. Seven showed their code as the title (`module.cowork` …), and descriptions carried developer notes ("(1.48.0; off by default on the server)", "(OD-06, proposed)").

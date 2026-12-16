@@ -15,7 +15,9 @@ import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { useErp, useHealth, useJobs, useSyncHealth, type SyncState } from '../api/system';
 import { JobsCard } from '../components/jobs-card';
-import { erpLevel, sortSync, syncCounts, syncLevel, type Level } from '../model/system';
+import { erpLevel, plainErrorKey, sortSync, syncCounts, syncLevel, type Level } from '../model/system';
+import { TechDetails } from '../components/tech-details';
+import { useUrlState } from '@/shared/lib/url-state';
 
 const TONE: Record<Level, 'success' | 'warning' | 'danger'> = { ok: 'success', warn: 'warning', bad: 'danger' };
 const ICON: Record<Level, LucideIcon> = { ok: CircleCheck, warn: TriangleAlert, bad: CircleAlert };
@@ -47,7 +49,12 @@ export function SystemPage() {
   const jobs = useJobs();
   const busy = health.isFetching || erp.isFetching || sync.isFetching || jobs.isFetching;
 
-  const rows = useMemo(() => sortSync(sync.data ?? []), [sync.data]);
+  // phones: problems only unless asked for all (most phones are fine; the list is about the ones that are not)
+  const url = useUrlState();
+  const showAll = url.get('phones') === 'all';
+  const allRows = useMemo(() => sortSync(sync.data ?? []), [sync.data]);
+  const problems = useMemo(() => allRows.filter((r) => syncLevel(r) !== 'ok'), [allRows]);
+  const rows = showAll ? allRows : problems;
   const n = useMemo(() => syncCounts(sync.data), [sync.data]);
   const e = erp.data;
   const eLevel = erpLevel(e);
@@ -61,7 +68,7 @@ export function SystemPage() {
     { id: 'push', header: t('sync.push'), priority: 2, mobile: 'meta', cell: (r) => <span className="tabular text-fg-secondary">{r.lastPushAt ? formatRelative(r.lastPushAt) : t('sync.never')}</span> },
     { id: 'pull', header: t('sync.pull'), priority: 3, cell: (r) => <span className="tabular text-fg-secondary">{r.lastPullAt ? formatRelative(r.lastPullAt) : t('sync.never')}</span> },
     { id: 'app', header: t('sync.app'), priority: 4, cell: (r) => <span className="font-mono text-sm text-fg-secondary">{r.appVersion ?? '—'}</span> },
-    { id: 'error', header: t('sync.error'), priority: 3, mobile: 'subtitle', cell: (r) => (r.lastError ? <span className="break-words font-mono text-xs text-danger">{r.lastError}</span> : <span className="text-fg-tertiary">—</span>) },
+    { id: 'error', header: t('sync.error'), priority: 3, mobile: 'subtitle', cell: (r) => (r.lastError ? <span className="block text-sm text-danger" data-testid="sync-error">{t(plainErrorKey(r.lastError, 'sync'))}<TechDetails text={r.lastError} /></span> : <span className="text-fg-tertiary">{t('sync.noError')}</span>) },
   ];
 
   return (
@@ -78,6 +85,17 @@ export function SystemPage() {
         <span>{t('subtitle')}</span>
       </PageHeader>
 
+      {(e?.outboxFailed ?? 0) > 0 ? (
+        <div role="alert" data-testid="post-failed-alert" className="mb-4 flex flex-wrap items-start gap-3 rounded-md border border-danger/40 bg-danger-bg px-4 py-3 text-danger">
+          <CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{t('postFailed.title', { n: formatNumber(e!.outboxFailed!) })}</span>
+            <span className="block text-sm">{t('postFailed.body')}</span>
+          </span>
+          {canCollections ? <Link href="/collections/?status=posting_failed" className="inline-flex min-h-11 items-center rounded-sm px-3 font-medium underline sm:min-h-9">{t('postFailed.open')}</Link> : null}
+        </div>
+      ) : null}
+
       <div className="mb-6 grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader title={t('api.title')} actions={health.isLoading ? undefined : <LevelBadge level={apiLevel} />} />
@@ -88,7 +106,8 @@ export function SystemPage() {
               <Row label={t('api.status')} tone={apiLevel === 'ok' ? undefined : apiLevel}>{health.error ? t('api.down') : health.data?.status === 'ok' ? t('api.ok') : t('api.degraded')}</Row>
               <Row label={t('api.version')}><span className="font-mono">{health.data?.version ?? '—'}</span></Row>
               <Row label={t('api.database')} tone={health.data && health.data.mongo !== 'ok' ? 'bad' : undefined}>{part(health.data?.mongo)}</Row>
-              <Row label={t('api.erp')} tone={health.data && health.data.erp !== 'ok' ? 'warn' : undefined}>{part(health.data?.erp)}</Row>
+              {/* one ERP status on the page: the ERP card's reading, not the server's separate "connection up" */}
+              <Row label={t('api.erp')} tone={erp.data && eLevel !== 'ok' ? eLevel : undefined}><span data-testid="health-erp">{erp.data ? <>{t(`level.${eLevel}`)} · <a href="#erp-card" className="text-primary hover:underline">{t('erpOne')}</a></> : part(health.data?.erp)}</span></Row>
               {/* FR-W-077 (1.56.0): does the ERP push changes (webhook), and when did the last one arrive */}
               <Row label={t('api.webhook')} tone={health.data && !health.data.erpWebhook?.enabled ? 'warn' : undefined}>
                 <span data-testid="health-webhook">
@@ -108,7 +127,7 @@ export function SystemPage() {
           )}
         </Card>
 
-        <Card>
+        <Card id="erp-card">
           <CardHeader title={t('erp.title')} actions={erp.isLoading ? undefined : <LevelBadge level={eLevel} />} />
           {erp.error ? <div className="p-4"><ErrorBanner error={erp.error} onRetry={() => erp.refetch()} /></div> : null}
           {erp.isLoading ? (
@@ -133,9 +152,16 @@ export function SystemPage() {
       <JobsCard q={jobs} />
 
       <h2 className="mb-1 text-md font-semibold text-fg">{t('sync.title')}</h2>
-      <p className="mb-3 text-sm text-fg-secondary" aria-live="polite">
-        {sync.data ? t('sync.summary', { bad: formatNumber(n.bad), warn: formatNumber(n.warn), ok: formatNumber(n.ok), pending: formatNumber(n.pending) }) : ''}
-      </p>
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="min-w-0 flex-1 text-sm text-fg-secondary" aria-live="polite">
+          {sync.data ? t('sync.summary', { bad: formatNumber(n.bad), warn: formatNumber(n.warn), ok: formatNumber(n.ok), pending: formatNumber(n.pending) }) : ''}
+        </p>
+        {sync.data && allRows.length > problems.length ? (
+          <Button size="sm" variant="secondary" onClick={() => url.set({ phones: showAll ? null : 'all' })} aria-pressed={showAll} data-testid="sync-toggle">
+            {showAll ? t('sync.showProblems') : t('sync.showAll', { n: formatNumber(allRows.length) })}
+          </Button>
+        ) : null}
+      </div>
       <DataTable
         tableId="sync-health"
         caption={t('sync.title')}
@@ -145,7 +171,7 @@ export function SystemPage() {
         loading={sync.isLoading}
         error={sync.error}
         onRetry={() => sync.refetch()}
-        empty={<EmptyState icon={Smartphone} title={t('sync.empty')} />}
+        empty={<EmptyState icon={Smartphone} title={allRows.length ? t('sync.allFine') : t('sync.empty')} />}
       />
     </>
   );

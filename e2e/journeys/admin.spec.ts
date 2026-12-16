@@ -97,7 +97,11 @@ test('system health: server, ERP link and phone sync are shown, problems first',
   await expect(page.getByText(sysBn.api.database)).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: sysBn.sync.title })).toBeVisible();
   await expect(page.locator('tbody tr').first()).toBeVisible();
-  expect(await page.locator('tbody tr').count()).toBeGreaterThan(5);
+  // audit list B: the list starts with the phones that have a problem; "show all" lists every phone (more than the
+  // problem ones; how many have a problem depends on the time of day in the mock)
+  const problems = await page.locator('tbody tr').count();
+  await page.getByTestId('sync-toggle').click();
+  await expect.poll(() => page.locator('tbody tr').count()).toBeGreaterThan(Math.max(5, problems));
 });
 
 test('settings: one branch gets its own duty hours: no weekly day off and a Friday break window; the organisation keeps Friday off', async ({ page }) => {

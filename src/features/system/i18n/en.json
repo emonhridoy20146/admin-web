@@ -55,7 +55,15 @@
     "error": "Last error",
     "never": "Never",
     "empty": "No active phones",
-    "unknown": "Unknown staff"
+    "unknown": "Unknown staff",
+    "showAll": "Show all {{n}} phones",
+    "showProblems": "Show only problems",
+    "allFine": "Every phone is syncing fine.",
+    "errors": {
+      "IDEMPOTENCY_MISMATCH": "The same item was sent twice with different details; the server kept the first.",
+      "generic": "The last sync from this phone failed."
+    },
+    "noError": "No error"
   },
   "photos": {
     "title": "Photo storage",
@@ -125,6 +133,23 @@
     "waiting": "{{n}} waiting",
     "failed": "{{n}} failed",
     "paused": "Paused",
-    "nextTry": "Next try {{at}}"
+    "nextTry": "Next try {{at}}",
+    "names": {
+      "erp.customerRefresh": "Customer update from the ERP",
+      "promises.markBroken": "Mark missed promises",
+      "reports.dailyDigest": "Daily summary report",
+      "collection.post": "Collections to send to the ERP"
+    }
+  },
+  "details": "Technical details",
+  "erpOne": "See the ERP card",
+  "postFailed": {
+    "title": "{{n}} collections could not be posted to the ERP",
+    "body": "The money was taken and recorded here, but the ERP does not have it yet.",
+    "open": "Open the list"
+  },
+  "errors": {
+    "timeout": "The ERP did not answer in time.",
+    "generic": "It stopped with an error."
   }
 }
