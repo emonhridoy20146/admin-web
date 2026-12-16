@@ -1,6 +1,16 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Changed — Collections: any flag, a collector picker; Stuck items: branch, most urgent first, age by colour (audit list B "Collections / Stuck")
+- **Collections:**
+  - "Flagged only" sent `flag=far_from_pin` alone, so mock-GPS and no-location receipts never showed. A **Flag** picker now offers every flag the server knows (far from pin, mock GPS, no location, not their customer, duplicate transaction ID, clock skew, late sync). The API takes one flag at a time, and an old `flag=far_from_pin` link opens the same view.
+  - A **collector** picker (`collectorId`, already in the link) replaces the chip that only appeared after following a link.
+- **Stuck items:**
+  - With all branches in view, every row says its **branch**.
+  - The rows on screen come **most urgent first**: money kinds (stopped, failed, still being sent), then cash not handed in, then the rest, and within a kind the longest wait first. Before, 27 rows of cash hid 5 ERP rejections.
+  - The kind is no longer repeated under each row when a kind is already chosen.
+  - The age is plain under a day, amber up to three days and red after (it was always red).
+- Tests: unit `sortStuck` / `ageTone`; e2e `collections-stuck.spec.ts` (390 / 1440 px); the stuck-items, collection-changes, mobile, money-day and dashboard-links journeys re-run (24 passed).
 ### Fixed — Attendance month: no "—" for deductions while the summary is still loading; two intermittent e2e failures
 - **Attendance month view:** the table was drawn as soon as the days were in, before the month summary. For a moment every late and deduction column showed "—", which reads as "no deduction". The table now waits for the summary too (the skeleton stays). This was the cause of the intermittent `attendance-late-tiers` "month" failure (reproduced 2 in 60 runs before, 0 in 60 after).
 - **e2e `batch-1123` possible customers:** the accessibility check now waits for running transitions to end before reading colours. A toast fading in after "re-open" was read half-transparent and reported as low contrast. This is the same wait the other journeys use; the check itself is unchanged.

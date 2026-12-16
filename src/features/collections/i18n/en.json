@@ -11,7 +11,6 @@
   },
   "allMethods": "All methods",
   "allStatus": "All statuses",
-  "flagged": "Flagged only",
   "totals": "Totals by method",
   "total": "Total",
   "excludesVoided": "Excludes voided and refunded",
@@ -156,7 +155,11 @@
     "notInErp": "Not in the ERP yet",
     "mixed": "This total adds money already in the ERP and money still on its way to it.",
     "onlyInErp": "Show only what is in the ERP",
-    "stage": { "posted": "In the ERP (posted)", "waiting": "On the way to the ERP", "problem": "Stopped — needs a look" },
+    "stage": {
+      "posted": "In the ERP (posted)",
+      "waiting": "On the way to the ERP",
+      "problem": "Stopped — needs a look"
+    },
     "stageCount": "{{n}} collection(s)"
   },
   "pinCheck": {
@@ -166,5 +169,13 @@
     "no_pin": "The customer has no pin",
     "no_location": "No location"
   },
-  "conflictNext": {"label": "What happens next:", "manager_review": "the manager decides after checking with the customer. Keep the receipt; do not collect again.", "office_fix": "the office fixes an ERP setup problem, then it is posted. Keep the receipt; do not collect again.", "sent_for_approval": "the change waits for a manager. Keep the receipt; do not collect again.", "notified": "Office alerted {{time}}"}
+  "conflictNext": {
+    "label": "What happens next:",
+    "manager_review": "the manager decides after checking with the customer. Keep the receipt; do not collect again.",
+    "office_fix": "the office fixes an ERP setup problem, then it is posted. Keep the receipt; do not collect again.",
+    "sent_for_approval": "the change waits for a manager. Keep the receipt; do not collect again.",
+    "notified": "Office alerted {{time}}"
+  },
+  "flagFilter": "Flag",
+  "allFlags": "Any flag or none"
 }

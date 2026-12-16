@@ -289,7 +289,8 @@
       "age": "অপেক্ষা",
       "amount": "টাকা",
       "count": "সংখ্যা",
-      "since": "কবে থেকে"
+      "since": "কবে থেকে",
+      "branch": "শাখা"
     },
     "kind": {
       "collection_conflict": "ERP পেমেন্ট নেয়নি",
