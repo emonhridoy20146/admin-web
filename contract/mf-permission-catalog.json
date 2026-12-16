@@ -106,6 +106,30 @@
     ]
   },
   {
+    "key": "mf.samity.view",
+    "description": "View samities (clusters) of a branch",
+    "defaults": {
+      "mf_super_admin": true,
+      "mf_area_manager": true,
+      "mf_branch_manager": true,
+      "mf_field_staff": true,
+      "mf_viewer": true
+    },
+    "neverFor": []
+  },
+  {
+    "key": "mf.samity.manage",
+    "description": "Create/edit/deactivate samities of a branch in scope",
+    "defaults": {
+      "mf_super_admin": true,
+      "mf_area_manager": true,
+      "mf_branch_manager": true,
+      "mf_field_staff": false,
+      "mf_viewer": false
+    },
+    "neverFor": []
+  },
+  {
     "key": "mf.device.manage",
     "description": "View MF devices, approve/unbind, revoke sessions",
     "defaults": {
@@ -391,9 +415,7 @@
       "mf_field_staff": false,
       "mf_viewer": false
     },
-    "neverFor": [
-      "mf_field_staff"
-    ]
+    "neverFor": []
   },
   {
     "key": "mf.promise.create",
@@ -429,9 +451,7 @@
       "mf_field_staff": false,
       "mf_viewer": false
     },
-    "neverFor": [
-      "mf_field_staff"
-    ]
+    "neverFor": []
   },
   {
     "key": "mf.attendance.record",
@@ -616,30 +636,6 @@
   {
     "key": "mf.cash.deposit.verify",
     "description": "Verify/reject deposits — proposed",
-    "defaults": {
-      "mf_super_admin": true,
-      "mf_area_manager": true,
-      "mf_branch_manager": true,
-      "mf_field_staff": false,
-      "mf_viewer": false
-    },
-    "neverFor": []
-  },
-  {
-    "key": "mf.samity.view",
-    "description": "View samities (clusters) of the branches in scope",
-    "defaults": {
-      "mf_super_admin": true,
-      "mf_area_manager": true,
-      "mf_branch_manager": true,
-      "mf_field_staff": true,
-      "mf_viewer": true
-    },
-    "neverFor": []
-  },
-  {
-    "key": "mf.samity.manage",
-    "description": "Create/edit/deactivate samities",
     "defaults": {
       "mf_super_admin": true,
       "mf_area_manager": true,

@@ -1,6 +1,13 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — the office sees who made a promise (owner report 2026-12-16; contract 1.106.0)
+- **The problem:** a promise belongs to the customer's assignee but may be recorded by someone else (a manager, a co-worker). The inbox said "Promised by" the assignee and the activity feed named the assignee, so the admin could not see who made it.
+- **Inbox:** a broken promise now says **Promised by** the person who recorded it (`context.maker`). When someone else follows it up, it also says **Follow-up** with the assignee's name (`context.staff`). Items raised before 1.106.0 have no maker and show the assignee, as before.
+- **Activity:** a promise line names who recorded it (the server's actor since 1.106.0) and shows the **promised amount** (`data.promisedAmountPoisha`). Lines written before have no amount.
+- Contract pinned to field-api **1.106.0** (from 1.103.0). 1.104.0 (`GET /mf/maps/config`) and 1.105.0 (`GET /collections/contacts`) are additive and not used by the panel yet. Types regenerated (`pnpm gen:api`).
+- Mock: the broken-promise inbox item has a maker different from the assignee; activity promise lines name the maker and carry the amount.
+- Tests: unit `inbox-context.test.tsx` (maker ≠ assignee, maker = assignee, older item); e2e `promise-maker.spec.ts`; the inbox, activity, collection-changes, batch-1123, promise-history, dashboard-a6 and mobile journeys re-run (36 passed).
 ### Changed — Cash: holdings first, "over limit" / "oldest cash" open those people; Money of the day: branch links, phone cards, alert on the problem amount (audit list B "Cash / Money-day")
 - **Cash:**
   - **Who holds cash** (the part a manager acts on, sorted by limit use) now comes before the finished deposits. On a phone that was nine deposit cards before the first person to chase.
