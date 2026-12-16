@@ -180,20 +180,6 @@
     }
   },
   {
-    "key": "customer.phone.change",
-    "module": "customers",
-    "description": "Change or remove an extra phone number directly; everyone else asks through a request (1.71.0, owner request 2026-12-05)",
-    "added": false,
-    "reserved": false,
-    "defaults": {
-      "super_admin": true,
-      "area_manager": false,
-      "branch_manager": false,
-      "field_staff": false,
-      "viewer": false
-    }
-  },
-  {
     "key": "customer.address.request",
     "module": "customers",
     "description": "Add a customer's second address once; ask to change or remove it with a reason (1.65.0, FR-CUS-025)",
@@ -224,13 +210,13 @@
   {
     "key": "customer.address.manage",
     "module": "customers",
-    "description": "Add, change or remove a customer's second address directly, reason required to change or remove (1.65.0; super admin only since 1.71.0)",
+    "description": "Add, change or remove a customer's second address directly, reason required to change or remove (1.65.0)",
     "added": false,
     "reserved": false,
     "defaults": {
       "super_admin": true,
-      "area_manager": false,
-      "branch_manager": false,
+      "area_manager": true,
+      "branch_manager": true,
       "field_staff": false,
       "viewer": false
     }
