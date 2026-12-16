@@ -4,7 +4,7 @@ import type { StaffTabDef } from '@/shared/feature/types';
 import { staffTabs } from '@/shared/feature/registry';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, CalendarCheck, Footprints, Handshake, Info, MapPinCheck, Target, Trophy, Users, UsersRound, Wallet } from 'lucide-react';
+import { ArrowRight, CalendarCheck, Footprints, Handshake, Info, MapPinCheck, Target, Trophy, Users, UsersRound, Wallet, Route } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { useUi } from '@/shared/lib/ui-store';
 import { useGate } from '@/shared/feature/useGate';
@@ -58,6 +58,8 @@ export function StaffPage() {
     sessions: gate.can('cowork.view') && gate.flag('module.cowork'),
     targets: gate.can('target.view') && gate.flag('module.targets'),
     leaderboard: gate.can('report.view') && gate.flag('module.reports'),
+    promises: gate.can('promise.view') && gate.flag('module.promises'),
+    routes: gate.can('location.history.view') && gate.flag('module.location'),
   };
   // FR-CW-005: single and joint visits are shown apart, and targets use the weighted visit credit
   const coworkOn = gate.flag('module.cowork') && gate.flag('module.visits');
@@ -92,6 +94,8 @@ export function StaffPage() {
           <span className="inline-flex w-full flex-col items-end gap-1">
             <MoneyText poisha={collected(r)} className="font-medium" />
             {ratio != null && <Progress ratio={ratio} label={t('ofTarget', { pct: formatPercent(ratio) })} />}
+            {/* phone cards: the bar alone said nothing; the share of the target in words (audit list B) */}
+            {ratio != null && <span className="text-xs text-fg-secondary sm:hidden" data-testid="perf-target-pct">{t('ofTarget', { pct: formatPercent(ratio) })}</span>}
           </span>
         );
       },
@@ -121,7 +125,8 @@ export function StaffPage() {
       priority: 2,
       mobile: 'meta',
       cell: (r) => (
-        <span className="inline-flex flex-col items-end">
+        // one line on a phone card next to its label; stacked in the table
+        <span className="inline-flex items-baseline gap-1.5 sm:flex-col sm:items-end sm:gap-0">
           <span className="tabular">{formatNumber(coworkOn ? visitsTakenPart(r) : (r.visits ?? 0))}</span>
           {coworkOn && (r.coWorkVisits ?? 0) > 0 ? (
             <span className="text-xs text-info">{t('cowork.split', { solo: formatNumber(r.soloVisits ?? 0), joint: formatNumber(r.coWorkVisits ?? 0) })}</span>
@@ -166,15 +171,18 @@ export function StaffPage() {
     { id: 'field', header: t('col.field'), align: 'end', priority: 4, cell: (r) => ((r.fieldMin ?? 0) > 0 ? <span className="tabular">{formatDuration(r.fieldMin ?? 0)}</span> : <span className="text-fg-tertiary">—</span>) },
   ];
 
-  const kpis = [
-    { icon: Wallet, label: t('kpi.collected'), value: formatMoney(sum.collectedPoisha), sub: sum.targetToDatePoisha ? t('ofTarget', { pct: formatPercent(sum.collectedPoisha / sum.targetToDatePoisha) }) : undefined },
+  // audit list B / design guide: every KPI opens its list, for the same period
+  const from = monthly ? `${today.slice(0, 8)}01` : today;
+  const kpis: { icon: typeof Wallet; label: string; value: string; sub?: string; href?: string }[] = [
+    { href: links.collections ? `/collections/?from=${from}&to=${today}` : undefined, icon: Wallet, label: t('kpi.collected'), value: formatMoney(sum.collectedPoisha), sub: sum.targetToDatePoisha ? t('ofTarget', { pct: formatPercent(sum.collectedPoisha / sum.targetToDatePoisha) }) : undefined },
     {
+      href: links.visits ? `/visits/?range=${monthly ? '30d' : 'today'}` : undefined,
       icon: MapPinCheck,
       label: t('kpi.visits'),
       value: formatNumber(sum.visits),
       sub: sum.visitTargetToDate ? t('kpiVisitTarget', { credit: num(sum.visitCredit), target: num(sum.visitTargetToDate) }) : t('kpi.collections', { n: formatNumber(sum.collections) }),
     },
-    { icon: Handshake, label: t('kpi.promises'), value: sum.promisesDue ? formatPercent(sum.promisesKept / sum.promisesDue) : '—', sub: sum.promisesDue ? t('keptOf', { kept: formatNumber(sum.promisesKept), due: formatNumber(sum.promisesDue) }) : undefined },
+    { href: links.promises ? '/promises/' : undefined, icon: Handshake, label: t('kpi.promises'), value: sum.promisesDue ? formatPercent(sum.promisesKept / sum.promisesDue) : '—', sub: sum.promisesDue ? t('keptOf', { kept: formatNumber(sum.promisesKept), due: formatNumber(sum.promisesDue) }) : undefined },
     { icon: UsersRound, label: t('kpi.staff'), value: formatNumber(rows.length), sub: periodLabel },
   ];
   // FR-W-081 (ADR-W38): tabs other features add to the drawer (ERP HR); the overview stays the first tab
@@ -201,10 +209,10 @@ export function StaffPage() {
 
       <dl className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line shadow-e1 lg:grid-cols-4 print:grid-cols-4 [&>*]:bg-surface">
         {kpis.map((k) => (
-          <div key={k.label} className="px-4 py-3.5">
+          <div key={k.label} className="relative px-4 py-3.5 has-[a:hover]:bg-surface-hover">
             <dt className="flex items-center gap-1.5 text-xs font-medium text-fg-tertiary">
               <k.icon className="size-3.5" aria-hidden />
-              {k.label}
+              {k.href ? <Link href={k.href} className="after:absolute after:inset-0 hover:text-primary focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary/40" data-testid="staff-kpi-link">{k.label}</Link> : k.label}
             </dt>
             <dd className="mt-1">
               <span className="tabular block text-xl font-semibold text-fg">{q.isLoading ? <Skeleton className="h-7 w-24" /> : k.value}</span>
@@ -336,7 +344,8 @@ export function StaffPage() {
                   {links.visits && <Jump href={`/visits/?userId=${open.userId}${monthly ? '&range=30d' : ''}`} icon={Footprints} label={t('link.visits')} />}
                   {links.visits && coworkOn && (open.coWorkVisits ?? 0) > 0 && <Jump href={`/visits/?userId=${open.userId}&kind=joint${monthly ? '&range=30d' : ''}`} icon={Users} label={t('link.jointVisits')} />}
                   {links.sessions && <Jump href={`/cowork/?userId=${open.userId}${monthly ? '&range=30d' : '&range=today'}`} icon={UsersRound} label={t('link.sessions')} />}
-                  {links.attendance && <Jump href={`/attendance/?view=month`} icon={CalendarCheck} label={t('link.attendance')} />}
+                  {links.attendance && <Jump href={monthly ? `/attendance/?view=month` : `/attendance/?userId=${open.userId}`} icon={CalendarCheck} label={t('link.attendance')} />}
+                  {links.routes && <Jump href={`/routes/?user=${encodeURIComponent(open.userId ?? '')}&date=${today}`} icon={Route} label={t('link.route')} />}
                   {links.targets && <Jump href={`/targets/?drawer=${open.userId}`} icon={Target} label={t('link.targets')} />}
                   {links.leaderboard && <Jump href={`/leaderboard/${monthly ? '' : '?period=day'}`} icon={Trophy} label={t('link.leaderboard')} />}
                 </nav>

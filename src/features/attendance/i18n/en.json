@@ -78,8 +78,14 @@
     "empty": {
       "late": "Nobody came late on this day",
       "big_late": "No big late on this day",
-      "half_day": "No half duty day on this day"
-    }
+      "half_day": "No half duty day on this day",
+      "not_started": "Everyone has started",
+      "absent": "Nobody is absent on this day",
+      "leave": "Nobody is on leave on this day"
+    },
+    "not_started": "Not started",
+    "absent": "Absent",
+    "leave": "On leave"
   },
   "help": {
     "smallLates": "Late after the grace time but less than {{min}} from the shift start. Every {{per}} in a month make 1 absent day; the count starts again on the 1st. In brackets: how many of the next {{per}}.",
@@ -91,7 +97,6 @@
   "days_one": "{{n}} day",
   "days_other": "{{n}} days",
   "correct": "Correct",
-  "correctFor": "Correct attendance of {{name}}",
   "empty": "No field staff in this branch",
   "event": {
     "work_in": "Work start",
@@ -453,5 +458,6 @@
     "openDay": "Open the day",
     "cell": "{{name}}, {{date}}: {{status}}",
     "manualHalf": "+{{n}} by admin"
-  }
+  },
+  "rowActions": "Actions for {{name}}"
 }

@@ -113,7 +113,9 @@ for (const width of [390, 1440]) {
       await page.goto(`/attendance/?date=${LOCKED_DAY}`);
       await expect(page.locator('main dl dd').first()).toContainText('/');
       await settle(page);
-      await page.getByTestId('override-row').first().click();
+      // audit list B: the row's actions sit in its ⋯ menu
+      await page.getByTestId('row-actions').first().click();
+      await page.getByTestId('override-row').click();
       const dialog = page.getByRole('dialog', { name: attBn.override.title });
       await expect(dialog.getByLabel(attBn.override.newStatus)).toHaveValue('absent');
       await expect(dialog.getByTestId('override-preview')).toContainText(attBn.override.status.absent);

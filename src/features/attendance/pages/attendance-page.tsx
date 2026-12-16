@@ -2,7 +2,7 @@
 import { DateInput } from '@/shared/ui/date-input';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, CameraOff, ChevronLeft, ChevronRight, ClockAlert, PencilLine, UserCheck, UserCog, UserX } from 'lucide-react';
+import { CalendarDays, CameraOff, ChevronLeft, ChevronRight, ClockAlert, PencilLine, UserCheck, UserCog, UserX, MoreHorizontal } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import { useUi } from '@/shared/lib/ui-store';
 import { useCan, useFlag } from '@/shared/auth/session';
@@ -15,7 +15,7 @@ import { DataTable, type Column } from '@/shared/ui/data-table';
 import { EmptyState, ErrorBanner, Skeleton } from '@/shared/ui/feedback';
 import { Badge, StatusBadge } from '@/shared/ui/badge';
 import type { Tone } from '@/shared/ui/status';
-import { Segmented } from '@/shared/ui/primitives';
+import { DropdownContent, DropdownItem, DropdownMenu, DropdownTrigger, Segmented } from '@/shared/ui/primitives';
 import { Button } from '@/shared/ui/button';
 import { autoRefreshState } from '@/shared/api/auto-refresh';
 import { UpdatedAt } from '@/shared/ui/updated-at';
@@ -37,6 +37,10 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_MONTH = /^\d{4}-\d{2}$/;
 
 interface Row { id: string; name: string; code: string; day?: AttendanceDay }
+
+const FILTER_COUNT: Record<(typeof DAY_FILTERS)[number], (c: ReturnType<typeof countDay>) => number> = {
+  not_started: (c) => c.notStarted, absent: (c) => c.absent, leave: (c) => c.leave, late: (c) => c.late, big_late: (c) => c.bigLate, half_day: (c) => c.halfDay,
+};
 
 export function AttendancePage() {
   const { t } = useTranslation('attendance');
@@ -152,19 +156,29 @@ export function AttendancePage() {
           priority: 2 as const,
           hideable: false,
           cell: (r: Row) => (
-            <span className="inline-flex flex-wrap justify-end gap-1 print:hidden">
-              {canManage && (
-                <Button size="sm" variant="ghost" onClick={(e) => (e.stopPropagation(), setTarget({ userId: r.id, name: r.name, date }))} aria-label={t('correctFor', { name: r.name })}>
-                  <PencilLine className="size-3.5" aria-hidden />
-                  {t('correct')}
-                </Button>
-              )}
-              {canOverride && (
-                <Button size="sm" variant="ghost" onClick={(e) => (e.stopPropagation(), setOverrideTarget({ userId: r.id, name: r.name, date, current: r.day?.override?.status ?? null }))} aria-label={t('override.actionFor', { name: r.name })} data-testid="override-row">
-                  <UserCog className="size-3.5" aria-hidden />
-                  {t('override.action')}
-                </Button>
-              )}
+            // audit list B: one ⋯ menu per row instead of two text buttons (54 links on 27 rows made the table 2,400 px tall)
+            <span className="inline-flex justify-end print:hidden" onClick={(e) => e.stopPropagation()}>
+              <DropdownMenu>
+                <DropdownTrigger asChild>
+                  <Button size="icon-sm" variant="ghost" aria-label={t('rowActions', { name: r.name })} data-testid="row-actions">
+                    <MoreHorizontal className="size-4" aria-hidden />
+                  </Button>
+                </DropdownTrigger>
+                <DropdownContent>
+                  {canManage && (
+                    <DropdownItem onSelect={() => setTarget({ userId: r.id, name: r.name, date })}>
+                      <PencilLine className="size-4" aria-hidden />
+                      {t('correct')}
+                    </DropdownItem>
+                  )}
+                  {canOverride && (
+                    <DropdownItem onSelect={() => setOverrideTarget({ userId: r.id, name: r.name, date, current: r.day?.override?.status ?? null })} data-testid="override-row">
+                      <UserCog className="size-4" aria-hidden />
+                      {t('override.action')}
+                    </DropdownItem>
+                  )}
+                </DropdownContent>
+              </DropdownMenu>
             </span>
           ),
         }]
@@ -219,7 +233,7 @@ export function AttendancePage() {
               label={t('filter.label')}
               value={filter ?? 'all'}
               onChange={(v) => url.set({ filter: v === 'all' ? null : v })}
-              options={(['all', ...DAY_FILTERS] as const).map((v) => ({ value: v, label: t(`filter.${v}`), count: loading || v === 'all' ? undefined : v === 'late' ? counts.late : v === 'big_late' ? counts.bigLate : counts.halfDay }))}
+              options={(['all', ...DAY_FILTERS] as const).map((v) => ({ value: v, label: t(`filter.${v}`), count: loading || v === 'all' ? undefined : FILTER_COUNT[v](counts) }))}
             />
           </div>
           <DataTable

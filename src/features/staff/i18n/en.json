@@ -54,7 +54,8 @@
     "jointVisits": "This person's joint visits",
     "sessions": "Who they worked with",
     "targets": "Daily targets",
-    "leaderboard": "Leaderboard"
+    "leaderboard": "Leaderboard",
+    "route": "Route of the day"
   },
   "empty": "No active field staff in this branch",
   "cowork": {
