@@ -1,6 +1,11 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — Attendance: the month view prints whole (owner report 2026-12-28)
+- **The problem:** the month table (31 days and 10 totals) is wider than a portrait A4 page, so everything after about day 22 was cut off on paper.
+- The month view now prints on **landscape A4** with the table fitted to the page width: every day and every total is on the sheet. The dates repeat at the top of each page (buttons are left out of repeated headers, so paper has plain text). In Bangla the weekday is one short form (বৃ) on paper so it stays in its column.
+- The screen and every other print are unchanged.
+- Tests: e2e `attendance-month-print.spec.ts` (Bangla and English); the print and attendance journeys re-run.
 ### Fixed — the static server survives a malformed URL; `pnpm start` added
 - `scripts/serve-static.mjs` stopped completely on a URL with broken percent-encoding (`/%`). It now answers 400 and keeps running.
 - `pnpm start` runs the same server as `pnpm serve`, for hosts that need a start command (`next start` does not work with a static export). Vercel hosting is unchanged.

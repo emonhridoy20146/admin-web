@@ -538,3 +538,70 @@ tr.fos-tag > td:first-child:last-child {
     break-inside: avoid;
   }
 }
+
+/* Attendance month (FR-W-045): 31 day columns and 10 totals do not fit a portrait page, and paper cannot scroll. Landscape A4
+   on its own named page (on <body>, as above), and a fixed table layout, so the table is never wider than the page. */
+@page att-month {
+  size: A4 landscape;
+  margin: 10mm;
+}
+@media print {
+  body:has(.att-month-sheet) {
+    page: att-month;
+    zoom: 1;
+  }
+  .att-month-sheet,
+  .att-month-sheet > div {
+    overflow: visible !important;
+  }
+  .att-month-sheet table {
+    table-layout: fixed;
+    width: 100%;
+    font-size: 9px;
+    line-height: 1.25 !important; /* over the taller Bangla lines of .text-sm */
+  }
+  .att-month-sheet :is(th, td) {
+    position: static;
+    min-width: 0;
+    max-width: none;
+    padding: 2px 1px;
+    font-size: 9px;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: break-word;
+  }
+  .att-month-sheet th:first-child {
+    width: 13%;
+    padding-inline: 4px;
+  }
+  /* the ten totals; the days share what is left */
+  .att-month-sheet thead th:nth-last-child(-n + 10) {
+    width: 4.1%;
+    font-size: 8px;
+    vertical-align: bottom;
+  }
+  .att-month-sheet td :is(span, button) {
+    font-size: inherit;
+  }
+  .att-month-sheet thead tr {
+    line-height: 1.25 !important;
+  }
+  .att-month-sheet [data-testid='print-day'] > span:first-child {
+    font-size: 6.5px;
+    white-space: nowrap;
+  }
+  .att-month-sheet thead th span {
+    text-decoration: none;
+  }
+  /* a day cell and its corner marks */
+  .att-month-sheet td > .size-7 {
+    width: 14px;
+    height: 14px;
+    font-size: 8px;
+  }
+  .att-month-sheet td > .size-7 > .absolute {
+    width: 7px;
+    height: 7px;
+    font-size: 6px;
+  }
+}

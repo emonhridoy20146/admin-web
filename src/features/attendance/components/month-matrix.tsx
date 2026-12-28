@@ -2,7 +2,7 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/cn';
 import { useUi } from '@/shared/lib/ui-store';
-import { formatDate, formatDuration, formatNumber, formatWeekday } from '@/shared/lib/format';
+import { formatDate, formatDuration, formatNumber, formatWeekday, formatWeekdayNarrow } from '@/shared/lib/format';
 import { UserCog } from 'lucide-react';
 import { DropdownContent, DropdownItem, DropdownLabel, DropdownMenu, DropdownTrigger, Tooltip } from '@/shared/ui/primitives';
 import { isOverridden } from '../model/override';
@@ -39,7 +39,8 @@ export function MonthMatrix({ staff, days, byUser, summary, rules, today, onPick
   const { t } = useTranslation('attendance');
   const locale = useUi((s) => s.locale);
   return (
-    <div className="overflow-hidden rounded-md border border-line bg-surface shadow-e1">
+    // att-month-sheet: on paper the whole month fits one landscape A4 width (globals.css)
+    <div className="att-month-sheet overflow-hidden rounded-md border border-line bg-surface shadow-e1">
       <div className="overflow-x-auto">
         <table className="w-full border-separate border-spacing-0 text-sm">
           <caption className="sr-only">{t('view.month')}</caption>
@@ -48,10 +49,15 @@ export function MonthMatrix({ staff, days, byUser, summary, rules, today, onPick
               <th scope="col" className="sticky start-0 z-10 min-w-44 border-b border-line bg-surface-subtle px-4 py-2 text-start font-medium">{t('col.staff')}</th>
               {days.map((d) => (
                 <th key={d} scope="col" className={cn('border-b border-line px-0.5 py-1.5 text-center font-medium', d === today && 'text-primary')}>
-                  <button type="button" onClick={() => onPick(d)} className="mx-auto grid w-7 rounded-xs py-0.5 hover:bg-surface-hover" aria-label={formatDate(d)}>
+                  <button type="button" onClick={() => onPick(d)} className="mx-auto grid w-7 rounded-xs py-0.5 hover:bg-surface-hover print:hidden" aria-label={formatDate(d)}>
                     <span className="text-[10px] leading-3 text-fg-tertiary" aria-hidden>{formatWeekday(d)}</span>
                     <span className="tabular" aria-hidden>{formatNumber(Number(d.slice(8)))}</span>
                   </button>
+                  {/* paper: plain text, because browsers leave buttons out of the header they repeat on the next pages */}
+                  <span className="hidden print:block" aria-hidden data-testid="print-day">
+                    <span className="block font-normal text-fg-tertiary">{formatWeekdayNarrow(d)}</span>
+                    <span className="tabular block">{formatNumber(Number(d.slice(8)))}</span>
+                  </span>
                 </th>
               ))}
               {(['present', 'late', 'absent', 'leave'] as const).map((k) => (

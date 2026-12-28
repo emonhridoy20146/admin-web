@@ -203,3 +203,4 @@ All answered in contract 1.3.0 (2026-11-15):
 **2026-12-16:** Permission catalog (Howlader) in line with field-api: second address and extra phones changed or removed directly only by the super admin, as the server enforces.
 **2026-12-16 (contract 1.106.0):** Owner report fixed: inbox and activity show who made a promise, and who follows it up when different.
 **2026-12-28:** Static server: a malformed URL gets 400 instead of stopping the server; `pnpm start` added (NFR-W-002 hosting).
+**2026-12-28:** Owner report fixed: the attendance month prints whole, on landscape A4 (FR-W-045).

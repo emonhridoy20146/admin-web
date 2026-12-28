@@ -137,6 +137,12 @@ export function formatWeekday(iso: string, opts: Partial<FormatPrefs> = {}): str
   return dt(iso, p).toFormat('ccc');
 }
 
+/** Weekday for a very narrow column (print): "বৃ" / "Thu". English keeps three letters, one letter would be ambiguous (T, S). */
+export function formatWeekdayNarrow(iso: string, opts: Partial<FormatPrefs> = {}): string {
+  const p = { ...prefs, ...opts };
+  return dt(iso, p).toFormat(p.locale === 'bn' ? 'ccccc' : 'ccc');
+}
+
 /** "৩ দিন আগে" / "3 days ago" */
 export function formatRelative(iso: string | Date, opts: Partial<FormatPrefs> & { now?: Date } = {}): string {
   const p = { ...prefs, ...opts };
