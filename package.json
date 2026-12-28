@@ -8,6 +8,7 @@
     "dev:mock": "NEXT_PUBLIC_API_MOCK=1 next dev -p 3000",
     "build": "next build",
     "build:mock": "NEXT_PUBLIC_API_MOCK=1 next build",
+    "start": "node scripts/serve-static.mjs",
     "serve": "node scripts/serve-static.mjs",
     "gen:api": "openapi-typescript ${FIELD_API_OPENAPI:-./contract/openapi.yaml} -o src/shared/api/schema.d.ts",
     "lint": "eslint .",
