@@ -1,6 +1,10 @@
 # Changelog — admin-web
 
 ## [Unreleased]
+### Fixed — the static server survives a malformed URL; `pnpm start` added
+- `scripts/serve-static.mjs` stopped completely on a URL with broken percent-encoding (`/%`). It now answers 400 and keeps running.
+- `pnpm start` runs the same server as `pnpm serve`, for hosts that need a start command (`next start` does not work with a static export). Vercel hosting is unchanged.
+- Tests: unit `scripts/serve-static.test.mjs`.
 ### Changed — the panel follows field-api's rules for changing a customer's second address and extra phone numbers (permission catalog in line with field-api)
 - **Why:** since field-api 1.71.0 the server allows only the super admin (by default) to change or remove a second address directly (`customer.address.manage`) and to change or remove an added phone number (`customer.phone.change`, a new key). The panel's copy of the permission catalog was older, so a branch or area manager saw Edit / Remove buttons and pencil / bin icons that the server answered with 403.
 - **Second address (branch / area manager):** no direct Edit or Remove; **Request change** (a request with a reason) instead. Adding one while there is none and approving or rejecting staff requests stay as they were.

@@ -3,7 +3,7 @@
 //  - trailing-slash URLs → <dir>/index.html
 //  - /customers/<id>/ (and its RSC payload /customers/<id>/index.txt) → /customers/view/… (ADR-W02)
 //  - a browser request (no `RSC` header) for <dir>/index.txt → 308 to <dir>/ (query kept)
-//  - unknown paths → 404.html
+//  - unknown paths → 404.html; a malformed URL (`/%`) → 400
 //  - security headers incl. a CSP whose script-src lists sha256 hashes of the inline bootstrap scripts Next.js emits,
 //    so no 'unsafe-inline' is needed (NFR-W-002). Hashes are computed per HTML file.
 // Usage: node scripts/serve-static.mjs [port]   (env API_ORIGIN, TILE_ORIGIN, STORAGE_ORIGIN extend the CSP)
@@ -38,7 +38,15 @@ http
       res.writeHead(308, { Location: `${txt[1]}${txt[2] ?? ''}` });
       return res.end();
     }
-    const r = resolve(req.url ?? '/');
+    let r;
+    try {
+      r = resolve(req.url ?? '/');
+    } catch (e) {
+      // a broken percent-encoding (scanners send them) must not stop the server
+      if (!(e instanceof URIError)) throw e;
+      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', ...BASE_HEADERS });
+      return res.end('Bad Request');
+    }
     if (r && typeof r === 'object') {
       res.writeHead(308, { Location: r.redirect });
       return res.end();
